@@ -6,6 +6,7 @@ Run: python -m agri_edge.ops.api
 from __future__ import annotations
 
 import argparse
+import base64
 import hmac
 import ipaddress
 import json
@@ -33,6 +34,7 @@ from .map3d import scene, vr_status
 from .notifications import DashboardNotificationProvider, MultiplexNotificationProvider, LogNotificationProvider
 from .alerts import InvalidTransition
 from . import agronomy_service, auth, prescription_service, satellite_service
+from .boundary_import import MAX_FILE_BYTES, BoundaryError, parse_boundary_file
 from .ingest import detections_geojson, ingest, replay_ingest_log
 from .types import AlertState, utcnow, new_id
 
@@ -42,6 +44,9 @@ PORT = 8765
 # Largest request body accepted. Every write here is a few hundred bytes of
 # JSON; an unbounded Content-Length lets one request pin a thread and memory.
 MAX_BODY_BYTES = 1_000_000
+# The exception: a boundary file, base64 in JSON (4 bytes for every 3, plus the
+# envelope). JSON rather than multipart keeps the cross-site check in _write_refusal.
+BODY_LIMITS = {"/api/ops/fields/boundary-file": MAX_FILE_BYTES * 4 // 3 + 10_000}
 # When set, every POST must carry `Authorization: Bearer <token>`. This is a
 # shared secret, not user accounts -- roles (types.Role) are still future work.
 TOKEN_ENV = "OPS_API_TOKEN"
@@ -484,10 +489,11 @@ class OpsHandler(BaseHTTPRequestHandler):
             return _json(self, 400, {"error": "invalid Content-Length"})
         if length < 0:
             return _json(self, 400, {"error": "invalid Content-Length"})
-        if length > MAX_BODY_BYTES:
+        limit = BODY_LIMITS.get(path, MAX_BODY_BYTES)
+        if length > limit:
             # The unread body is still on the socket; do not reuse it.
             self.close_connection = True
-            return _json(self, 413, {"error": f"body exceeds {MAX_BODY_BYTES} bytes"})
+            return _json(self, 413, {"error": f"body exceeds {limit} bytes", "code": "file_too_large"})
         raw = self.rfile.read(length) if length else b"{}"
         try:
             body = json.loads(raw.decode("utf-8") or "{}")
@@ -522,6 +528,14 @@ class OpsHandler(BaseHTTPRequestHandler):
                 prof = agronomy_service.upsert_field(store, body)
                 store.add_audit(self._actor(body, "actor"), "field_upsert", prof.field_id)
                 return _json(self, 200, {"field": prof.to_dict()})
+            if path == "/api/ops/fields/boundary-file":
+                # Reads the file and answers with the outlines in it. Nothing is
+                # stored; the chosen outline comes back through /api/ops/fields.
+                try:
+                    content = base64.b64decode(body.get("content_base64") or "", validate=True)
+                except (ValueError, TypeError):
+                    raise BoundaryError("bad_file") from None
+                return _json(self, 200, parse_boundary_file(str(body.get("filename") or ""), content))
             if path == "/api/ops/prescriptions":
                 return _json(self, 201, prescription_service.build(store, body))
             if path.startswith("/api/ops/prescriptions/") and path.endswith("/approve"):
@@ -664,6 +678,9 @@ class OpsHandler(BaseHTTPRequestHandler):
             return _json(self, 404, {"error": "not found", "path": path})
         except InvalidTransition as exc:
             return _json(self, 409, {"error": str(exc)})
+        except BoundaryError as exc:
+            status = 413 if exc.code == "file_too_large" else 400
+            return _json(self, status, {"error": str(exc), "code": exc.code})
         except KeyError as exc:
             # A required field missing from the body is the client's error; it
             # was reported as 404, which reads as "no such route".

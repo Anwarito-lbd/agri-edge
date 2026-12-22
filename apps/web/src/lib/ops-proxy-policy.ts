@@ -63,10 +63,17 @@ export const MUTATING_OPS_PATHS: readonly string[] = [
   "mapfield/execute",
   "irrigation/recommend",
   "fields",
+  "fields/boundary-file",
   "prescriptions",
   "prescriptions/*/approve",
   "vra/approve",
 ];
+
+/**
+ * Largest body the proxy reads. The biggest legitimate one is a 3 MB boundary
+ * file as base64 (4 MB); the ops API holds every other route to 1 MB.
+ */
+export const MAX_WRITE_BYTES = 4_010_000;
 
 function matchesAllowlist(path: string): boolean {
   const segs = path.split("/");
@@ -129,6 +136,7 @@ function touchesVehicle(segments: string[]): boolean {
  *   used to read any body and forward it as JSON.
  * - A browser always sends Origin on a cross-site POST. If it names another
  *   host, refuse.
+ * - A declared length over MAX_WRITE_BYTES is refused before the body is read.
  */
 export function checkWriteRequest(
   method: string,
@@ -143,6 +151,14 @@ export function checkWriteRequest(
       status: 415,
       error: "json_only",
       message: "Writes must be sent as application/json.",
+    };
+  }
+  if (Number(headers.get("content-length") ?? 0) > MAX_WRITE_BYTES) {
+    return {
+      allowed: false,
+      status: 413,
+      error: "file_too_large",
+      message: `The request is larger than ${MAX_WRITE_BYTES} bytes.`,
     };
   }
   const origin = headers.get("origin");
