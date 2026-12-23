@@ -109,7 +109,7 @@ Agri-Edge restricts deployed weights to **Apache-2.0 Megvii YOLOX-s** (`depth=0.
 
 ![ML Models and IMX708 Optics Envelope](docs/proof/ml_models_optics_envelope.png)
 
-Using `training/gsd_calculator.py` and `training/motion_budget.py` on the **IMX708** ($6.45 \times 3.63\text{ mm}$ sensor, $4.74\text{ mm}$ lens, $4608 \times 2592\text{ px}$), whole-frame $640\text{ px}$ downscaling imposes a **$7.2\times$ resolution loss**: at $30\text{ m}$ AGL ($\text{GSD}_{\text{native}} = 0.886\text{ cm/px}$), a $3\text{ cm}$ seedling spans $3.39\text{ px}$ tiled but only **$0.47\text{ px}$** whole-frame. Keeping motion smear $\le 1\text{ px}$ at $5\text{ m/s}$ requires $\le 1.77\text{ ms}$ shutter (or $\le 2.31\text{ ms}$ under `Airframe().performance()`'s $1.155\text{ cm/px}$ survey model), while uncalibrated $33\text{ ms}$ full-frame rolling shutter exceeds $5\text{ px}$ skew above $1.3\text{ m/s}$.
+Using `training/gsd_calculator.py` and `training/motion_budget.py` on the **IMX708** ($6.45 \times 3.63\text{ mm}$ sensor, $4.74\text{ mm}$ lens, $4608 \times 2592\text{ px}$), whole-frame $640\text{ px}$ downscaling imposes a **$7.2\times$ resolution loss**: at $30\text{ m}$ AGL ($\text{GSD}_{\text{native}} = 0.886\text{ cm/px}$), a $3\text{ cm}$ seedling spans $3.39\text{ px}$ tiled but only **$0.47\text{ px}$** whole-frame. Keeping motion smear $\le 1\text{ px}$ at $5\text{ m/s}$ requires $\le 1.77\text{ ms}$ shutter, while uncalibrated $33\text{ ms}$ full-frame rolling shutter exceeds $5\text{ px}$ skew above $1.3\text{ m/s}$.
 
 ---
 
@@ -119,12 +119,12 @@ Using `training/gsd_calculator.py` and `training/motion_budget.py` on the **IMX7
 
 ### 1. Tier 1 — 650 mm Parametric Scouting X-Quad (`mechanical/airframe_spec.py`)
 - **Mass & Propulsion Budget (`100%` estimated):** **$3,432\text{ g}$** AUW ($1,100\text{ g}$ frame, $600\text{ g}$ propulsion, $145\text{ g}$ avionics, $1,250\text{ g}$ 6S 10Ah battery, $337\text{ g}$ payload), `15 in` 2-blade props ($79\text{ mm}$ tip gap), $2,200\text{ g}$ thrust/motor (**$2.564:1$ TWR**, $0.39$ hover throttle, $411.33\text{ W}$ hover power including $30\text{ W}$ avionics), **$+950\text{ g}$ max payload margin** at $\text{TWR} \ge 2.0$.
-- **Endurance & Isolation:** **$23.55\text{ min}$** hover / **$20.55\text{ min}$** survey (**$67.44\text{ ha/h}$**, **$23.10\text{ ha/battery}$**) on 6S 10Ah ($37.68\text{ min}$ on 6S 16Ah). Payload isolator tuned to **$35.0\text{ Hz}$** ($k = 3.87\text{ N/mm}$, $0.203\text{ mm}$ sag) yields **$4.38\times$ separation** below $153.33\text{ Hz}$ hover blade-pass ($226.67\text{ Hz}$ full). Landing legs at $260\text{ mm}$ radius retain **$135\text{ mm}$ clearance** outside the IMX708 FOV (`in_frame = False`). CAD artifacts live in `mechanical/handoff/` (`.blend`, `.glb`, 8 `.stl` files, 4 orthographic renders).
+- **Endurance & Isolation:** **$23.55\text{ min}$** hover / **$20.55\text{ min}$** survey (**$58.78\text{ ha/h}$**, **$20.13\text{ ha/battery}$**) on 6S 10Ah ($37.68\text{ min}$ on 6S 16Ah). Payload isolator tuned to **$35.0\text{ Hz}$** ($k = 3.87\text{ N/mm}$, $0.203\text{ mm}$ sag) yields **$4.38\times$ separation** below $153.33\text{ Hz}$ hover blade-pass ($226.67\text{ Hz}$ full). Landing legs at $260\text{ mm}$ radius retain **$151\text{ mm}$ clearance** outside the IMX708 FOV (`in_frame = False`). CAD artifacts live in `mechanical/handoff/` (`.blend`, `.glb`, 8 `.stl` files, 4 orthographic renders).
 
 ![Airframe Endurance and Vibration Physics](docs/proof/airframe_endurance_physics.png)
 
 ### 2. Tier 2 — Broad-Acre Survey / VTOL & 3D Ray-Plane Georeference (`geo/coverage.py`, `geo/georeference.py`)
-- `best_heading` optimizes boustrophedon passes across an irregular $9.12\text{ ha}$ notched polygon ($0.0^\circ$ optimum over $2,715\text{ m}$ total track at $37.47\text{ m}$ effective swath, $0.000$ gap fraction under $46.84\text{ m}$ airframe swath).
+- `best_heading` optimizes boustrophedon passes across an irregular $9.12\text{ ha}$ notched polygon ($0.0^\circ$ optimum over $2,989\text{ m}$ total track at $32.66\text{ m}$ effective swath, $0.006$ gap fraction under $40.82\text{ m}$ airframe swath).
 - Full ZYX Euler body-to-NED ray intersection (`georeference.py`) models real attitude displacement: at $30\text{ m}$ AGL, a **$10^\circ$ roll shifts the principal ground point by $5.29\text{ m}$**, which simple flat-GSD pixel offsets miss.
 
 ![3D Trajectory and Ray-Plane Georeference](docs/proof/georef_3d_trajectory.png)

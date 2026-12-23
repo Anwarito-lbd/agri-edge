@@ -51,7 +51,7 @@ function Kpi({ label, value, unit, sub }: { label: string; value: string | null;
 }
 
 export default function OpsWeatherPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<WeatherResponse | null>(null);
   const [derived, setDerived] = useState<DerivedWeather | null>(null);
@@ -209,7 +209,7 @@ export default function OpsWeatherPage() {
                 <div>{demo ? t("d.k6eb5b357") : t("wx.station")}</div>
                 <div>{demo ? t("d.k4f305c0a") : stations || "—"}</div>
                 <div>{t("wx.gdd")}</div>
-                <div>{gddNote ?? "—"}</div>
+                <div>{say(gddNote ?? "—")}</div>
               </div>
             </div>
           </div>

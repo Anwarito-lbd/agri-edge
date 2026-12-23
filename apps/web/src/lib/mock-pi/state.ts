@@ -280,7 +280,10 @@ function ensureAlert(
 }
 
 function pushRandomAlert(): void {
-  const pick = ALERT_CATALOG[Math.floor(Math.random() * ALERT_CATALOG.length)]!;
+  // Battery, link and pipeline alerts come from the readings themselves (tickMock), so the feed
+  // never says "battery low" beside a healthy battery.
+  const chance = ALERT_CATALOG.filter((a) => !["battery_critical", "link_lost_mavlink", "pipeline_fault"].includes(a.type));
+  const pick = chance[Math.floor(Math.random() * chance.length)]!;
   // Skip dock alert most of the time (Phase 2 field)
   if (pick.type === "dock_unsafe_power" && Math.random() > 0.15) {
     return;

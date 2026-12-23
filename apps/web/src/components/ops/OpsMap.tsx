@@ -46,7 +46,7 @@ function FitGeo({ features }: { features: Feature[] }) {
       }
     }
     if (!pts.length) {
-      map.setView([45.405, -75.695], 14, { animate: false });
+      map.setView([50.4, -104.1], 14, { animate: false });
       return;
     }
     const bounds = L.latLngBounds(pts.map(([lat, lng]) => [lat, lng]));
@@ -71,7 +71,7 @@ export function OpsMap({
   flightProgress?: LatLngTuple[] | null;
   aircraft?: LatLngTuple | null;
 }) {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const features = useMemo(() => geojson?.features ?? [], [geojson]);
 
   const polygons = useMemo(
@@ -90,14 +90,14 @@ export function OpsMap({
   return (
     <div className={`relative h-full w-full ${className}`}>
       <MapContainer
-        center={[45.405, -75.695]}
+        center={[50.4, -104.1]}
         zoom={14}
         scrollWheelZoom
         className="demo-map h-full min-h-[22rem] w-full"
         attributionControl
         style={{ height: "100%", width: "100%" }}
       >
-        <BasemapTiles />
+        <BasemapTiles demo={features.some((f) => (f.properties as OpsFeatureProps | null)?.synthetic)} />
         <FitGeo features={features} />
 
         {polygons.flatMap((f, i) => {
@@ -114,14 +114,14 @@ export function OpsMap({
                 positions={positions}
                 pathOptions={{
                   color,
-                  weight: scout ? 3 : 1.5,
+                  weight: scout ? 3 : 2.5,
                   dashArray: scout ? "6 4" : undefined,
                   fillColor: color,
                   fillOpacity: scout ? 0.05 : 0.25,
                 }}
               >
                 <Popup>
-                  <strong>{describe(f)}</strong>
+                  <strong>{describe(f, say)}</strong>
                   {props.synthetic ? ` · ${t("map.synthetic")}` : ""}
                 </Popup>
               </Polygon>
@@ -150,7 +150,7 @@ export function OpsMap({
               }}
             >
               <Popup>
-                <strong>{describe(f)}</strong>
+                <strong>{describe(f, say)}</strong>
                 {props.synthetic ? ` · ${t("map.synthetic")}` : ""}
               </Popup>
             </CircleMarker>

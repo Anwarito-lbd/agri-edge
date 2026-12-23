@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { BASEMAP_HOST } from "./src/lib/basemap";
+import { TILE_ORIGINS } from "./src/lib/basemap";
 
 /**
  * Security headers on every response.
@@ -8,11 +8,11 @@ import { BASEMAP_HOST } from "./src/lib/basemap";
  * The CSP keeps 'unsafe-inline' for scripts and styles because the App Router
  * inlines its bootstrap and Tailwind emits inline styles; moving to nonces is
  * the next step. What it does pin down: nothing loads from anywhere but this
- * origin and the map tile server, nothing can frame the app (so no
+ * origin and the map tile servers, nothing can frame the app (so no
  * clickjacking of the approve buttons), and forms post only here.
  */
 const isDev = process.env.NODE_ENV !== "production";
-const TILES = BASEMAP_HOST;
+const TILES = TILE_ORIGINS.join(" ");
 
 const csp = [
   "default-src 'self'",
@@ -20,7 +20,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${TILES}`,
   "font-src 'self' data:",
-  `connect-src 'self'${isDev ? " ws: wss:" : ""}`,
+  // The tile hosts are here too: the service worker fetches tiles itself, and a fetch answers to connect-src.
+  `connect-src 'self' ${TILES}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",
@@ -38,6 +39,10 @@ export const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The old mock dashboard repeated the station demo with less in it.
+  async redirects() {
+    return [{ source: "/dashboard", destination: "/ops", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

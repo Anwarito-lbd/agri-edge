@@ -51,9 +51,9 @@ Sensor: IMX708, focal length 4.74 mm → half-angles from nadir:
 
 | Axis | Half-angle |
 |------|------------|
-| Long (image width) | **38.0°** |
-| Short (image height) | **30.3°** |
-| Corners (worst) | **44.3°** |
+| Long (image width) | **34.2°** |
+| Short (image height) | **20.9°** |
+| Corners (worst) | **38.0°** |
 
 | Quantity | Value |
 |----------|-------|
@@ -61,12 +61,12 @@ Sensor: IMX708, focal length 4.74 mm → half-angles from nadir:
 | Lens drop under payload | **35 mm** |
 | Lens height above feet | **~160 mm** |
 | Landing-gear foot radius | **260 mm** from optical axis |
-| Leg azimuth in image frame | **90°** (legs on **short** FOV axis) |
-| Pyramid needs at that azimuth | **~94 mm** radius → margin **~166 mm** |
-| Pyramid needs at a corner | **~156 mm** → still clear at 260 mm |
+| Leg azimuths in image frame | **0°, 90°, 180°, 270°** (two on the long FOV axis, two on the short) |
+| Pyramid needs at the worst leg (long axis) | **~109 mm** radius → margin **~151 mm** |
+| Pyramid needs at a corner | **~125 mm** → still clear at 260 mm |
 
 **Non-negotiable:** no landing gear, boom, antenna, or rangefinder in the camera
-FOV. Put legs on the short axis of the sensor; keep anything below the lens
+FOV. If the gear ever drops to two legs, put them on the short axis of the sensor; keep anything below the lens
 outside the view pyramid.
 
 ### Vibration isolation (blade-pass)

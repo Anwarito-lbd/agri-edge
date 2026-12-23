@@ -65,18 +65,18 @@ export function colourFor(props: Record<string, unknown>): string {
   }
 }
 
-/** A one-line description of a feature, for popups and the list view. */
-export function describe(f: Feature): string {
+/** A one-line description of a feature, for popups and the list view. `say` puts its words in the reader's language. */
+export function describe(f: Feature, say: (text: string) => string = (text) => text): string {
   const p = (f.properties ?? {}) as Record<string, unknown>;
   const layer = String(p.source_layer ?? "");
   if (layer === "detections") {
     const conf = typeof p.confidence === "number" ? ` ${Math.round(p.confidence * 100)}%` : "";
-    return `${p.label ?? "detection"}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;
+    return `${say(String(p.label ?? "detection"))}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;
   }
-  if (p.kind === "ndvi_decline") return `NDVI ${p.baseline} → ${p.latest} (${p.residual} vs field)`;
-  if (p.kind === "scout_patch") return `Scout patch · ${p.area_ha} ha`;
+  if (p.kind === "ndvi_decline") return `NDVI ${p.baseline} → ${p.latest} (${p.residual} ${say("vs field")})`;
+  if (p.kind === "scout_patch") return `${say("Scout patch")} · ${p.area_ha} ha`;
   if (layer === "prescription") return `${p.rate} ${p.unit ?? ""}`.trim();
-  return String(p.name ?? p.layer ?? f.id ?? "feature");
+  return say(String(p.name ?? p.layer ?? f.id ?? "feature"));
 }
 
 /**

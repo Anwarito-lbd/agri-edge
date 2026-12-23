@@ -9,17 +9,18 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { useI18n } from "@/components/I18nProvider";
 import type { Key } from "@/lib/i18n";
 
-/** Design v2 primary nav. Proof, Hardware, Companion and Dashboard live in the footer. */
+/** Primary nav. Pricing and Companion live in the footer. */
 const NAV: { href: string; label: Key; match: (p: string) => boolean }[] = [
   { href: "/product", label: "d.k616d2d03", match: (p) => p.startsWith("/product") },
+  { href: "/hardware", label: "nav.site.aircraft", match: (p) => p.startsWith("/hardware") },
+  { href: "/proof", label: "nav.site.evidence", match: (p) => p.startsWith("/proof") },
   { href: "/vision", label: "d.kc464de0c", match: (p) => p.startsWith("/vision") },
-  { href: "/pricing", label: "d.k3a7e0c0f", match: (p) => p.startsWith("/pricing") },
   { href: "/about", label: "d.k5f39f8e2", match: (p) => p.startsWith("/about") },
   { href: "/ops", label: "d.k97217927", match: (p) => p.startsWith("/ops") },
 ];
 
 /**
- * Utility bar + sticky nav from the design. Not shown on /ops/*: the ops screens
+ * Sticky nav with the language switch. Not shown on /ops/*: the ops screens
  * have their own top bar and the persistent SIMULATION banner (OpsShell).
  */
 export function Header() {
@@ -34,12 +35,6 @@ export function Header() {
       <a className="skip" href="#main">
         {t("d.k9a0a553d")}
       </a>
-      <div className="util" role="complementary" aria-label={t("d.kb5c65ce5")}>
-        <div className="wrap">
-          <span className="tag">{t("d.kcc13bfa8")}</span>
-          <LangSwitch />
-        </div>
-      </div>
       <header className={`nav${open ? " open" : ""}`}>
         <div className="wrap">
           <Link className="logo" href="/" aria-label={t("d.kba5fd0cd")} onClick={() => setOpen(false)}>
@@ -90,6 +85,9 @@ export function Header() {
                 <Link className="login" href="/about#contact" onClick={() => setOpen(false)}>
                   {t("d.k6dbdb8ea")}
                 </Link>
+              </li>
+              <li>
+                <LangSwitch />
               </li>
             </ul>
           </nav>

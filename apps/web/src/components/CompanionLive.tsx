@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useI18n } from "@/components/I18nProvider";
 import type {
   AdvisoryMsg,
   AlertMsg,
@@ -59,35 +61,8 @@ function mergeSnapshot(snap: StatusSnapshot, detections: DetectionFeature[]): Li
   };
 }
 
-function severityDot(sev: string): string {
-  if (sev === "critical") return "bg-[var(--ae-status-critical)]";
-  if (sev === "warn") return "bg-[var(--ae-status-warn)]";
-  if (sev === "ok") return "bg-[var(--ae-status-ok)]";
-  return "bg-[var(--ae-status-info)]";
-}
-
-function severityText(sev: string): string {
-  if (sev === "critical") return "text-[var(--ae-status-critical)]";
-  if (sev === "warn") return "text-[var(--ae-status-warn)]";
-  if (sev === "ok") return "text-[var(--ae-status-ok)]";
-  return "text-[var(--ae-status-info)]";
-}
-
-function chipClass(ok: boolean): string {
-  return ok
-    ? "border-[var(--ae-status-ok)]/50 text-[var(--ae-status-ok)]"
-    : "border-[var(--ae-status-critical)]/50 text-[var(--ae-status-critical)]";
-}
-
-function fixLabel(fix: number | undefined): string {
-  if (fix == null) return "—";
-  if (fix >= 4) return "RTK/float+";
-  if (fix === 3) return "3D fix";
-  if (fix === 2) return "2D";
-  return `fix ${fix}`;
-}
-
 export function CompanionLive() {
+  const { t, say, lang } = useI18n();
   const [live, setLive] = useState<LiveState>(INITIAL);
   const esRef = useRef<EventSource | null>(null);
   const detectionsRef = useRef<DetectionFeature[]>([]);
@@ -219,7 +194,7 @@ export function CompanionLive() {
       };
 
       es.addEventListener("snapshot", onPayload);
-      for (const t of [
+      for (const topic of [
         "heartbeat",
         "gps",
         "battery",
@@ -229,7 +204,7 @@ export function CompanionLive() {
         "alert",
         "detections",
       ]) {
-        es.addEventListener(t, onPayload);
+        es.addEventListener(topic, onPayload);
       }
       es.onmessage = onPayload;
       es.onopen = () => {
@@ -263,445 +238,69 @@ export function CompanionLive() {
     };
   }, [applyFrame]);
 
-  const advisoryTone = useMemo(() => {
-    const d = live.advisory?.decision;
-    if (d === "go") return { label: "GO", sev: "ok" as const };
-    if (d === "no_go") return { label: "NO-GO", sev: "critical" as const };
-    return { label: "UNKNOWN", sev: "warn" as const };
-  }, [live.advisory]);
-
-  const battPct = live.battery?.remaining_pct;
-  const battSev =
-    battPct == null
-      ? "info"
-      : battPct <= 18
-        ? "critical"
-        : battPct <= 30
-          ? "warn"
-          : "ok";
+  const n = (value: number) => new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-CA", { maximumFractionDigits: 0 }).format(value);
+  const { battery, gps, advisory } = live;
+  const fix = gps ? (gps.fix_type >= 4 ? "precise" : gps.fix_type === 3 ? "good" : "poor") : null;
+  const weather = advisory?.decision === "go" ? "go" : advisory?.decision === "no_go" ? "nogo" : "unknown";
 
   return (
-    <div className="bg-surface min-h-full">
-      <div className="container-page app-dense">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="max-w-md">
-            <p className="eyebrow text-[11px]">Product UI · DEMO</p>
-            <h1 className="mt-1 text-[1.5rem] font-bold tracking-tight text-ink sm:text-[1.75rem]">
-              Companion app · mock-Pi feed
-            </h1>
-            <p className="mt-1 text-[13px] text-muted">
-              Live SSE status/alerts — never flight control. Not live aircraft.
+    <div className="v2">
+      <section className="phone-page">
+        <div className="wrap">
+          <div>
+            <h1>{t("pg.phone.title")}</h1>
+            <p className="lede">{t("pg.phone.lede")}</p>
+            <Link href="/ops" className="btn btn-canola">{t("pg.phone.station")}</Link>
+            <p className="note">{t("pg.phone.sample")}</p>
+          </div>
+          <div className="handset">
+            <p className="handset-live">
+              <i className={live.streamConnected ? "on" : undefined} aria-hidden="true" />
+              {t(live.streamConnected ? "pg.phone.live" : "pg.phone.waiting")}
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-[12px]">
-            <span
-              className={`rounded border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-                live.streamConnected
-                  ? "border-[var(--ae-status-ok)]/40 text-[var(--ae-status-ok)]"
-                  : "border-[var(--ae-status-warn)]/40 text-[var(--ae-status-warn)]"
-              }`}
-            >
-              {live.streamConnected ? "Demo feed" : "Demo feed reconnecting"}
-            </span>
-            <Link href="/proof" className="link-arrow text-[13px]">
-              /proof
-            </Link>
-            <Link href="/dashboard" className="link-arrow text-[13px]">
-              /dashboard
-            </Link>
-          </div>
-        </div>
-
-        <div
-          role="alert"
-          className="notice-safety mt-4 max-w-xl !px-3 !py-2.5 text-[12px]"
-        >
-          This app does not arm, disarm, or fly the aircraft. Companion computer
-          is read-only toward the aircraft. Treatment stays locked until local
-          validation and a geofence.{" "}
-          <strong>DEMO mock-Pi</strong> — never implies a live aircraft.
-        </div>
-
-        {live.error ? (
-          <p className="mt-3 text-[12px] text-[var(--ae-status-critical)]">
-            Feed error: {live.error}
-          </p>
-        ) : null}
-
-        <div className="mt-6 flex flex-col items-center gap-8 lg:flex-row lg:items-start lg:justify-center lg:gap-10">
-          <div className="phone-frame phone-frame-dense w-full overflow-hidden rounded-sm">
-            <div className="border-b border-white/10 px-3 py-2.5">
-              <div className="flex items-center justify-between">
-                <p className="text-[9px] font-semibold uppercase tracking-wide text-white/45">
-                  agri-edge companion
-                </p>
-                <div className="flex items-center gap-1.5">
-                  <span className="rounded border border-white/20 px-1.5 py-px text-[8px] font-bold uppercase tracking-wide text-cyan">
-                    RO
-                  </span>
-                  <span className="rounded border border-[var(--ae-status-warn)]/50 px-1.5 py-px text-[8px] font-bold uppercase tracking-wide text-[var(--ae-status-warn)]">
-                    DEMO
-                  </span>
-                </div>
-              </div>
-              <h2 className="mt-0.5 text-[13px] font-bold text-white">
-                Ops · Edge status
-              </h2>
-              <p className="text-[10px] text-white/45">
-                Mock-Pi SSE · does not arm/fly
-                {live.lastEventAt
-                  ? ` · ${new Date(live.lastEventAt).toLocaleTimeString()}`
-                  : ""}
-              </p>
+            <div className={`handset-weather ${weather}`}>
+              <b>{t(`pg.phone.${weather}`)}</b>
+              {advisory?.wind_mps != null && <span>{t("pg.phone.wind", { n: n(advisory.wind_mps * 3.6) })}</span>}
             </div>
-
-            <div className="space-y-1.5 p-2">
-              {/* Link chips */}
-              <div className="flex flex-wrap gap-1">
-                {[
-                  {
-                    k: "MAVLink",
-                    ok: live.heartbeat?.link.mavlink_ok ?? false,
-                  },
-                  { k: "GNSS", ok: live.heartbeat?.link.gnss_ok ?? false },
-                  {
-                    k: "NTRIP",
-                    ok: live.heartbeat?.link.ntrip_ok ?? false,
-                  },
-                  {
-                    k: "Pipe",
-                    ok: live.heartbeat?.pi.pipeline === "running",
-                  },
-                ].map((c) => (
-                  <span
-                    key={c.k}
-                    className={`rounded border px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wide ${chipClass(c.ok)}`}
-                  >
-                    {c.k} {c.ok ? "ok" : "fail"}
-                  </span>
-                ))}
+            <dl>
+              <div>
+                <dt>{t("pg.phone.battery")}</dt>
+                <dd className={battery && battery.remaining_pct <= 25 ? "low" : undefined}>{battery ? `${n(battery.remaining_pct)}\u00a0%` : "–"}</dd>
               </div>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                <div className="phone-panel px-2 py-1.5">
-                  <p className="text-[8px] font-semibold uppercase tracking-wide text-white/40">
-                    Battery (FC)
-                  </p>
-                  <p
-                    className={`mt-0.5 text-[12px] font-semibold ${severityText(battSev)}`}
-                  >
-                    {battPct != null ? `${battPct.toFixed(0)}%` : "—"}
-                  </p>
-                  <p className="text-[9px] text-white/40">
-                    {live.battery
-                      ? `${live.battery.voltage_v.toFixed(1)} V · ${live.battery.current_a.toFixed(1)} A`
-                      : "telemetry mock"}
-                  </p>
-                </div>
-                <div className="phone-panel px-2 py-1.5">
-                  <p className="text-[8px] font-semibold uppercase tracking-wide text-white/40">
-                    GNSS
-                  </p>
-                  <p className="mt-0.5 text-[12px] font-semibold text-white">
-                    {fixLabel(live.gps?.fix_type)}
-                  </p>
-                  <p className="text-[9px] text-white/40">
-                    {live.gps
-                      ? `${live.gps.satellites} sats · HDOP ${live.gps.hdop}`
-                      : "read-only"}
-                  </p>
-                </div>
-                <div className="phone-panel px-2 py-1.5">
-                  <p className="text-[8px] font-semibold uppercase tracking-wide text-white/40">
-                    Advisory
-                  </p>
-                  <p
-                    className={`mt-0.5 text-[12px] font-semibold ${severityText(advisoryTone.sev)}`}
-                  >
-                    {advisoryTone.label}
-                  </p>
-                  <p className="text-[9px] text-white/40">
-                    {live.advisory?.wind_mps != null
-                      ? `wind ${live.advisory.wind_mps} m/s · Demo`
-                      : "wind gate · Demo"}
-                  </p>
-                </div>
-                <div className="phone-panel px-2 py-1.5">
-                  <p className="text-[8px] font-semibold uppercase tracking-wide text-white/40">
-                    Model
-                  </p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-white">
-                    {live.heartbeat?.pi.model_id ?? "—"}
-                  </p>
-                  <p className="text-[9px] text-white/40">
-                    up {live.heartbeat?.pi.uptime_s ?? "—"}s · mock
-                  </p>
-                </div>
+              <div>
+                <dt>{t("pg.phone.height")}</dt>
+                <dd>{gps ? `${n(gps.alt_m_agl)}\u00a0m` : "–"}</dd>
               </div>
-
-              {/* GPS / map thumbnail */}
-              <div className="phone-panel overflow-hidden">
-                <div className="flex items-center justify-between border-b border-white/10 px-2 py-1.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-wide text-white/40">
-                    Field map · GPS
-                  </p>
-                  <span className="text-[8px] font-medium uppercase text-[var(--ae-status-warn)]">
-                    Demo
-                  </span>
-                </div>
-                <div
-                  className="relative h-24"
-                  style={{
-                    background:
-                      "linear-gradient(145deg, #1a2330 0%, #232d3b 40%, #1b2430 100%)",
-                  }}
-                >
-                  <div
-                    className="absolute inset-0 opacity-40"
-                    style={{
-                      backgroundImage:
-                        "linear-gradient(rgba(0,166,220,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(0,166,220,0.12) 1px, transparent 1px)",
-                      backgroundSize: "14px 14px",
-                    }}
-                  />
-                  <div className="absolute left-[28%] top-[35%] h-7 w-10 border border-[#3879C1]/70 bg-[#225FA3]/25" />
-                  {live.detections.slice(0, 5).map((f, i) => (
-                    <div
-                      key={String(f.id ?? i)}
-                      className="absolute h-1.5 w-1.5 rounded-full bg-[#00A6DC]"
-                      style={{
-                        left: `${30 + (i * 12) % 40}%`,
-                        top: `${28 + (i * 9) % 45}%`,
-                      }}
-                    />
-                  ))}
-                  <p className="absolute bottom-1.5 left-2 font-mono text-[8px] text-white/50">
-                    {live.gps
-                      ? `${live.gps.lat.toFixed(5)}, ${live.gps.lon.toFixed(5)} · AGL ${live.gps.alt_m_agl.toFixed(0)} m`
-                      : "NW quarter · mock geo"}
-                  </p>
-                </div>
+              <div>
+                <dt>{t("pg.phone.gps")}</dt>
+                <dd>{fix ? t(`pg.phone.gps.${fix}`) : "–"}</dd>
               </div>
-
-              {/* Alerts */}
-              <div className="phone-panel">
-                <div className="border-b border-white/10 px-2 py-1.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-wide text-white/40">
-                    Alerts
-                  </p>
-                </div>
-                <ul className="max-h-36 divide-y divide-white/8 overflow-y-auto">
-                  {live.alerts.length === 0 ? (
-                    <li className="px-2 py-1.5 text-[10px] text-white/40">
-                      No alerts · Demo
-                    </li>
-                  ) : (
-                    live.alerts.map((a) => (
-                      <li key={a.id} className="flex gap-2 px-2 py-1.5">
-                        <span
-                          className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${severityDot(a.severity)}`}
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span
-                            className={`block text-[11px] font-medium ${a.acked ? "text-white/45 line-through" : "text-white/90"}`}
-                          >
-                            {a.title}
-                          </span>
-                          <span className="block text-[9px] text-white/40">
-                            {a.type} · {a.body}
-                          </span>
-                          {a.ackable && !a.acked ? (
-                            <button
-                              type="button"
-                              onClick={() => void ackAlert(a.id)}
-                              className="mt-0.5 text-[8px] font-semibold uppercase tracking-wide text-cyan"
-                            >
-                              Ack
-                            </button>
-                          ) : null}
-                        </span>
-                      </li>
-                    ))
+            </dl>
+            <h2>{t("pg.phone.alerts")}</h2>
+            <ul>
+              {live.alerts.length === 0 && <li>{t("pg.phone.alerts.none")}</li>}
+              {live.alerts.slice(0, 3).map((a) => (
+                <li key={a.id}>
+                  <span>{t(`pg.phone.alert.${a.type}`)}</span>
+                  {a.acked ? <span className="seen">{t("pg.phone.acked")}</span> : a.ackable && (
+                    <button type="button" onClick={() => void ackAlert(a.id)}>{t("pg.phone.ack")}</button>
                   )}
-                </ul>
-              </div>
-
-              {/* Detections list */}
-              <div className="phone-panel">
-                <div className="flex items-center justify-between border-b border-white/10 px-2 py-1.5">
-                  <p className="text-[9px] font-semibold uppercase tracking-wide text-white/40">
-                    Detections
-                  </p>
-                  <span className="text-[8px] text-white/35">
-                    {live.detections.length} · geojson
-                  </span>
-                </div>
-                <ul className="max-h-28 divide-y divide-white/8 overflow-y-auto">
-                  {live.detections.map((f) => {
-                    const p = f.properties;
-                    const treatLocked =
-                      !(p.validated_locally && p.in_treatment_zone === true);
-                    return (
-                      <li key={String(f.id)} className="px-2 py-1.5">
-                        <span className="block text-[11px] font-medium text-white/90">
-                          {p.label}{" "}
-                          <span className="font-mono text-[9px] text-white/40">
-                            {(p.confidence * 100).toFixed(0)}%
-                          </span>
-                        </span>
-                        <span className="block text-[9px] text-white/40">
-                          {f.geometry.coordinates[1].toFixed(4)},{" "}
-                          {f.geometry.coordinates[0].toFixed(4)}
-                          {treatLocked ? " · treat locked" : ""}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-
-              {/* Telemetry strip */}
-              <div className="phone-panel px-2 py-1.5">
-                <p className="text-[9px] font-semibold uppercase tracking-wide text-white/40">
-                  Demo telemetry (mock-Pi)
-                </p>
-                <div className="mt-1.5 grid grid-cols-3 gap-1 text-center">
-                  {[
-                    {
-                      k: "Alt",
-                      v: live.gps ? `${live.gps.alt_m_agl.toFixed(0)} m` : "—",
-                    },
-                    {
-                      k: "QA",
-                      v:
-                        live.qa_flags && live.qa_flags.flags.length
-                          ? live.qa_flags.flags[0]
-                          : "clear",
-                    },
-                    {
-                      k: "Dock",
-                      v: live.dock?.present ? "present" : "n/a",
-                    },
-                  ].map((t) => (
-                    <div key={t.k} className="ops-hairline rounded-sm py-1">
-                      <p className="text-[8px] uppercase text-white/35">{t.k}</p>
-                      <p className="truncate px-0.5 font-mono text-[10px] font-semibold text-white">
-                        {t.v}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-1.5 text-[9px] leading-snug text-white/40">
-                  MAVLink listen-only. No arm, disarm, mode, or mission write
-                  paths exist in this shell.
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                {[
-                  {
-                    label: "Run edge preflight",
-                    hint: "config · storage · provenance",
-                    primary: true,
-                  },
-                  {
-                    label: "Start capture session",
-                    hint: "simulate",
-                    primary: false,
-                  },
-                  {
-                    label: "List spool · export",
-                    hint: "workstation handoff",
-                    primary: false,
-                  },
-                ].map((action) => (
-                  <button
-                    key={action.label}
-                    type="button"
-                    disabled
-                    className={`flex w-full items-center justify-between px-2.5 py-2 text-left disabled:opacity-95 ${
-                      action.primary
-                        ? "bg-primary text-white"
-                        : "phone-panel text-white/90"
-                    }`}
-                  >
-                    <span>
-                      <span className="block text-[12px] font-medium">
-                        {action.label}
-                      </span>
-                      <span
-                        className={`mt-0.5 block text-[9px] ${
-                          action.primary ? "text-white/70" : "text-white/40"
-                        }`}
-                      >
-                        {action.hint}
-                      </span>
-                    </span>
-                    <span className="text-base opacity-40" aria-hidden>
-                      ›
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex border-t border-white/10 pb-2 pt-1 text-center">
-              {[
-                { label: "Status", active: true },
-                { label: "Map", active: false },
-                { label: "Alerts", active: false },
-                { label: "About", active: false },
-              ].map((tab) => (
-                <span
-                  key={tab.label}
-                  className={`flex flex-1 flex-col items-center gap-0.5 py-1 text-[9px] font-semibold ${
-                    tab.active ? "text-cyan" : "text-white/35"
-                  }`}
-                >
-                  <span
-                    className={`h-0.5 w-3.5 ${
-                      tab.active ? "bg-cyan" : "bg-transparent"
-                    }`}
-                  />
-                  {tab.label}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="max-w-xs space-y-4 text-center lg:pt-1 lg:text-left">
-            <div>
-              <h3 className="text-base font-bold text-ink">
-                Demo mock-Pi companion feed
-              </h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">
-                Snapshot + SSE every ~2s: heartbeat, GPS jitter, battery drain,
-                wind-gated advisory, alerts, and GeoJSON detections. Dense NAV
-                CANADA ops chrome — still a demo shell, not a flight controller.
-              </p>
-            </div>
-            <ul className="space-y-2 text-[13px] text-muted">
-              {[
-                "Read-only MAVLink by construction",
-                "DEMO labeling — never implies live aircraft",
-                "Unknown ops rejected; ack-alert only write",
-                "Treatment fails closed without local validation",
-              ].map((t) => (
-                <li
-                  key={t}
-                  className="flex justify-center gap-2 lg:justify-start"
-                >
-                  <span className="mt-1.5 h-1 w-1 shrink-0 bg-primary" />
-                  <span>{t}</span>
                 </li>
               ))}
             </ul>
-            <p className="font-mono text-[10px] text-muted">
-              GET /api/v1/status · /detections.geojson · SSE /stream
-            </p>
+            <h2>{t("pg.phone.finds")}</h2>
+            <ul>
+              {live.detections.slice(0, 4).map((f) => (
+                <li key={String(f.id)}>
+                  <span>{say(f.properties.label)}</span>
+                  <span className="seen">{t("pg.phone.sure", { n: n(f.properties.confidence * 100) })}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="handset-lock">{t("pg.phone.locked")}</p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

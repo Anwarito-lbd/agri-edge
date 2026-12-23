@@ -29,7 +29,7 @@ const TELEMETRY: { key: SeriesKey; label: string; unit: string }[] = [
 ];
 
 function OpsLiveInner() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const params = useSearchParams();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const clock = useScenarioClock(params.get("t"));
@@ -201,10 +201,10 @@ function OpsLiveInner() {
                   devices.map((d) => (
                     <tr key={d.device_id}>
                       <td>
-                        {d.name}
+                        {say(d.name ?? "")}
                         <span className="sub id">{d.device_id}</span>
                       </td>
-                      <td>{d.device_type}</td>
+                      <td>{say(d.device_type)}</td>
                       <td className="n">{typeof d.battery_pct === "number" ? `${d.battery_pct}%` : "—"}</td>
                       <td>
                         {demo ? <DemoTag label={t("live.demoData")} /> : (d.last_seen ?? "—")}
@@ -245,7 +245,7 @@ function OpsLiveInner() {
                         <td className="id">{h.device_id}</td>
                         <td>
                           <span className={`badge ${status === "OK" ? "ok" : status === "—" ? "neutral" : "warn"}`}>
-                            {status}
+                            {say(status)}
                           </span>
                         </td>
                         <td className="n">{typeof h.battery_pct === "number" ? `${h.battery_pct}%` : "—"}</td>
@@ -290,9 +290,9 @@ function OpsLiveInner() {
                           {cls === "neutral" ? (a.severity ?? "—") : t(SEVERITY_LABEL[cls])}
                         </span>
                       </td>
-                      <td>{a.title || a.message || a.alert_id}</td>
+                      <td>{say(a.title || a.message || a.alert_id)}</td>
                       <td>{a.state ?? "—"}</td>
-                      <td>{a.category ?? "—"}</td>
+                      <td>{say(a.category ?? "—")}</td>
                     </tr>
                   );
                 })

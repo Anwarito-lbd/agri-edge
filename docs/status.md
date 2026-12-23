@@ -67,7 +67,7 @@ Do not mark Hardware/Field green without evidence.
 
 | Phase | Status | Evidence / note |
 |-------|--------|-----------------|
-| Ops Station §79–166 | **DONE** 88/88 sim-complete | `docs/operations/PHASE_CHECKLIST_79_166.md`; simulation only, not field-validated |
+| Ops Station §79–166 | **PARTIAL** 80/88 done in simulation, 8 partial | `docs/operations/PHASE_CHECKLIST_79_166.md`; simulation only, not field-validated |
 | MQTT ingest (subscribe-only) | **BENCH** | `src/agri_edge/ops/live_ingest.py`, [`docs/operations/MQTT_INGEST.md`](operations/MQTT_INGEST.md); `tests/test_ops_ingest_broker.py` and `tests/test_live_services_e2e.py` passed against a real Mosquitto 2.0.21 started on the build box (loopback, anonymous, synthetic data). Not the repo's ACL'd broker config, not a farm broker, no real edge publisher |
 | PostGIS backend option | **BENCH** | `src/agri_edge/ops/postgis.py`, [`docs/operations/POSTGIS_BACKEND.md`](operations/POSTGIS_BACKEND.md); `tests/test_ops_postgis.py` (all live tests, none skipped) + `tests/test_live_services_e2e.py` (MQTT → ingest → PostGIS, `ST_DWithin` query) passed against a throwaway PostgreSQL 17 + PostGIS 3.5 on the build box. Not production, not the `postgis/postgis:16-3.4` image. SQLite remains the default |
 | PostGIS compose file never run | **SIMULATED** (never run) | `ground_iot/docker-compose.postgis.yml` has never been started: Docker is not installed on the build box, so `docker compose config` was not possible. Only the YAML was parsed, and its init script `docs/operations/schema_postgis.sql` was applied with `psql -v ON_ERROR_STOP=1` to a fresh database (7 tables created). Nothing run against production PostGIS |

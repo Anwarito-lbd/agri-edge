@@ -4,9 +4,9 @@
   "airframe": {
     "airframe_baseline": {
       "fov": {
-        "half_width_deg": 37.97526787689327,
-        "half_height_deg": 30.33011551703414,
-        "half_diagonal_deg": 44.289678772196176
+        "half_width_deg": 34.230577713110456,
+        "half_height_deg": 20.942528519707377,
+        "half_diagonal_deg": 37.97673729107791
       },
       "rotors": {
         "wheelbase_mm": 650.0,
@@ -31,26 +31,26 @@
         "hover_power_w": 411.3333333333333,
         "endurance_min": 23.550906144099013,
         "survey_min": 20.550906144099013,
-        "coverage_ha_h": 67.44303797468355,
-        "ha_per_battery": 23.10025905817712,
-        "max_exposure_ms": 2.309439992010586,
-        "gsd_cm_px": 1.154719996005293,
-        "swath_m": 46.835443037974684,
+        "coverage_ha_h": 58.784810126582286,
+        "ha_per_battery": 20.134685260167895,
+        "max_exposure_ms": 1.7718222573839666,
+        "gsd_cm_px": 0.8859111286919833,
+        "swath_m": 40.82278481012659,
         "estimated_fraction": 1.0
       },
       "legs": {
         "lens_height_above_feet_m": 0.16,
         "leg_radius_m": 0.26,
-        "required_m": 0.1248945147679325,
+        "required_m": 0.10886075949367091,
         "required_per_leg_m": [
-          0.1248945147679325,
-          0.09360930100949576,
-          0.1248945147679325,
-          0.09360930100949576
+          0.10886075949367091,
+          0.061234177215189874,
+          0.10886075949367091,
+          0.061234177215189874
         ],
         "binding_leg_azimuth_deg": 0.0,
-        "required_worst_azimuth_m": 0.1560812001959355,
-        "margin_m": 0.1351054852320675,
+        "required_worst_azimuth_m": 0.12490111855688137,
+        "margin_m": 0.1511392405063291,
         "in_frame": false
       },
       "vibration": {
@@ -87,7 +87,12 @@
         {
           "label": "Landing gear outside the view pyramid",
           "pass": true,
-          "detail": "feet at 260 mm, worst leg needs 125 mm (156 mm at a pyramid corner)"
+          "detail": "feet at 260 mm, worst leg needs 109 mm (125 mm at a pyramid corner)"
+        },
+        {
+          "label": "Enclosure opening outside the view pyramid",
+          "pass": true,
+          "detail": "26 x 38 mm opening, 20 mm below the lens needs 15 x 27 mm"
         },
         {
           "label": "Isolator at least 3x below blade-pass",
@@ -97,7 +102,7 @@
         {
           "label": "Exposure achievable at survey speed",
           "pass": true,
-          "detail": "2.3 ms for 1 px of smear at 5 m/s"
+          "detail": "1.8 ms for 1 px of smear at 5 m/s"
         }
       ]
     },
@@ -115,17 +120,17 @@
       -104.6189
     ],
     "plan": {
-      "lines": 7,
+      "lines": 8,
       "heading_deg": 0.0,
-      "swath_m": 46.835443037974684,
+      "swath_m": 40.82278481012659,
       "overlap": 0.2,
-      "effective_swath_m": 37.47,
+      "effective_swath_m": 32.66,
       "area_ha": 9.12,
-      "line_distance_m": 2490,
-      "turn_distance_m": 225,
-      "total_distance_m": 2715
+      "line_distance_m": 2760,
+      "turn_distance_m": 229,
+      "total_distance_m": 2989
     },
-    "coverage_gaps_fraction": 0.0,
+    "coverage_gaps_fraction": 0.0062,
     "shift_at_10deg_roll_30m_agl_m": 5.29,
     "geofence_allowed_points": 2,
     "geofence_blocked_points": 2
@@ -164,12 +169,12 @@
     },
     "imx708_downscale_factor": 7.2,
     "imx708_native_gsd_30m_cm": 0.886,
-    "max_exposure_5ms_30m_ms": 2.309
+    "max_exposure_5ms_30m_ms": 1.772
   },
   "generated_plots": [
-    "docs/proof/airframe_endurance_physics.png",
-    "docs/proof/georef_3d_trajectory.png",
-    "docs/proof/spray_drift_envelope.png",
-    "docs/proof/ml_models_optics_envelope.png"
+    "airframe_endurance_physics.png",
+    "georef_3d_trajectory.png",
+    "spray_drift_envelope.png",
+    "ml_models_optics_envelope.png"
   ]
 }

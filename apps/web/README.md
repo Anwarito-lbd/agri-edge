@@ -2,7 +2,7 @@
 
 Web product showcase, Operations Station UI, and read-only companion telemetry shell for **agri-edge** — a Canadian under-25 kg agricultural RPAS companion computer prototype (Raspberry Pi 5 + Hailo AI HAT + Pixhawk/Cube).
 
-> **Honesty & Safety by Construction:** When `OPS_API_URL` is unset, `/ops`, `/dashboard`, and `/app` run in a clearly labeled **DEMO / SIMULATED** mode using deterministic synthetic data (`src/lib/ops-demo.ts`, `src/lib/ops-scenario.ts`, `src/lib/mock-pi/state.ts`). No route in this application can arm, disarm, or command an aircraft — the companion boundary is strictly **read-only MAVLink**, and the proxy allowlist in `src/lib/ops-proxy-policy.ts` blocks vehicle-action paths at the edge.
+> **Honesty & Safety by Construction:** When `OPS_API_URL` is unset, `/ops` and `/app` run in a clearly labeled **DEMO / SIMULATED** mode using deterministic synthetic data (`src/lib/ops-demo.ts`, `src/lib/ops-scenario.ts`, `src/lib/mock-pi/state.ts`). No route in this application can arm, disarm, or command an aircraft — the companion boundary is strictly **read-only MAVLink**, and the proxy allowlist in `src/lib/ops-proxy-policy.ts` blocks vehicle-action paths at the edge.
 
 For the full route table, environment variable reference, authentication model, and offline service worker details, see [docs/README_DETAILED.md](docs/README_DETAILED.md). For the engineering narrative behind the safety and UX decisions, see [docs/CASE_STUDY.md](docs/CASE_STUDY.md).
 
@@ -15,7 +15,7 @@ flowchart LR
   Browser["Browser (Next.js App Router + React 19)"]
   Marketing["Public & Proof Pages (/, /product, /proof, /hardware)"]
   OpsUI["Operations Station (/ops/map, /ops/live, /ops/prescriptions)"]
-  DashUI["Field Dashboard & Companion (/dashboard, /app)"]
+  DashUI["Phone page (/app)"]
   Proxy["Fail-Closed Ops Proxy (/api/ops/[...path])"]
   MockPi["Mock-Pi SSE & GeoJSON (/api/v1/stream, /status, /detections.geojson)"]
   Demo["Deterministic Demo Data (src/lib/ops-demo.ts & ops-scenario.ts)"]
@@ -36,15 +36,15 @@ flowchart LR
 
 All screenshots below were captured from a live local production server (`next start`) using headless Chromium with `OPS_API_URL` unset (deterministic demo mode).
 
-### 1. Landing & Dual-Audience Framing (`/`)
+### 1. Home (`/`)
 
-The home page pairs an illustrative survey-grid hero with an investor/grower toggle (`?aud=grower`), EN/FR switching, and explicit prototype staging.
+The top picture is a Blender render of the aircraft design (`mechanical/blender_field.py`), not a photo. Below it, a small 3D farm (`src/lib/three/farm-scene.ts`) acts out plan, fly, map and decide as the page scrolls. English and French throughout.
 
 ![agri-edge home hero](docs/images/home-hero.png)
 
 ### 2. Operations Map & Synthetic Survey Replay (`/ops/map?t=450`)
 
-Built with **React-Leaflet** (`src/components/ops/OpsMap.tsx`) and a deterministic 15-minute scenario clock (`src/lib/ops-scenario.ts`, `src/components/ops/OpsScrubber.tsx`). Scrubbing `t+00:00` to `t+15:00` advances the simulated aircraft along a 6-leg lawn-mower survey path, reveals detections progressively, and toggles farm boundaries, satellite NDVI decline patches, and prescription layers. When external OpenStreetMap tiles are unavailable, `BasemapTiles.tsx` degrades gracefully with an explicit notice while keeping vector overlays legible.
+Built with **React-Leaflet** (`src/components/ops/OpsMap.tsx`) and a deterministic 15-minute scenario clock (`src/lib/ops-scenario.ts`, `src/components/ops/OpsScrubber.tsx`). Scrubbing `t+00:00` to `t+15:00` advances the simulated aircraft along a 6-leg lawn-mower survey path, reveals detections progressively, and toggles farm boundaries, satellite NDVI decline patches, and prescription layers. The demo map sits on real farmland (NASA HLS imagery, 9 July 2025), and can switch to the 2024 federal crop inventory or OpenStreetMap roads. When those servers are unavailable, `BasemapTiles.tsx` degrades gracefully with an explicit notice while keeping vector overlays legible.
 
 ![Operations map replay at t+07:30](docs/images/ops-map-replay.png)
 
@@ -54,23 +54,17 @@ Renders synchronized altitude (`m`), groundspeed (`m/s`), heading (`deg`), batte
 
 ![Operations live telemetry and event log](docs/images/ops-live-telemetry.png)
 
-### 4. Field Dashboard (`/dashboard`)
-
-Full-bleed React-Leaflet map (`src/components/DemoMap.tsx`) with floating KPI cards, mock detection markers (weed, livestock, vigour), and a `treatment ready = 0` safety reminder (`validated_locally` remains false until local annotation and geofence checks pass).
-
-![Field dashboard demo](docs/images/dashboard-map.png)
-
-### 5. Mobile Companion Shell (`/app`)
+### 4. Phone page (`/app`)
 
 Connects via Server-Sent Events (`EventSource` to `/api/v1/stream`) for ~2-second updates of heartbeat, GNSS RTK/float+ status, wind-gated GO/NO-GO advisory, GeoJSON detections, and ack-only alert handling (`POST /api/v1/alerts/[id]/ack`).
 
 ![Companion app mock-Pi SSE feed](docs/images/companion-app.png)
 
-### 6. Pipeline Proof & CAD Evidence (`/proof`)
+### 5. Evidence (`/proof`)
 
-Displays real assets from the `agri-edge` engineering tree (`public/proof/`): CAD airframe views, classical ExG green-on-brown vs. YOLOX comparisons, sheep ground truth and predictions (`aerial_sheep_yolox_s`, **AP@.50 0.905**), and weed detections (ImageWeeds species ~**0.457** / binary **0.673**; `weed_crop` pipeline proof only).
+What has been shown and what has not: the simulated ArduCopter flight of this aircraft design (`scripts/sitl_airframe.py` writes `src/lib/flight-test.json`), detector outputs on public photos (sheep **AP@.50 0.905**, weed or not **0.673**, which weed **0.457**), and the engineering charts.
 
-![Pipeline proof gallery](docs/images/proof-gallery.png)
+![Simulated flight on the Evidence page](docs/images/proof-gallery.png)
 
 ---
 
@@ -80,11 +74,12 @@ Exact dependencies and tooling from `package.json`:
 
 | Category | Packages |
 |---|---|
-| Framework & Runtime | `next` (`16.3.5`), `react` (`19.2.8`), `react-dom` (`19.2.8`) |
+| Framework & Runtime | `next` (`16.5.3`), `react` (`19.2.8`), `react-dom` (`19.2.8`) |
+| 3D | `three` (`^0.188.0`, MIT) |
 | Mapping & Geospatial | `leaflet` (`^1.9.4`), `react-leaflet` (`^5.0.0`), `@types/leaflet` (`^1.9.22`) |
 | Styling & Design Tokens | `tailwindcss` (`^4`), `@tailwindcss/postcss` (`^4`), `src/styles/tokens.css` & `tokens.json` |
 | Language & Types | `typescript` (`^5`), `@types/node` (`^20`), `@types/react` (`^19`), `@types/react-dom` (`^19`) |
-| Testing & Linting | `vitest` (`^3.2.7`), `eslint` (`^9`), `eslint-config-next` (`16.3.5`) |
+| Testing & Linting | `vitest` (`^3.2.7`), `eslint` (`^9`), `eslint-config-next` (`16.5.3`) |
 
 ---
 

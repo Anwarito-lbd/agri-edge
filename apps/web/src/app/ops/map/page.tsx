@@ -47,7 +47,7 @@ function boundaryBox(f: FieldProfile | undefined): [number, number, number, numb
 }
 
 function OpsMapInner() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const params = useSearchParams();
   const rx = params.get("rx");
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
@@ -247,7 +247,7 @@ function OpsMapInner() {
                 >
                   {fields.map((f) => (
                     <option key={f.field_id} value={f.field_id}>
-                      {f.name || f.field_id}
+                      {say(f.name || f.field_id)}
                     </option>
                   ))}
                 </select>
@@ -289,7 +289,7 @@ function OpsMapInner() {
             const layer = (f.properties?.source_layer as LayerId | undefined) ?? "farm";
             return (
               <li key={String(f.id)} style={{ borderBottom: "1px solid var(--ae-border)", padding: "4px 0" }}>
-                <span className="muted">{label(layer)}:</span> {describe(f)}
+                <span className="muted">{label(layer)}:</span> {describe(f, say)}
                 {replayOn ? (
                   <>
                     {" "}
