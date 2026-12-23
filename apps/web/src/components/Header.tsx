@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { LangSwitch } from "@/components/LangSwitch";
 import { useI18n } from "@/components/I18nProvider";
@@ -27,6 +27,14 @@ export function Header() {
   const pathname = usePathname();
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  // On the homepage the bar is clear until the page moves, so the film starts at the top of the window.
+  const [top, setTop] = useState(true);
+  useEffect(() => {
+    const read = () => setTop(window.scrollY < 24);
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    return () => window.removeEventListener("scroll", read);
+  }, []);
 
   if (pathname.startsWith("/ops")) return null;
 
@@ -35,7 +43,7 @@ export function Header() {
       <a className="skip" href="#main">
         {t("d.k9a0a553d")}
       </a>
-      <header className={`nav${open ? " open" : ""}`}>
+      <header className={`nav${open ? " open" : ""}${pathname === "/" && top ? " over" : ""}`}>
         <div className="wrap">
           <Link className="logo" href="/" aria-label={t("d.kba5fd0cd")} onClick={() => setOpen(false)}>
             <Image src="/brand/logo-horizontal.svg" alt="agri-edge" width={166} height={40} priority unoptimized />

@@ -9,7 +9,7 @@
 export const pagesEn = {
   "pg.product.title": "See the whole field. Walk only where it matters.",
   "pg.product.lede": "A drone, a small computer and a map. Together they turn one flight into a short list of places worth your boots.",
-  "pg.product.alt": "Illustration: the agri-edge drone seen from straight above flowering canola. Three red weeds with cartoon eyes look up at it.",
+  "pg.product.alt": "Computer picture: the agri-edge drone seen from straight above flowering canola. Three dark red patches of weeds show in the yellow.",
   "pg.product.shots": "These are screens from the working demo, filled with sample data. You can open it yourself, no account needed.",
   "pg.product.map": "Everything on one map",
   "pg.product.map.d": "Weeds, soil probes, weather and declining patches sit on real farmland. Switch the background to see what the federal crop survey says grew there.",
@@ -176,7 +176,7 @@ export type PagesKey = keyof typeof pagesEn;
 export const pagesFr: Record<PagesKey, string> = {
   "pg.product.title": "Voir tout le champ. Marcher seulement où il faut.",
   "pg.product.lede": "Un drone, un petit ordinateur et une carte. Ensemble, ils transforment un vol en une courte liste d’endroits qui méritent vos bottes.",
-  "pg.product.alt": "Illustration : le drone agri-edge vu à la verticale au-dessus du canola en fleurs. Trois mauvaises herbes rouges aux yeux de bande dessinée le regardent.",
+  "pg.product.alt": "Image de synthèse : le drone agri-edge vu à la verticale au-dessus du canola en fleurs. Trois taches rouge sombre de mauvaises herbes ressortent dans le jaune.",
   "pg.product.shots": "Voici des écrans de la démo fonctionnelle, remplie de données d’exemple. Vous pouvez l’ouvrir vous-même, sans compte.",
   "pg.product.map": "Tout sur une seule carte",
   "pg.product.map.d": "Mauvaises herbes, sondes de sol, météo et zones en déclin sont posées sur de vraies terres agricoles. Changez le fond pour voir ce qui y poussait selon l’inventaire fédéral des cultures.",

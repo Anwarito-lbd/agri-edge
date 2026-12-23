@@ -3,18 +3,16 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { Compare } from "@/components/Compare";
 import { EndBand } from "@/components/EndBand";
-import { FieldHero } from "@/components/FieldHero";
-import { Figures } from "@/components/Figures";
-import { Goals } from "@/components/Goals";
 import { useI18n } from "@/components/I18nProvider";
-import { Season } from "@/components/Season";
-import { FarmStory } from "@/components/three/FarmStory";
-import { WeedLineup } from "@/components/three/WeedLineup";
+import { OpenFilm } from "@/components/OpenFilm";
+import { RiseFilm } from "@/components/RiseFilm";
+import flown from "@/lib/flight-test.json";
 
 const FOUND = [
-  { id: "weeds", src: "/proof/pred_weeds_species_1.jpg", width: 1280, height: 853 },
-  { id: "sheep", src: "/proof/pred_sheep_1.jpg", width: 600, height: 600 },
+  { id: "weeds", photo: "/proof/photo_weeds_species_1.jpg", boxes: "/proof/pred_weeds_species_1.jpg", width: 1280, height: 853 },
+  { id: "sheep", photo: "/proof/photo_sheep_1.jpg", boxes: "/proof/pred_sheep_1.jpg", width: 600, height: 600 },
 ] as const;
 
 /** AP50 on each model's held-out test photos: models/*_CARD.md. */
@@ -24,47 +22,28 @@ const SCORES = [
   { id: "species", ap50: 0.457 },
 ] as const;
 
+const STEPS = [1, 2, 3, 4] as const;
+
+const { calm } = flown.flights;
+/** The calm simulated flight (scripts/sitl_airframe.py). */
+const FLOWN = [
+  { id: "minutes", value: calm.minutes, unit: "min" },
+  { id: "area", value: calm.area_ha, unit: "ha" },
+  { id: "line", value: calm.off_line_p95_m * 100, unit: "cm" },
+  { id: "home", value: calm.landed_from_home_m * 100, unit: "cm" },
+] as const;
+
 export function HomeContent() {
   const { t, lang } = useI18n();
-  const score = new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-CA", { minimumFractionDigits: 3 });
+  const locale = lang === "fr" ? "fr-CA" : "en-CA";
+  const score = new Intl.NumberFormat(locale, { minimumFractionDigits: 3 });
+  const whole = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
 
   return (
     <div className="v2 home">
-      <section className="field-hero" aria-labelledby="h1">
-        <FieldHero />
-        <div className="wrap">
-          <div className="field-hero-copy">
-            <h1 className="display" id="h1">{t("home.title")}</h1>
-            <p className="lede">{t("home.lede")}</p>
-            <div className="btn-row">
-              <Link href="/ops/map" className="btn btn-canola">{t("home.cta.map")}</Link>
-              <Link href="/hardware" className="btn btn-secondary">{t("home.cta.aircraft")}</Link>
-            </div>
-            <p className="field-hero-stage">{t("home.stage")}</p>
-          </div>
-        </div>
-        <p className="scene-note">{t("home.scene.note")}</p>
-      </section>
+      <RiseFilm />
 
-      <section className="section sky story-section" aria-labelledby="flow-h">
-        <FarmStory>
-          <h2 id="flow-h">{t("home.flow.title")}</h2>
-          <p>{t("home.flow.p")}</p>
-        </FarmStory>
-      </section>
-
-      <section className="section" aria-labelledby="lineup-h">
-        <div className="wrap">
-          <div className="section-head">
-            <h2 id="lineup-h">{t("home.lineup.title")}</h2>
-            <p>{t("home.lineup.p")}</p>
-          </div>
-          <WeedLineup />
-          <p className="note">{t("home.lineup.note")}</p>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="found-h">
+      <section className="section dark" aria-labelledby="found-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="found-h">{t("home.found.title")}</h2>
@@ -73,7 +52,11 @@ export function HomeContent() {
           <div className="found">
             {FOUND.map((f) => (
               <figure key={f.id}>
-                <Image src={f.src} width={f.width} height={f.height} alt={t(`home.found.${f.id}.alt`)} sizes="(max-width: 820px) 100vw, 60vw" />
+                <Compare
+                  before={f.photo} after={f.boxes} width={f.width} height={f.height}
+                  alt={t(`home.found.${f.id}.alt`)} label={`${t(`home.found.${f.id}`)}: ${t("home.found.slide")}`}
+                  marked={t("home.found.marked")} plain={t("home.found.plain")}
+                />
                 <figcaption>
                   <h3>{t(`home.found.${f.id}`)}</h3>
                   <p>{t(`home.found.${f.id}.d`)}</p>
@@ -83,65 +66,58 @@ export function HomeContent() {
             ))}
           </div>
 
-          <table className="scores">
-            <caption>{t("home.score.caption")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("home.score.model")}</th>
-                <th scope="col">{t("home.score.score")}</th>
-                <th scope="col">{t("home.score.means")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SCORES.map((s) => (
-                <tr key={s.id}>
-                  <th scope="row">{t(`home.score.${s.id}`)}</th>
-                  <td>
-                    <span className="score-n">{score.format(s.ap50)}</span>
-                    <span className="score-bar" aria-hidden="true">
-                      <i style={{ width: `${s.ap50 * 100}%` }} />
-                    </span>
-                  </td>
-                  <td>{t(`home.score.${s.id}.d`)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <h3 className="scores-title">{t("home.score.caption")}</h3>
+          <dl className="scores">
+            {SCORES.map((s) => (
+              <div key={s.id}>
+                <dt>{t(`home.score.${s.id}`)}</dt>
+                <dd>
+                  <b>{score.format(s.ap50)}</b>
+                  <i aria-hidden="true"><i style={{ width: `${s.ap50 * 100}%` }} /></i>
+                  <span>{t(`home.score.${s.id}.d`)}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
           <p className="note">{t("home.score.note")}</p>
         </div>
       </section>
 
-      <section className="section" aria-labelledby="goals-h">
+      <section className="section station" aria-labelledby="flow-h">
         <div className="wrap">
-          <div className="section-head">
-            <h2 id="goals-h">{t("home.goals.title")}</h2>
-            <p>{t("home.goals.p")}</p>
-          </div>
-          <Goals />
+          <h2 id="flow-h">{t("home.flow.title")}</h2>
+          <ol className="station-steps">
+            {STEPS.map((n) => (
+              <li key={n}>
+                <h3>{t(`home.flow.${n}`)}</h3>
+                <p>{t(`home.flow.${n}.d`)}</p>
+              </li>
+            ))}
+          </ol>
         </div>
+        <Link href="/ops/map" className="station-shot">
+          <Image src={`/shots/map-${lang}.webp`} width={1920} height={1200} alt={t("pg.product.map.alt")} sizes="(max-width: 1400px) 96vw, 1320px" />
+          <span className="btn btn-canola">{t("home.cta.map")}</span>
+        </Link>
       </section>
 
-      <section className="section season-section" aria-labelledby="season-h">
-        <div className="wrap">
-          <div className="section-head">
-            <h2 id="season-h">{t("home.season.title")}</h2>
-            <p>{t("home.season.p")}</p>
-          </div>
-          <Season />
-        </div>
-      </section>
+      <OpenFilm />
 
-      <section className="section" aria-labelledby="air-h">
+      <section className="section flown" aria-labelledby="flown-h">
         <div className="wrap">
-          <div className="air">
-            <div>
-              <h2 id="air-h">{t("home.air.title")}</h2>
-              <p>{t("home.air.p")}</p>
-              <Link href="/hardware" className="btn btn-primary">{t("home.air.link")}</Link>
-            </div>
-            <Image src="/models/airframe-poster.webp" width={1310} height={850} alt={t("home.air.alt")} sizes="(max-width: 900px) 100vw, 60vw" />
+          <div className="flown-words">
+            <h2 id="flown-h">{t("home.flown.title")}</h2>
+            <p>{t("home.flown.p")}</p>
+            <Link href="/hardware#flight-h" className="link-cta">{t("home.flown.link")}</Link>
           </div>
-          <Figures show={["flight", "area", "detail", "mass"]} />
+          <dl>
+            {FLOWN.map((f) => (
+              <div key={f.id}>
+                <dt>{t(`home.flown.${f.id}`)}</dt>
+                <dd>{whole.format(f.value)} <small>{f.unit}</small></dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
