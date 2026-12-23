@@ -6,6 +6,7 @@ Every refusal carries a stable `code`, because the web app translates it.
 from __future__ import annotations
 
 import base64
+import http.client
 import io
 import json
 import struct
@@ -528,8 +529,19 @@ def test_a_file_above_the_general_body_limit_still_fits(station):
     _, base = station
     pad = b" " * (bi.MAX_FILE_BYTES - 5000)
     assert call(base, PATH, upload("f.geojson", geojson(poly(RING)) + pad))[0] == 200
-    status, _ = call(base, "/api/ops/notes", {"text": "x" * 1_100_000})
-    assert status == 413, "the larger limit is for this one route"
+
+
+@pytest.mark.parametrize("path,length", [("/api/ops/notes", 1_100_000), (PATH, 4_100_000)])
+def test_the_larger_body_limit_is_for_this_one_route(station, path, length):
+    # Only the length is sent: the station refuses without reading the body, so
+    # a client still sending one can get a broken pipe instead of the 413.
+    conn = http.client.HTTPConnection(station[1].removeprefix("http://"), timeout=10)
+    conn.putrequest("POST", path)
+    conn.putheader("Content-Type", "application/json")
+    conn.putheader("Content-Length", str(length))
+    conn.endheaders()
+    assert conn.getresponse().status == 413
+    conn.close()
 
 
 @pytest.mark.parametrize("body,status,code", [
