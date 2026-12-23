@@ -15,18 +15,16 @@ it. Change a number here and the model changes with it.
 THE THREE THINGS THIS ACTUALLY DECIDES
 --------------------------------------
 1. **What the camera can see past the aircraft.** Brief item 09. The lens looks
-   through a rectangular pyramid, not a cone: 30.3 deg off nadir along the short
-   axis, 38.0 deg along the long one, 44.3 deg at the corners.
+   through a rectangular pyramid, not a cone: 20.9 deg off nadir along the short
+   axis, 34.2 deg along the long one, 38.0 deg at the corners.
 
    For a SINGLE thing sticking down -- a boom, an antenna, the rangefinder --
-   azimuth is worth 40% of the clearance radius, so put it on the short axis.
+   azimuth is worth half of the clearance radius, so put it on the short axis.
 
-   For a symmetric FOUR-leg gear it is worth nothing at all: a rotation that
-   takes two legs off the long axis puts the other two onto it. Aligned with
-   the sensor axes is the strict minimum, and turning the sensor costs up to
-   25% at about 37 deg, which is where the pyramid's diagonal lies. Both of
-   those were guessed wrong first -- 40% saving, then 45 deg as the worst case
-   -- and both were caught by evaluating all four legs instead of one.
+   For a symmetric FOUR-leg gear a small rotation makes things worse, by up to
+   15% at about 29 deg where the pyramid's diagonal lies, and exactly 45 deg
+   makes them 20% better. The baseline stays aligned: it clears by more than
+   100 mm anyway, and an aligned sensor keeps the wide axis across the track.
 
 2. **Whether the propellers fit.** Tip gap falls straight out of wheelbase and
    prop diameter, and a quad whose discs nearly touch loses thrust and gains
@@ -58,13 +56,15 @@ from dataclasses import dataclass, field
 # Optics -- these come from the sensor datasheet, and are the same constants
 # src/agri_edge/geo/georeference.py projects detections with. A disagreement
 # between the two would put every weed in the wrong place AND put a leg in the
-# frame, so they are stated once and imported.
+# frame, so a test compares them.
 # ---------------------------------------------------------------------------
 
-SENSOR_WIDTH_MM = 7.4       # IMX708, Pi Camera Module 3
+# IMX708, Pi Camera Module 3: 4608 x 2592 at 1.4 um. tests/test_airframe_spec.py
+# fails if these stop matching `georeference.IMX708`.
+SENSOR_WIDTH_MM = 6.45
 FOCAL_LENGTH_MM = 4.74
-IMAGE_WIDTH_PX = 4056
-IMAGE_HEIGHT_PX = 3040
+IMAGE_WIDTH_PX = 4608
+IMAGE_HEIGHT_PX = 2592
 
 
 @dataclass(frozen=True)
@@ -106,15 +106,14 @@ def clearance_radius_m(
     all of them.
 
     `azimuth_deg` is measured in the image's own frame: 0 along the long axis,
-    90 along the short axis. The pyramid is widest at its corners (about 37 deg
-    azimuth for a 4:3 sensor, not 45) and narrowest along the short axis, and
-    the difference between those two placements is over 40% of the radius.
+    90 along the short axis. The pyramid is widest at its corners (about 29 deg
+    azimuth for a 16:9 sensor, not 45) and narrowest along the short axis, and
+    the difference between those two placements is about half the radius.
 
-    That 40% is claimable for ONE item -- a boom, an antenna, the rangefinder --
+    That is claimable for ONE item -- a boom, an antenna, the rangefinder --
     by putting it on the short axis, and `camera_geometry.yaw_offset_deg` in
-    config/pi.yaml makes the rotation free. It is NOT claimable for a symmetric
-    four-leg gear, where a rotation that moves two legs off the long axis moves
-    the other two onto it. See `Airframe.leg_clearance`.
+    config/pi.yaml makes the rotation free. A symmetric four-leg gear can claim
+    20% at most, and only at 45 deg. See `Airframe.leg_clearance`.
     """
     fov = fov or field_of_view()
     a = drop_below_lens_m * math.tan(math.radians(fov.half_width_deg))
@@ -427,18 +426,23 @@ class Airframe:
     body_length_m: float = 0.220
     plate_gap_m: float = 0.045          # between top and bottom plate
     arm_diameter_m: float = 0.025
-    motor_height_m: float = 0.050
+    motor_height_m: float = 0.050       # motor seat to propeller plane
+    motor_mount_m: float = 0.004        # clamp thickness between tube and motor
     # The payload plate hangs under the body on isolators; the lens sits under it.
     payload_drop_m: float = 0.060
     lens_drop_from_payload_m: float = 0.035
+    # The enclosure is deeper than the lens, so the camera looks out through a
+    # hole in its floor. (fore-aft, across, deep) and (fore-aft, across).
+    enclosure_size_m: tuple[float, float, float] = (0.155, 0.130, 0.055)
+    camera_opening_m: tuple[float, float] = (0.026, 0.038)
     leg_span_radius_m: float = 0.260    # foot radius from the optical axis
     leg_height_m: float = 0.255         # foot to the underside of the bottom plate
     # Where the first leg sits, measured from the nose. 0 puts the legs between
     # the arms, which is the usual quad layout.
     leg_azimuth_deg: float = 0.0
     # How the sensor's LONG axis is turned relative to the gear. 0 aligns it
-    # with a pair of legs, and 0 is the best value -- see leg_clearance. The
-    # worst is about 37 deg, the pyramid's own diagonal.
+    # with a pair of legs. 45 would need 20% less room and about 29, the
+    # pyramid's own diagonal, needs 15% more -- see leg_clearance.
     sensor_yaw_vs_gear_deg: float = 0.0
 
     isolated_mass_kg: float = 0.320
@@ -449,6 +453,42 @@ class Airframe:
     survey_agl_m: float = 30.0
     survey_speed_ms: float = 5.0
     survey_overlap: float = 0.20
+
+    @property
+    def arm_axis_z_m(self) -> float:
+        """The tubes are clamped midway between the two plates."""
+        return -self.plate_gap_m / 2.0
+
+    @property
+    def motor_seat_z_m(self) -> float:
+        """Underside of the motor: on top of the tube and its clamp."""
+        return self.arm_axis_z_m + self.arm_diameter_m / 2.0 + self.motor_mount_m
+
+    @property
+    def prop_plane_z_m(self) -> float:
+        return self.motor_seat_z_m + self.motor_height_m
+
+    def camera_opening(self) -> dict:
+        """Does the enclosure floor clip the corners of every frame?
+
+        The frame's long axis lies ACROSS the aircraft (top of image to the
+        nose, as `georeference.CameraMount` assumes), because that is what makes
+        the swath the wide side of the picture.
+        """
+        depth = self.enclosure_size_m[2] - self.lens_drop_from_payload_m
+        fov = field_of_view()
+        needed = (
+            2.0 * depth * math.tan(math.radians(fov.half_height_deg)),
+            2.0 * depth * math.tan(math.radians(fov.half_width_deg)),
+        )
+        margin = min(o - n for o, n in zip(self.camera_opening_m, needed)) / 2.0
+        return {
+            "lens_recess_m": depth,
+            "required_m": needed,
+            "opening_m": self.camera_opening_m,
+            "margin_m": margin,
+            "clips_frame": margin < 0,
+        }
 
     @property
     def lens_drop_below_legs_m(self) -> float:
@@ -462,15 +502,14 @@ class Airframe:
 
         Evaluates **all four legs**, not the one on the nominal azimuth. That
         distinction is the whole answer: with legs 90 deg apart and a rectangular
-        pyramid, rotating the sensor moves two legs towards the short axis and
-        the other two towards the corner at the same time, and the corner side
-        loses faster than the short side gains.
+        pyramid, a small rotation moves two legs towards the short axis and the
+        other two towards the corner, and the corner legs decide the result.
 
-        Aligned with the sensor axes is the strict minimum; the worst rotation
-        is the pyramid's diagonal, near 37 deg, and it costs about 25%.
+        The worst rotation is the pyramid's diagonal, near 29 deg, at +15%. Past
+        it every leg is off the long axis, and 45 deg is the minimum at -20%.
 
-        Azimuth still matters enormously for a *single* item hanging below the
-        lens. That is `obstruction_check`, and it is where the 40% is.
+        Azimuth matters more for a *single* item hanging below the lens. That is
+        `obstruction_check`, and it is worth about half the radius.
         """
         drop = self.lens_drop_below_legs_m
         per_leg = [
@@ -572,6 +611,7 @@ class Airframe:
         perf = self.performance(mass)
         legs = self.leg_clearance()
         vib = self.vibration()
+        hole = self.camera_opening()
         out = [
             (
                 "Under 25 kg (Transport Canada small RPAS)",
@@ -602,6 +642,13 @@ class Airframe:
                 f"({legs['required_worst_azimuth_m']*1000:.0f} mm at a pyramid corner)",
             ),
             (
+                "Enclosure opening outside the view pyramid",
+                not hole["clips_frame"],
+                f"{hole['opening_m'][0]*1000:.0f} x {hole['opening_m'][1]*1000:.0f} mm "
+                f"opening, {hole['lens_recess_m']*1000:.0f} mm below the lens needs "
+                f"{hole['required_m'][0]*1000:.0f} x {hole['required_m'][1]*1000:.0f} mm",
+            ),
+            (
                 "Isolator at least 3x below blade-pass",
                 vib["adequate"],
                 f"{vib['blade_pass_hover_hz']:.0f} Hz at hover vs "
@@ -619,10 +666,10 @@ class Airframe:
 
 
 def motor_positions(af: Airframe) -> list[tuple[float, float, float]]:
-    """Four motor shafts, X layout, nose between two of them. z is the top plate."""
+    """Four motor shafts, X layout, nose between two of them. z is the motor seat."""
     r = af.rotors.arm_radius_m
     return [
-        (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), 0.0)
+        (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), af.motor_seat_z_m)
         for a in (45.0, 135.0, 225.0, 315.0)
     ]
 
@@ -730,5 +777,44 @@ def _print_sheet() -> None:
     print()
 
 
+def web_spec() -> dict:
+    """What the website shows. Written to apps/web/src/lib/airframe-spec.json by
+    `python mechanical/airframe_spec.py --json <path>`; a test compares the two,
+    so the page cannot go on quoting a number this module has corrected."""
+    af = Airframe()
+    s = summary(af)
+    lens_z = -af.plate_gap_m - af.payload_drop_m - af.lens_drop_from_payload_m
+    rounded = {k: round(v, 3) for k, v in s["performance"].items()}
+    return {
+        "generated_by": "mechanical/airframe_spec.py",
+        "wheelbase_mm": round(s["rotors"]["wheelbase_mm"]),
+        "prop_diameter_in": s["rotors"]["prop_diameter_in"],
+        "tip_gap_mm": round(s["rotors"]["tip_gap_mm"]),
+        "mass_g": round(s["mass_g"]),
+        "mass_by_group": {k: round(v) for k, v in s["mass_by_group"].items()},
+        "performance": rounded,
+        "footprint_m": [round(v, 2) for v in ground_footprint_m(af.survey_agl_m)],
+        "survey": {"agl_m": af.survey_agl_m, "speed_ms": af.survey_speed_ms,
+                   "overlap": af.survey_overlap},
+        "camera": {
+            "lens_z_m": round(lens_z, 4),
+            "ground_z_m": round(-af.plate_gap_m - af.leg_height_m, 4),
+            "half_across_deg": round(s["fov"]["half_width_deg"], 3),
+            "half_along_deg": round(s["fov"]["half_height_deg"], 3),
+        },
+        "vibration": {k: round(s["vibration"][k], 2) for k in
+                      ("blade_pass_hover_hz", "isolator_target_hz", "isolation_ratio")},
+        "checks": s["checks"],
+    }
+
+
 if __name__ == "__main__":
-    _print_sheet()
+    import json
+    import sys
+
+    if "--json" in sys.argv:
+        with open(sys.argv[sys.argv.index("--json") + 1], "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(web_spec(), fh, indent=2)
+            fh.write("\n")
+    else:
+        _print_sheet()

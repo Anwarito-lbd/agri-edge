@@ -12,10 +12,9 @@ const PRODUCT: { href: string; label: Key }[] = [
   { href: "/vision", label: "d.kc464de0c" },
   { href: "/pricing", label: "d.k3a7e0c0f" },
   { href: "/ops", label: "d.k97217927" },
-  { href: "/proof", label: "nav.site.proof" },
-  { href: "/hardware", label: "nav.site.hardware" },
+  { href: "/proof", label: "nav.site.evidence" },
+  { href: "/hardware", label: "nav.site.aircraft" },
   { href: "/app", label: "nav.site.companion" },
-  { href: "/dashboard", label: "nav.site.dashboard" },
 ];
 
 const COMPANY: { href: string; label: Key }[] = [
@@ -83,7 +82,7 @@ export function Footer() {
             <span>{t("d.kf863020a")}</span>
           </div>
           <p className="frnote">{t("footer.legal")}</p>
-          <p className="frnote">{t("d.k4f36afc7")}</p>
+          {lang === "fr" && <p className="frnote">{t("d.k4f36afc7")}</p>}
         </div>
       </footer>
     </div>

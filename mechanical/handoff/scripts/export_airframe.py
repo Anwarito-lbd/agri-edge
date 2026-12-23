@@ -4,6 +4,11 @@ Prefer regenerating from airframe_spec via blender_airframe.py (keeps STLs
 aligned with the numeric source of truth). Falls back to an existing .blend
 if --blend is given and --no-regen is set.
 
+`--web PATH` also writes the website's model, grouped into named nodes:
+
+  blender -b -P mechanical/handoff/scripts/export_airframe.py -- \\
+      --web apps/web/public/models/airframe.glb
+
 Usage (headless):
   blender -b -P mechanical/handoff/scripts/export_airframe.py -- \\
       --out mechanical/handoff/exports
@@ -49,8 +54,7 @@ PART_GROUPS = {
     "04_camera_mount_structural": {
         "role": "structural",
         "match": lambda n: (
-            n.startswith("Isolator.")
-            or n in ("Enclosure", "Camera.IMX708")
+            n.startswith(("Isolator.", "Enclosure.", "Camera."))
         ),
         "note": "Vibration isolators, payload enclosure, camera body",
     },
@@ -66,17 +70,35 @@ PART_GROUPS = {
     },
     "07_avionics_payload_visual": {
         "role": "visual",
-        "match": lambda n: n in (
-            "Battery.6S10Ah",
-            "Pi5+HailoHAT",
-            "Regulator.5V6A",
-            "Rangefinder",
-            "Boom.Environment",
-            "RadiationShield",
-            "CG.target",
-        ),
-        "note": "Battery, Pi/Hailo, regulator, rangefinder, env boom — layout",
+        "match": lambda n: n.startswith((
+            "Battery.", "Avionics.", "GNSS.", "Wire.", "Pi5+HailoHAT", "Regulator.",
+            "Rangefinder", "Boom.", "RadiationShield", "CG.",
+        )),
+        "note": "Battery, avionics, antennas, wiring, Pi/Hailo, rangefinder, env boom — layout",
     },
+}
+
+# The website's model: one node per thing a visitor can pick or that moves, so
+# the page makes a few dozen draw calls instead of several hundred. Node names
+# are the contract with apps/web/src/lib/airframe.ts.
+WEB_NODES = {
+    "frame": ("Plate.", "Standoff."),
+    "arms": ("Arm.",),
+    "motors": ("Motor.",),
+    "prop_1": ("Blade.1.",), "prop_2": ("Blade.2.",),
+    "prop_3": ("Blade.3.",), "prop_4": ("Blade.4.",),
+    "wiring": ("Wire.Phase.", "Wire.Tie.", "Wire.Main."),
+    "battery": ("Battery.", "Wire.Battery."),
+    "avionics": ("Avionics.",),
+    "gnss": ("GNSS.", "Wire.GNSS"),
+    "mount": ("Isolator.", "Enclosure.Lid"),
+    "enclosure": ("Enclosure.Wall", "Enclosure.Floor", "Enclosure.Bezel",
+                  "Enclosure.Screw", "Enclosure.Vent", "Enclosure.Name"),
+    "compute": ("Pi5+HailoHAT", "Regulator."),
+    "camera": ("Camera.",),
+    "rangefinder": ("Rangefinder",),
+    "gear": ("Leg.", "Foot."),
+    "weather": ("Boom.", "RadiationShield"),
 }
 
 # Exclude from mesh exports (guidance geometry / scene).
@@ -89,6 +111,7 @@ def _parse_argv(argv: list[str]) -> dict:
         "no_regen": False,
         "blend": None,
         "also_render": False,
+        "web": None,
     }
     i = 0
     while i < len(argv):
@@ -98,6 +121,9 @@ def _parse_argv(argv: list[str]) -> dict:
             i += 2
         elif a == "--blend" and i + 1 < len(argv):
             out["blend"] = argv[i + 1]
+            i += 2
+        elif a == "--web" and i + 1 < len(argv):
+            out["web"] = argv[i + 1]
             i += 2
         elif a == "--no-regen":
             out["no_regen"] = True
@@ -197,6 +223,25 @@ def _export_glb(objs: list[bpy.types.Object], path: str) -> None:
         use_selection=True,
         export_apply=True,
     )
+
+
+def _export_web_glb(meshes: list[bpy.types.Object], path: str) -> None:
+    nodes = []
+    for name, prefixes in WEB_NODES.items():
+        parts = [o for o in meshes if o.name.startswith(prefixes)]
+        if not parts:
+            raise RuntimeError(f"Web node '{name}' matched nothing")
+        # The first part gives the node its origin. For a propeller that is a
+        # blade, whose origin is the motor shaft, so the page can just spin it.
+        joined = _duplicate_joined(parts, f"web.{name}")
+        if not name.startswith("prop_"):
+            bpy.ops.object.transform_apply(location=True, rotation=False, scale=False)
+        nodes.append((joined, name))
+    for obj, name in nodes:
+        obj.name = name
+    _export_glb([o for o, _ in nodes], path)
+    for obj, _ in nodes:
+        bpy.data.objects.remove(obj, do_unlink=True)
 
 
 def _write_manifest(out_dir: str, rows: list[dict]) -> str:
@@ -335,6 +380,12 @@ def main(argv: list[str]) -> None:
         }
     )
     written.append(glb_path)
+
+    if opts["web"]:
+        web_path = os.path.abspath(opts["web"])
+        os.makedirs(os.path.dirname(web_path), exist_ok=True)
+        _export_web_glb(meshes, web_path)
+        written.append(web_path)
 
     # Save a blend next to exports for the mechanic who has Blender
     blend_path = os.path.join(out_dir, "agri_edge_airframe.blend")

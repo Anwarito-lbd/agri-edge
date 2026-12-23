@@ -45,11 +45,13 @@ function rect(lat: number, lon: number, dLat: number, dLon: number): Ring {
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 // --- Fields ---------------------------------------------------------------
+// Placed on open prairie in Saskatchewan so the map looks like farmland. The
+// outlines are made up and do not belong to any farm.
 
 const FIELD_SPECS = [
-  { id: "demo-field-a", name: "Demo field A (canola)", crop: "canola", seeded: "2026-05-12", soil: "loam", lat: 45.4075, lon: -75.7, irrigated: false },
-  { id: "demo-field-b", name: "Demo field B (spring wheat)", crop: "spring_wheat", seeded: "2026-05-06", soil: "silt_loam", lat: 45.4035, lon: -75.689, irrigated: false },
-  { id: "demo-field-c", name: "Demo field C (potato)", crop: "potato", seeded: "2026-05-20", soil: "sandy_loam", lat: 45.401, lon: -75.699, irrigated: true },
+  { id: "demo-field-a", name: "Demo field A (canola)", crop: "canola", seeded: "2026-05-12", soil: "loam", lat: 50.4025, lon: -104.105, irrigated: false },
+  { id: "demo-field-b", name: "Demo field B (spring wheat)", crop: "spring_wheat", seeded: "2026-05-06", soil: "silt_loam", lat: 50.3985, lon: -104.094, irrigated: false },
+  { id: "demo-field-c", name: "Demo field C (potato)", crop: "potato", seeded: "2026-05-20", soil: "sandy_loam", lat: 50.3946, lon: -104.104, irrigated: true },
 ] as const;
 
 const FIELD_HALF = { dLat: 0.0014, dLon: 0.002 };
@@ -76,10 +78,10 @@ export const DEMO_DEVICES: DeviceRow[] = [
 ];
 
 const PROBE_POINT: Record<string, [number, number]> = {
-  "WX-DEMO-01": [-75.7015, 45.4083],
-  "SP-DEMO-01": [-75.6992, 45.4071],
-  "SP-DEMO-02": [-75.6882, 45.4031],
-  "SP-DEMO-03": [-75.6987, 45.4006],
+  "WX-DEMO-01": [-104.1065, 50.4033],
+  "SP-DEMO-01": [-104.1042, 50.4021],
+  "SP-DEMO-02": [-104.0932, 50.3981],
+  "SP-DEMO-03": [-104.1037, 50.3942],
 };
 
 function health() {
@@ -199,9 +201,9 @@ function farmGeo(): FeatureCollection {
 
 function detectionsGeo(): FeatureCollection {
   const pts: [string, string, number, number][] = [
-    ["det-demo-1", "weed cluster (sample)", -75.7012, 45.4079],
-    ["det-demo-2", "weed cluster (sample)", -75.6988, 45.4069],
-    ["det-demo-3", "weed candidate (sample)", -75.6891, 45.4039],
+    ["det-demo-1", "weed cluster (sample)", -104.1062, 50.4029],
+    ["det-demo-2", "weed cluster (sample)", -104.1038, 50.4019],
+    ["det-demo-3", "weed candidate (sample)", -104.0941, 50.3989],
   ];
   return {
     type: "FeatureCollection",

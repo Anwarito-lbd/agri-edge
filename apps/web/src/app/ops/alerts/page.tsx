@@ -38,7 +38,7 @@ const FILTERS: { id: Filter; label: Key }[] = [
 ];
 
 export default function OpsAlertsPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [dataDemo, setDataDemo] = useState(false);
@@ -153,17 +153,17 @@ export default function OpsAlertsPage() {
                   <tr key={a.alert_id}>
                     <td className="id">{a.alert_id}</td>
                     <td>
-                      {a.title || a.alert_id}
-                      {a.message ? <span className="sub">{a.message}</span> : null}
+                      {say(a.title || a.alert_id)}
+                      {a.message ? <span className="sub">{say(a.message)}</span> : null}
                     </td>
-                    <td>{a.category ?? "—"}</td>
+                    <td>{say(a.category ?? "—")}</td>
                     {/* Severity as a word and a dot, never colour alone. */}
                     <td>
                       <span className={`badge ${cls}`}>{cls === "neutral" ? (a.severity ?? "—") : t(SEVERITY_LABEL[cls])}</span>
                     </td>
                     <td>
                       {stateKey ? t(stateKey) : (a.state ?? "—")}
-                      {by ? <span className="sub">{t("alerts.by", { name: by })}</span> : null}
+                      {by ? <span className="sub">{t("alerts.by", { name: say(by) })}</span> : null}
                     </td>
                     <td className="id">
                       {demo ? <DemoTag label={t("live.demoData")} /> : when ? when : "—"}

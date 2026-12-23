@@ -26,10 +26,6 @@ const FILTERS: { id: Filter; label: Key }[] = [
   { id: "critical", label: "d.k8a03ce9f" },
 ];
 
-function prettyType(s: string) {
-  return s.replace(/_/g, " ");
-}
-
 /** Demo rows carry fixed sample timestamps; drop them from raw payload dumps so nothing looks live. */
 function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
   const { ts: _ts, created_at: _created, ...rest } = row;
@@ -39,7 +35,7 @@ function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 export default function OpsSensorsPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<SensorsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -184,9 +180,9 @@ export default function OpsSensorsPage() {
                   <tr key={d.device_id}>
                     <td>
                       <span className="id">{d.device_id}</span>
-                      <span className="sub">{d.name}</span>
+                      <span className="sub">{say(d.name ?? "")}</span>
                     </td>
-                    <td>{prettyType(d.device_type)}</td>
+                    <td>{say(d.device_type)}</td>
                     <td>{d.zone_id ?? "—"}</td>
                     <td>
                       <span className={`badge ${st}`}>{t(STATE_LABEL[st])}</span>
@@ -244,7 +240,7 @@ export default function OpsSensorsPage() {
                     <td className="n">{s.depth_cm ?? "—"}</td>
                     <td className="n">{s.moisture_pct ?? "—"}</td>
                     <td className="n">{s.temp?.value_c != null ? s.temp.value_c.toFixed(1) : "—"}</td>
-                    <td>{s.quality ?? "—"}</td>
+                    <td>{say(s.quality ?? "—")}</td>
                     <td>{s.synthetic ? <DemoTag label={tag} /> : "—"}</td>
                   </tr>
                 ))

@@ -6,7 +6,7 @@ When I built the web interface for **agri-edge** — a Canadian under-25 kg agri
 
 1. **Growers and investors** evaluating the product on `/`, `/product`, `/hardware`, `/vision`, and `/proof`.
 2. **Operators and agronomists** reviewing field boundaries, satellite NDVI decline patches, detections, and ISOXML/shapefile prescriptions in the Operations Station (`/ops/*`).
-3. **Field reviewers** inspecting the read-only mobile companion shell (`/app`) and mock field dashboard (`/dashboard`).
+3. **Field reviewers** inspecting the read-only mobile companion shell (`/app`).
 
 The core engineering constraint was **safety and honesty by construction**: a web UI for an aerial scouting prototype must never masquerade as live telemetry when disconnected, and it must never expose an accidental path to arm, disarm, or command an aircraft.
 

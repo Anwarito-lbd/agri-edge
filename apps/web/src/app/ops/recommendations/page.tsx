@@ -17,31 +17,31 @@ const GROUPS: { priority: 1 | 2 | 3; key: Key; tone: string }[] = [
 ];
 
 function RecCard({ r }: { r: Recommendation }) {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   return (
     <article className="card border border-border bg-white p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-        {r.field_id} · {r.kind}
+        {r.field_id} · {say(r.kind)}
       </p>
-      <h3 className="mt-1 text-base font-semibold text-ink">{r.title}</h3>
-      <p className="mt-2 text-sm">{r.action}</p>
+      <h3 className="mt-1 text-base font-semibold text-ink">{say(r.title)}</h3>
+      <p className="mt-2 text-sm">{say(r.action)}</p>
       {r.why.length ? (
         <details className="mt-2 text-sm" open={r.priority === 1}>
           <summary className="cursor-pointer font-medium">{t("rec.why")}</summary>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {r.why.map((w, i) => (
-              <li key={i}>{w}</li>
+              <li key={i}>{say(w)}</li>
             ))}
           </ul>
         </details>
       ) : null}
       {r.missing.length ? (
         <p className="mt-2 text-xs text-muted">
-          <span className="font-semibold">{t("rec.notKnown")}:</span> {r.missing.join("; ")}
+          <span className="font-semibold">{t("rec.notKnown")}:</span> {r.missing.map(say).join("; ")}
         </p>
       ) : null}
       <p className="mt-2 text-xs text-muted">
-        {t("rec.confidence", { level: r.confidence })} · {t("rec.sources", { sources: r.sources.join(", ") || "—" })}
+        {t("rec.confidence", { level: say(r.confidence) })} · {t("rec.sources", { sources: r.sources.map(say).join(", ") || "—" })}
       </p>
       {r.kind === "scouting" ? (
         <Link className="mt-2 inline-block text-sm font-medium text-primary underline" href={`/ops/map?field=${encodeURIComponent(r.field_id)}`}>

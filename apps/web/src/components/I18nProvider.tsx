@@ -11,17 +11,21 @@ import {
 } from "react";
 
 import { LANG_COOKIE, parseLang, translate, type Key, type Lang } from "@/lib/i18n";
+import { stationWord } from "@/lib/station-words";
 
 type I18n = {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (key: Key, vars?: Record<string, string | number>) => string;
+  /** Show text that came with the station's data: codes and demo sentences (lib/station-words.ts). */
+  say: (text: string) => string;
 };
 
 const Ctx = createContext<I18n>({
   lang: "en",
   setLang: () => {},
   t: (key, vars) => translate("en", key, vars),
+  say: (text) => stationWord("en", text),
 });
 
 function readCookie(): Lang | undefined {
@@ -55,7 +59,12 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<I18n>(
-    () => ({ lang, setLang, t: (key, vars) => translate(lang, key, vars) }),
+    () => ({
+      lang,
+      setLang,
+      t: (key, vars) => translate(lang, key, vars),
+      say: (text) => stationWord(lang, text),
+    }),
     [lang, setLang],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

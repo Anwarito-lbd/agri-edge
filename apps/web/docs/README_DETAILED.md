@@ -20,7 +20,7 @@ computer (Raspberry Pi 5 + Hailo AI HAT + Pixhawk/Cube, under 25 kg).
 | `/pricing` | Evaluation / Pilot / Programme; no prices ("Contact us for pilot pricing") (EN/FR) |
 | `/proof` | Gallery of real pipeline / CAD images with honest captions |
 | `/hardware` | Airframe views + staged hardware plan |
-| `/dashboard` | Mock field dashboard (**Demo**) |
+| `/dashboard` | Removed; redirects to `/ops` |
 | `/app` | Mobile companion shell with safety banner |
 | `/login` | Log in to the ops station (accounts are made on the station) |
 | `/ops` | Operations Station overview |
@@ -116,7 +116,7 @@ data is not farm telemetry and is not a measurement.
 
 Copied from the engineering tree into `public/proof/`:
 
-- `airframe_iso.png`, `airframe_top.png`, `airframe_side.png`
+- `airframe_iso.webp`, `airframe_top.webp`, `airframe_side.webp` (rendered by `mechanical/blender_airframe.py`)
 - `gob_vs_yolox.jpg`
 - `sheep_gt.jpg`, `pred_sheep_1.jpg`
 - `pred_weed_1.jpg`, `pred_weeds_species_1.jpg`

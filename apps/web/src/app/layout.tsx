@@ -1,24 +1,21 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { I18nProvider } from "@/components/I18nProvider";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-});
+// One variable file: regular width for reading, wide for headlines (--ae-wide in tokens.css).
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
 
 export const metadata: Metadata = {
   title: {
-    default: "agri-edge — Aerial crop scouting software prototype",
+    default: "agri-edge: find weeds from the air before you spray",
     template: "%s · agri-edge",
   },
   description:
-    "agri-edge is a software prototype that turns drone imagery into field-level scouting data and treatment recommendations. Simulated and bench-tested; nothing here is a field result.",
+    "agri-edge flies a camera over the crop, finds weeds and livestock, and marks each one on your field map. A Canadian prototype, tested in simulation and on public photos; not yet on a farm.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -37,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className={`${archivo.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
         <I18nProvider>
           <Header />

@@ -1,22 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
+import { mergeLayers } from "@/lib/map-layers";
 import { opsGet } from "@/lib/ops-api";
-import type { OverviewResponse } from "@/lib/ops-types";
+import { SEVERITY_LABEL, severityClass } from "@/lib/ops-severity";
+import type {
+  AlertRow,
+  AlertsResponse,
+  FeatureCollection,
+  MapGeoResponse,
+  OverviewResponse,
+  Recommendation,
+  RecommendationsResponse,
+} from "@/lib/ops-types";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
+import { OpsMapLazy } from "@/components/ops/OpsMapLazy";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 
+const SHOWN = 3;
+const REC_LABEL = { 1: "rec.p1", 2: "rec.p2", 3: "rec.p3" } as const;
+
 export default function OpsOverviewPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { offline, demo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // null = not loaded (or failed): shown as such, never as "nothing to do".
+  const [recs, setRecs] = useState<Recommendation[] | null>(null);
+  const [alerts, setAlerts] = useState<AlertRow[] | null>(null);
+  const [farm, setFarm] = useState<FeatureCollection | null>(null);
+  const [finds, setFinds] = useState<FeatureCollection | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const result = await opsGet<OverviewResponse>("overview");
+    const [result, rec, al, geo, det] = await Promise.all([
+      opsGet<OverviewResponse>("overview"),
+      opsGet<RecommendationsResponse>("recommendations"),
+      opsGet<AlertsResponse>("alerts"),
+      opsGet<MapGeoResponse>("map/geojson"),
+      opsGet<MapGeoResponse>("map/detections"),
+    ]);
+    setRecs(rec.ok ? (rec.data.recommendations ?? []) : null);
+    setAlerts(al.ok ? (al.data.alerts ?? []) : null);
+    setFarm(geo.ok ? geo.data : null);
+    setFinds(det.ok ? det.data : null);
     if (!result.ok) {
       setError(result.error);
       setData(result.data ?? null);
@@ -31,6 +61,13 @@ export default function OpsOverviewPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const map = useMemo(
+    () => mergeLayers({ farm, detections: finds }, new Set(["farm", "detections"])),
+    [farm, finds],
+  );
+  const todo = recs ? [...recs].sort((a, b) => a.priority - b.priority).slice(0, SHOWN) : null;
+  const open = alerts?.filter((a) => a.state !== "RESOLVED").slice(0, SHOWN) ?? null;
 
   const cards = [
     { label: t("ov.devices"), value: data?.device_count },
@@ -63,6 +100,70 @@ export default function OpsOverviewPage() {
           detail={error ? t("ov.blank", { error }) : undefined}
         />
       ) : null}
+
+      <div className="ovgrid">
+        <section className="panel" aria-labelledby="ov-map">
+          <header>
+            <h2 id="ov-map">{t("ov.map")}</h2>
+            <Link href="/ops/map">{t("ov.mapAll")}</Link>
+          </header>
+          {farm || loading ? (
+            <div className="mapwrap">
+              <div className="leaflet-wrap">
+                <OpsMapLazy geojson={map} className="h-full w-full" />
+              </div>
+            </div>
+          ) : (
+            <p className="pb muted">{t("ov.partFailed")}</p>
+          )}
+        </section>
+
+        <div className="ovside">
+          <section className="panel" aria-labelledby="ov-todo">
+            <header>
+              <h2 id="ov-todo">{t("ov.todo")}</h2>
+              <Link href="/ops/recommendations">{t("ov.todoAll")}</Link>
+            </header>
+            {todo?.length ? (
+              <ul className="ovlist">
+                {todo.map((r, i) => (
+                  <li key={`${r.field_id}-${r.kind}-${i}`}>
+                    <strong>{say(r.title)}</strong>
+                    <span>{say(r.action)}</span>
+                    <span className="muted">
+                      {t(REC_LABEL[r.priority])} · {r.field_id}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="pb muted">{t(loading ? "common.loading" : todo ? "ov.todoNone" : "ov.partFailed")}</p>
+            )}
+          </section>
+
+          <section className="panel" aria-labelledby="ov-alerts">
+            <header>
+              <h2 id="ov-alerts">{t("ov.alerts")}</h2>
+              <Link href="/ops/alerts">{t("ov.alertsAll")}</Link>
+            </header>
+            {open?.length ? (
+              <ul className="ovlist">
+                {open.map((a) => {
+                  const sev = severityClass(a.severity);
+                  return (
+                    <li key={a.alert_id}>
+                      <strong>{say(a.title ?? a.message ?? a.alert_id)}</strong>
+                      {sev === "neutral" ? null : <span className="muted">{t(SEVERITY_LABEL[sev])}</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="pb muted">{t(loading ? "common.loading" : open ? "ov.alertsNone" : "ov.partFailed")}</p>
+            )}
+          </section>
+        </div>
+      </div>
 
       <div className="kpis k6">
         {cards.map((c) => (
