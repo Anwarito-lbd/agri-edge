@@ -46,12 +46,16 @@ describe("French", () => {
 
 // sw.js is a classic script for the browser; evaluate it with stand-ins for
 // the worker globals and take its exported routing rule.
-function loadServiceWorker() {
+function loadServiceWorker(caches: unknown = {}, fetch: unknown = undefined) {
   const src = readFileSync(root("public/sw.js"), "utf8");
   const mod: { exports: Record<string, unknown> } = { exports: {} };
   const self = { addEventListener: () => {}, location: { origin: "https://farm.example" } };
-  new Function("self", "caches", "module", src)(self, {}, mod);
-  return mod.exports as { classify: (r: { method: string; url: string; mode?: string }) => string; CACHED_AT: string };
+  new Function("self", "caches", "module", "fetch", src)(self, caches, mod, fetch);
+  return mod.exports as {
+    classify: (r: { method: string; url: string; mode?: string }) => string;
+    tile: (r: { url: string; mode: string }) => Promise<{ type: string }>;
+    CACHED_AT: string;
+  };
 }
 
 describe("the service worker", () => {
@@ -73,6 +77,28 @@ describe("the service worker", () => {
     expect(classify({ method: "GET", url: "https://tile.openstreetmap.org/12/1186/1417.png" })).toBe("tile");
     expect(at("/_next/static/chunk.js")).toBe("static");
     expect(at("/ops/map", "GET", "navigate")).toBe("page");
+  });
+
+  it("never hands the 3D view a tile the browser will not let it use", async () => {
+    // The flat map asks without CORS and its saved answer is opaque; the 3D view needs a readable one.
+    const kept = new Map<string, { type: string }>();
+    let asked = 0;
+    const answer = (type: string) => ({ type, ok: type === "cors", clone: () => ({ type }) });
+    const { tile } = loadServiceWorker(
+      { open: async () => ({
+        match: async (r: { url: string }) => kept.get(r.url),
+        put: async (r: { url: string }, v: { type: string }) => void kept.set(r.url, v),
+        keys: async () => [...kept.keys()],
+        delete: async (k: string) => kept.delete(k),
+      }) },
+      async (r: { mode: string }) => { asked++; return answer(r.mode === "cors" ? "cors" : "opaque"); },
+    );
+    const url = "https://tiles.maps.eox.at/14/1/1.jpg";
+    expect((await tile({ url, mode: "no-cors" })).type).toBe("opaque");
+    expect((await tile({ url, mode: "cors" })).type).toBe("cors");
+    expect((await tile({ url, mode: "cors" })).type).toBe("cors");
+    expect((await tile({ url, mode: "no-cors" })).type).toBe("cors");
+    expect(asked).toBe(2); // the readable copy then serves both
   });
 
   it("leaves other sites alone", () => {
@@ -198,7 +224,7 @@ describe("the aircraft on the site matches the design", () => {
 
 describe("French covers the public site (1 Oct 2026)", () => {
   const siteKeys = Object.keys(en).filter((k) =>
-    /^(d|pg|home|hw|fig|contact|about|nav\.site|footer|film|ov|live|wx|sn|ops|map)\./.test(k),
+    /^(d|pg|home|hw|fig|contact|about|nav\.site|footer|film|plan|ov|live|wx|sn|ops|map)\./.test(k),
   );
 
   it("has site, ops and map keys to translate", () => {

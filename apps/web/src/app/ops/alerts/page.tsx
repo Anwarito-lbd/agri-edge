@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead, ReadOnlyTag } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, ReadOnlyTag, RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import type { Key } from "@/lib/i18n";
 import { SEVERITY_LABEL, severityClass, type SeverityClass } from "@/lib/ops-severity";
@@ -102,9 +102,7 @@ export default function OpsAlertsPage() {
     <>
       <OpsPageHead title={t("nav.alerts")} sub={demo ? t("d.kaf3f71ea") : t("alerts.sub")}>
         {demo ? <ReadOnlyTag label={t("d.kc28f7f1e")} /> : null}
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && alerts.length === 0 ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("common.loading")}</p> : null}

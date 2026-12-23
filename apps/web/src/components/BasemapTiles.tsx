@@ -6,24 +6,24 @@ import { TileLayer, WMSTileLayer } from "react-leaflet";
 import { useI18n } from "@/components/I18nProvider";
 import { BASEMAPS, CROP_COLOURS, CROP_YEAR, TILE_FAILURE_THRESHOLD, type BasemapId } from "@/lib/basemap";
 
+const CHOICES: BasemapId[] = ["satellite", "crops", "street"];
+
 /**
  * The basemap, the switch between them, and what the map does when one cannot load.
  *
  * If several tiles fail and none has loaded, the map keeps its neutral background and the drawn
  * features, and says so in a note. Render inside a <MapContainer>.
  */
-export function BasemapTiles({ demo }: { demo: boolean }) {
+export function BasemapTiles() {
   const { t } = useI18n();
-  const [chosen, setChosen] = useState<BasemapId | null>(null);
-  const id = chosen ?? (demo ? "satellite" : "street");
-  const choices: BasemapId[] = demo ? ["satellite", "crops", "street"] : ["street", "crops"];
+  const [id, setChosen] = useState<BasemapId>("satellite");
 
   return (
     <>
       <Tiles key={id} id={id} />
       <div className="basemap-ui">
         <div role="group" aria-label={t("map.base")}>
-          {choices.map((c) => (
+          {CHOICES.map((c) => (
             <button key={c} type="button" aria-pressed={c === id} onClick={() => setChosen(c)}>
               {t(`map.base.${c}`)}
             </button>

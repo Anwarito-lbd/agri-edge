@@ -1,8 +1,8 @@
 /**
  * What lies under the map, in one place. No API keys; tiles load straight from the browser.
  *
- * - satellite: one clear Sentinel-2 day over the demo fields (NASA HLS, 30 m, open data). A single
- *   date covers one swath, so it is offered for the demo only.
+ * - satellite: the 2016 cloudless mosaic of Sentinel-2 pictures (10 m, all of Canada). EOX offers
+ *   2016 under CC BY 4.0, which allows commercial use; its newer years do not, so do not swap them in.
  * - crops: what was seeded in each field, from the federal Annual Crop Inventory (30 m, Open
  *   Government Licence – Canada, which allows commercial use and asks for the credit below).
  * - street: OpenStreetMap. Its policy (https://operations.osmfoundation.org/policies/tiles/) allows
@@ -20,10 +20,10 @@ export const CROP_YEAR = 2024;
 
 export const BASEMAPS: Record<BasemapId, { host: string; path: string; attribution: string; maxNativeZoom: number }> = {
   satellite: {
-    host: "https://gibs.earthdata.nasa.gov",
-    path: "/wmts/epsg3857/best/HLS_S30_Nadir_BRDF_Adjusted_Reflectance/default/2025-07-09/GoogleMapsCompatible_Level12/{z}/{y}/{x}.png",
-    attribution: `Imagery, 9 July 2025: ${link("https://hls.gsfc.nasa.gov/", "NASA HLS / GIBS")}, modified Copernicus Sentinel data`,
-    maxNativeZoom: 12,
+    host: "https://tiles.maps.eox.at",
+    path: "/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
+    attribution: `${link("https://cloudless.eox.at", "EOxCloudless")} by ${link("https://eox.at", "EOX")} (modified Copernicus Sentinel data 2016), ${link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0")}`,
+    maxNativeZoom: 14,
   },
   crops: {
     host: "https://agriculture.canada.ca",
@@ -41,6 +41,9 @@ export const BASEMAPS: Record<BasemapId, { host: string; path: string; attributi
 };
 
 export const TILE_ORIGINS = Object.values(BASEMAPS).map((b) => b.host);
+
+/** Natural Resources Canada, for the field planner: place names, then ground heights (lib/land.ts). */
+export const LAND_ORIGINS = ["https://geolocator.api.geo.ca", "https://geogratis.gc.ca"];
 
 /** The crops a prairie farmer meets most, in the inventory's own colours (its legend service). */
 export const CROP_COLOURS = {

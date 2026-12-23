@@ -17,6 +17,7 @@ import type {
 } from "@/lib/ops-types";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
 import { OpsMapLazy } from "@/components/ops/OpsMapLazy";
+import { RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 
 const SHOWN = 3;
@@ -87,9 +88,7 @@ export default function OpsOverviewPage() {
             {t("ov.title")}
           </h1>
         </div>
-        <button type="button" className="btn-secondary text-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </div>
 
       {loading ? (
@@ -131,7 +130,7 @@ export default function OpsOverviewPage() {
                     <strong>{say(r.title)}</strong>
                     <span>{say(r.action)}</span>
                     <span className="muted">
-                      {t(REC_LABEL[r.priority])} · {r.field_id}
+                      {t(REC_LABEL[r.priority])} · {say(r.field_id)}
                     </span>
                   </li>
                 ))}

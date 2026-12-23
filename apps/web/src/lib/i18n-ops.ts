@@ -6,8 +6,6 @@
  */
 
 export const opsEn = {
-  "ops.chip": "80/88 in simulation",
-  "ops.chipNote": "not field-tested",
   "ops.nav.aria": "Ops sections",
   "map.loading": "Loading map…",
   "map.synthetic": "synthetic",
@@ -23,7 +21,7 @@ export const opsEn = {
   "map.crop.barley": "Barley",
   "map.crop.grass": "Grassland",
   "map.sub": "Fields, devices and detections from the Ops API.",
-  "map.noteDemo": "Synthetic scenario · demo data",
+  "map.noteDemo": "Demo data",
   "map.srcLive": "Ops API",
 
   "ops.empty.default": "No data from the Ops API. Metrics are not invented when the backend is offline.",
@@ -138,8 +136,6 @@ export const opsEn = {
 export type OpsKey = keyof typeof opsEn;
 
 export const opsFr: Record<OpsKey, string> = {
-  "ops.chip": "80/88 en simulation",
-  "ops.chipNote": "pas testé sur le terrain",
   "ops.nav.aria": "Sections du poste d’exploitation",
   "map.loading": "Chargement de la carte…",
   "map.synthetic": "synthétique",
@@ -155,7 +151,7 @@ export const opsFr: Record<OpsKey, string> = {
   "map.crop.barley": "Orge",
   "map.crop.grass": "Prairie",
   "map.sub": "Champs, appareils et détections de l’API d’exploitation.",
-  "map.noteDemo": "Scénario synthétique · données de démo",
+  "map.noteDemo": "Données de démo",
   "map.srcLive": "API d’exploitation",
 
   "ops.empty.default": "Aucune donnée de l’API d’exploitation. Aucune mesure n’est inventée lorsque le serveur est hors ligne.",

@@ -43,6 +43,17 @@ export function HomeContent() {
     <div className="v2 home">
       <RiseFilm />
 
+      <section className="section home-plan" aria-labelledby="plan-h">
+        <div className="wrap">
+          <div>
+            <h2 id="plan-h">{t("home.plan.title")}</h2>
+            <p>{t("home.plan.p")}</p>
+            <Link href="/plan" className="btn btn-canola">{t("home.plan.cta")}</Link>
+          </div>
+          <Image src="/shots/plan.webp" width={1656} height={998} alt={t("home.plan.alt")} sizes="(max-width: 980px) 96vw, 800px" />
+        </div>
+      </section>
+
       <section className="section dark" aria-labelledby="found-h">
         <div className="wrap">
           <div className="section-head">

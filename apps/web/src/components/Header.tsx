@@ -12,6 +12,7 @@ import type { Key } from "@/lib/i18n";
 /** Primary nav. Pricing and Companion live in the footer. */
 const NAV: { href: string; label: Key; match: (p: string) => boolean }[] = [
   { href: "/product", label: "d.k616d2d03", match: (p) => p.startsWith("/product") },
+  { href: "/plan", label: "nav.site.plan", match: (p) => p.startsWith("/plan") },
   { href: "/hardware", label: "nav.site.aircraft", match: (p) => p.startsWith("/hardware") },
   { href: "/proof", label: "nav.site.evidence", match: (p) => p.startsWith("/proof") },
   { href: "/vision", label: "d.kc464de0c", match: (p) => p.startsWith("/vision") },

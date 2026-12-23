@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { TILE_ORIGINS } from "./src/lib/basemap";
+import { LAND_ORIGINS, TILE_ORIGINS } from "./src/lib/basemap";
 
 /**
  * Security headers on every response.
@@ -21,7 +21,8 @@ const csp = [
   `img-src 'self' data: blob: ${TILES}`,
   "font-src 'self' data:",
   // The tile hosts are here too: the service worker fetches tiles itself, and a fetch answers to connect-src.
-  `connect-src 'self' ${TILES}${isDev ? " ws: wss:" : ""}`,
+  // The other two answer the field planner: place names and ground heights (Natural Resources Canada).
+  `connect-src 'self' ${TILES} ${LAND_ORIGINS.join(" ")}${isDev ? " ws: wss:" : ""}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "frame-ancestors 'none'",

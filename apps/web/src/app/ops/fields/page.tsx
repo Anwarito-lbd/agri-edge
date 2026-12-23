@@ -1,17 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import { opsGet, opsPost } from "@/lib/ops-api";
 import type { FieldProfile } from "@/lib/ops-types";
+import { fromHash } from "@/lib/planner";
 
 const CROPS = ["canola", "spring_wheat", "potato"];
 const SOILS = ["sand", "loamy_sand", "sandy_loam", "loam", "silt_loam", "silt", "silty_clay_loam", "silty_clay", "clay"];
 
 export default function FieldsPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { refreshStatus } = useOpsStatus();
   const [fields, setFields] = useState<FieldProfile[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
@@ -34,10 +36,13 @@ export default function FieldsPage() {
     const raw = String(f.get("boundary") || "").trim();
     if (raw) {
       try {
-        const parsed = JSON.parse(raw);
+        const plan = fromHash(raw.slice(raw.indexOf("#") + 1));
+        const parsed = plan
+          ? { type: "Polygon", coordinates: [[...plan.ring, plan.ring[0]].map(([lat, lng]) => [lng, lat])] }
+          : JSON.parse(raw);
         boundary = parsed.type === "Feature" ? parsed.geometry : parsed;
       } catch {
-        setMsg(t("common.error", { error: "boundary is not valid JSON" }));
+        setMsg(t("fields.badBoundary"));
         return;
       }
     }
@@ -78,18 +83,18 @@ export default function FieldsPage() {
         <table className="table-inst w-full">
           <thead>
             <tr>
-              <th>{t("fields.id")}</th><th>{t("fields.name")}</th><th>{t("fields.crop")}</th>
+              <th>{t("fields.name")}</th><th>{t("fields.crop")}</th>
               <th>{t("fields.seeded")}</th><th>{t("fields.soil")}</th><th>{t("fields.irrigated")}</th>
               <th>{t("fields.satellite")}</th>
             </tr>
           </thead>
           <tbody>
             {fields.length === 0 ? (
-              <tr><td colSpan={7}>{t("fields.empty")}</td></tr>
+              <tr><td colSpan={6}>{t("fields.empty")}</td></tr>
             ) : fields.map((f) => (
               <tr key={f.field_id}>
-                <td className="emph">{f.field_id}</td><td>{f.name}</td><td>{f.crop}</td>
-                <td>{f.seeded}</td><td>{f.soil}</td><td>{f.irrigated ? "✓" : "—"}</td>
+                <td className="emph">{say(f.name)}</td><td>{say(f.crop)}</td>
+                <td>{f.seeded}</td><td>{say(f.soil)}</td><td>{f.irrigated ? "✓" : "—"}</td>
                 <td>
                   {f.boundary ? (
                     <button type="button" className="btn-secondary text-xs" onClick={() => void refreshSatellite(f.field_id)}>
@@ -107,10 +112,10 @@ export default function FieldsPage() {
         <label className="text-sm">{t("fields.id")}<input name="field_id" required pattern="[^/]{1,64}" className={input} /></label>
         <label className="text-sm">{t("fields.name")}<input name="name" required className={input} /></label>
         <label className="text-sm">{t("fields.crop")}
-          <select name="crop" className={input}>{CROPS.map((c) => <option key={c}>{c}</option>)}</select>
+          <select name="crop" className={input}>{CROPS.map((c) => <option key={c} value={c}>{say(c)}</option>)}</select>
         </label>
         <label className="text-sm">{t("fields.soil")}
-          <select name="soil" className={input}>{SOILS.map((c) => <option key={c}>{c}</option>)}</select>
+          <select name="soil" className={input}>{SOILS.map((c) => <option key={c} value={c}>{say(c)}</option>)}</select>
         </label>
         <label className="text-sm">{t("fields.seeded")}<input name="seeded" type="date" required className={input} /></label>
         <label className="flex items-center gap-2 text-sm"><input name="irrigated" type="checkbox" /> {t("fields.irrigated")}</label>
@@ -119,6 +124,7 @@ export default function FieldsPage() {
         <label className="text-sm sm:col-span-2">{t("fields.boundary")}
           <textarea name="boundary" rows={3} className={`${input} font-mono text-xs`} />
         </label>
+        <Link href="/plan" className="text-sm font-medium text-primary underline sm:col-span-2">{t("fields.openPlanner")}</Link>
         <button type="submit" className="btn-primary sm:col-span-2">{t("common.save")}</button>
       </form>
     </div>

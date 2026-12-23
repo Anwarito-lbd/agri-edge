@@ -44,23 +44,29 @@ The homepage has two films that move with the scroll bar. Both are Blender rende
 
 ### 2. Operations Map & Synthetic Survey Replay (`/ops/map?t=450`)
 
-Built with **React-Leaflet** (`src/components/ops/OpsMap.tsx`) and a deterministic 15-minute scenario clock (`src/lib/ops-scenario.ts`, `src/components/ops/OpsScrubber.tsx`). Scrubbing `t+00:00` to `t+15:00` advances the simulated aircraft along a 6-leg lawn-mower survey path, reveals detections progressively, and toggles farm boundaries, satellite NDVI decline patches, and prescription layers. The demo map sits on real farmland (NASA HLS imagery, 9 July 2025), and can switch to the 2024 federal crop inventory or OpenStreetMap roads. When those servers are unavailable, `BasemapTiles.tsx` degrades gracefully with an explicit notice while keeping vector overlays legible.
+Built with **React-Leaflet** (`src/components/ops/OpsMap.tsx`) and a deterministic 15-minute scenario clock (`src/lib/ops-scenario.ts`, `src/components/ops/OpsScrubber.tsx`). Scrubbing `t+00:00` to `t+15:00` moves the simulated aircraft along the first passes of the flight the field planner draws for that field, reveals each demo weed as the aircraft passes it, and toggles the field, satellite and prescription layers. The demo outlines are traced over real farmland in Saskatchewan (EOX Sentinel-2 cloudless 2016, CC BY 4.0); everything said about them is made up. The map can switch to the 2024 federal crop inventory or OpenStreetMap roads. When those servers are unavailable, `BasemapTiles.tsx` degrades gracefully with an explicit notice while keeping vector overlays legible.
 
 ![Operations map replay at t+07:30](docs/images/ops-map-replay.png)
 
-### 3. Live Telemetry Trace & Event Log (`/ops/live?t=450`)
+### 3. Field planner (`/plan`)
+
+Anyone can find their land in Canada by town or by prairie land location (`NW-12-32-28-W4`), outline a field, and see the passes, flying time, batteries, photos and the smallest weed the camera could find at that height. A 3D view flies the plan over the real ground. The line maths (`src/lib/planner.ts`) is a port of `src/agri_edge/geo/coverage.py`, and a shared fixture (`scripts/planner_fixture.py`) keeps the two in agreement. Place names and ground heights come from Natural Resources Canada (`src/lib/land.ts`). The outline stays in the browser. The page plans and draws; it sends nothing to an aircraft and does not check airspace.
+
+![The field planner in 3D](docs/images/field-planner.png)
+
+### 4. Live Telemetry Trace & Event Log (`/ops/live?t=450`)
 
 Renders synchronized altitude (`m`), groundspeed (`m/s`), heading (`deg`), battery (`%`), and GNSS satellite KPIs alongside an SVG telemetry trace and a read-only scripted event log (`t+00:00` through `t+12:00`), plus device health and open alerts.
 
 ![Operations live telemetry and event log](docs/images/ops-live-telemetry.png)
 
-### 4. Phone page (`/app`)
+### 5. Phone page (`/app`)
 
 Connects via Server-Sent Events (`EventSource` to `/api/v1/stream`) for ~2-second updates of heartbeat, GNSS RTK/float+ status, wind-gated GO/NO-GO advisory, GeoJSON detections, and ack-only alert handling (`POST /api/v1/alerts/[id]/ack`).
 
 ![Companion app mock-Pi SSE feed](docs/images/companion-app.png)
 
-### 5. Evidence (`/proof`)
+### 6. Evidence (`/proof`)
 
 What has been shown and what has not: the simulated ArduCopter flight of this aircraft design (`scripts/sitl_airframe.py` writes `src/lib/flight-test.json`), detector outputs on public photos (sheep **AP@.50 0.905**, weed or not **0.673**, which weed **0.457**), and the engineering charts.
 

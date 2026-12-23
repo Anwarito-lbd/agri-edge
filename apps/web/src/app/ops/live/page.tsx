@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead, ReadOnlyTag } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, ReadOnlyTag, RefreshButton } from "@/components/ops/OpsPageHead";
 import { OpsScrubber, useScenarioClock } from "@/components/ops/OpsScrubber";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import { opsGet } from "@/lib/ops-api";
@@ -23,7 +23,7 @@ import type { LiveResponse } from "@/lib/ops-types";
 const TELEMETRY: { key: SeriesKey; label: string; unit: string }[] = [
   { key: "alt", label: "d.kdaf4a9e5", unit: "m" },
   { key: "spd", label: "d.k6e5910ee", unit: "m/s" },
-  { key: "hdg", label: "d.kedf2fd4f", unit: "deg" },
+  { key: "hdg", label: "d.kedf2fd4f", unit: "°" },
   { key: "bat", label: "d.k290140d2", unit: "%" },
   { key: "sat", label: "d.ke59d9119", unit: "" },
 ];
@@ -68,9 +68,7 @@ function OpsLiveInner() {
     <>
       <OpsPageHead title={t("nav.live")} sub={demo ? t("d.kf6af3236") : t("live.title")}>
         <ReadOnlyTag label={t("d.kc28f7f1e")} />
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && !data ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("live.loading")}</p> : null}
