@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "mechanical"))
+
+from airframe_spec import Airframe, MassBudget  # noqa: E402
+
 spec = importlib.util.spec_from_file_location("sitl_airframe", ROOT / "scripts/sitl_airframe.py")
 sitl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sitl)
@@ -49,8 +54,6 @@ def test_cannot_be_pointed_at_an_aircraft():
 
 
 def test_website_shows_the_flight_of_the_aircraft_as_designed_now():
-    from mechanical.airframe_spec import Airframe, MassBudget
-
     flown = json.loads(sitl.WEB.read_text(encoding="utf-8"))
     now = Airframe().performance(MassBudget())
     assert flown["simulated"] is True
