@@ -195,6 +195,16 @@ def test_no_calibration_means_no_footprint(tmp_path):
     assert detections_message(_meta(tmp_path, [], geometry=False), "scout1")["frame"]["footprint"] is None
 
 
+def test_a_bad_camera_setting_costs_the_footprint_and_not_the_photo(tmp_path):
+    cfg = Config()
+    cfg.camera_geometry.enabled = True
+    cfg.camera_geometry.focal_length_mm = 0.0
+    spool = Spool(tmp_path / "spool")
+    pipe = Pipeline(cfg, SimulatedCamera(resolution=(64, 48)), SimulatedTelemetry(), spool, _Engine([]))
+    assert pipe.process_once()["footprint"] is None
+    assert pipe.stats.spooled == 1
+
+
 def test_a_crashed_detector_did_not_search_the_photo(tmp_path):
     frame = detections_message(_meta(tmp_path, None), "scout1")["frame"]
     assert frame["searched"] is False

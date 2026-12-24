@@ -217,14 +217,15 @@ class Pipeline:
         from ..geo.georef import validate_pose
         from ..geo.georeference import frame_footprint
 
-        intrinsics, pose, mount = self._view(frame)
-        if pose is None or not validate_pose(pose, now=frame.captured_at,
-                                             max_age_s=self.cfg.capture.max_telemetry_age_s).valid:
-            return None
         try:
+            intrinsics, pose, mount = self._view(frame)
+            if pose is None or not validate_pose(pose, now=frame.captured_at,
+                                                 max_age_s=self.cfg.capture.max_telemetry_age_s).valid:
+                return None
             return frame_footprint(intrinsics, pose.lat, pose.lon, pose.alt_agl_m, pose.heading_deg,
                                    pose.roll_deg, pose.pitch_deg, mount)
-        except ValueError:      # a corner of the photo looks above the horizon
+        except Exception as exc:  # noqa: BLE001 - e.g. a corner above the horizon; the photo is kept
+            log.debug("no footprint for frame %s: %s", frame.sequence, exc)
             return None
 
     def _view(self, frame: Frame):
