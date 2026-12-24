@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useI18n } from "@/components/I18nProvider";
-import type { FeatureCollection } from "@/lib/ops-types";
+import type { Feature, FeatureCollection } from "@/lib/ops-types";
 
 function MapLoading() {
   const { t } = useI18n();
@@ -25,12 +25,14 @@ type LatLngTuple = [number, number];
 
 export function OpsMapLazy({
   geojson,
+  focus = null,
   className = "",
   flightLine = null,
   flightProgress = null,
   aircraft = null,
 }: {
   geojson: FeatureCollection | null;
+  focus?: Feature[] | null;
   className?: string;
   flightLine?: LatLngTuple[] | null;
   flightProgress?: LatLngTuple[] | null;
@@ -39,6 +41,7 @@ export function OpsMapLazy({
   return (
     <OpsMapInner
       geojson={geojson}
+      focus={focus}
       className={className}
       flightLine={flightLine}
       flightProgress={flightProgress}

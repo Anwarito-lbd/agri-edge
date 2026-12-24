@@ -7,13 +7,14 @@ import {
   Polygon,
   Polyline,
   CircleMarker,
+  Tooltip,
   useMap,
 } from "react-leaflet";
 import L, { type LatLngExpression } from "leaflet";
 import { BasemapTiles } from "@/components/BasemapTiles";
 import { useI18n } from "@/components/I18nProvider";
-import { colourFor, describe, polygonsOf } from "@/lib/map-layers";
-import type { Feature, FeatureCollection, Geometry } from "@/lib/ops-types";
+import { colourFor, describe, polygonsOf, SPRAY_LOOK } from "@/lib/map-layers";
+import type { Feature, FeatureCollection, Geometry, SprayStatus } from "@/lib/ops-types";
 
 type OpsFeatureProps = {
   name?: string;
@@ -60,12 +61,15 @@ export type LatLngTuple = [number, number];
 
 export function OpsMap({
   geojson,
+  focus = null,
   className = "",
   flightLine = null,
   flightProgress = null,
   aircraft = null,
 }: {
   geojson: FeatureCollection | null;
+  /** Zoom to these instead of to everything. */
+  focus?: Feature[] | null;
   className?: string;
   /** Demo only: the simulated survey path, its flown part, and the simulated aircraft position (lat, lng). */
   flightLine?: LatLngTuple[] | null;
@@ -100,7 +104,7 @@ export function OpsMap({
         style={{ height: "100%", width: "100%" }}
       >
         <BasemapTiles />
-        <FitGeo features={features} />
+        <FitGeo features={focus ?? features} />
 
         {polygons.flatMap((f, i) => {
           const props = (f.properties || {}) as OpsFeatureProps;
@@ -139,18 +143,21 @@ export function OpsMap({
           }
           const [lng, lat] = geom.coordinates as [number, number];
           const color = colourFor({ ...props, layer: props.layer || props.device_type });
+          const spray = SPRAY_LOOK[props.status as SprayStatus];
           return (
             <CircleMarker
               key={String(f.id ?? `pt-${i}`)}
               center={[lat, lng]}
-              radius={8}
-              pathOptions={{
-                color: "#0B101C",
-                weight: 1,
-                fillColor: color,
-                fillOpacity: 0.95,
-              }}
+              radius={spray?.filled ? 12 : 8}
+              pathOptions={
+                spray && !spray.filled
+                  ? { color, weight: 3, fillColor: "#fff", fillOpacity: 0.25, dashArray: props.status === "not_photographed" ? "4 3" : undefined }
+                  : { color: "#0B101C", weight: 1, fillColor: color, fillOpacity: 0.95 }
+              }
             >
+              {spray && props.stop != null ? (
+                <Tooltip permanent direction="center" className={props.status === "still_there" ? "stop-no on-red" : "stop-no"}>{String(props.stop)}</Tooltip>
+              ) : null}
               <Popup>
                 <strong>{describe(f, say)}</strong>
                 {props.synthetic ? ` · ${t("map.synthetic")}` : ""}

@@ -53,7 +53,7 @@ useful area. Proposed pass mark, to agree before the test: at least 8 of 10 patc
 ### Step 4. Next season: a paid trial
 
 - [ ] Run the full job on two or three farms: fly, get the list, walk to the weeds, check.
-- [ ] Add the before-and-after comparison, which is the main promise.
+- [x] Add the before-and-after comparison, which is the main promise. Built and tested on simulated flights (23 December 2026); not yet tried on two real ones.
 - [ ] Build the phone app from the Figma design.
 - [ ] Charge for it, even a little. That is the real test.
 
@@ -101,12 +101,12 @@ In order: weigh it, test a motor, fit stronger motors, try flying at 8 m/s, then
 
 ## Software
 
-Done on this branch: true position errors, no lost photos or reports, and a walking list to download to a phone (not yet tried on a real one). Next:
+Done on this branch: true position errors, no lost photos or reports, a walking list to download to a phone (not yet tried on a real one), and
+a before-and-after spray comparison on the map (simulated flights only). Next:
 
-1. Compare the same field before and after spraying.
-2. Calibrate the camera, then switch on weed locations and close-up scanning by default.
-3. Test the radio link by cutting it during a real run.
-4. Tidy up: large maps stop at 2,000 points, and a missing compass can be read as north.
+1. Calibrate the camera, then switch on weed locations and close-up scanning by default. The comparison needs this too.
+2. Test the radio link by cutting it during a real run.
+3. Tidy up: large maps stop at 2,000 points, and a missing compass can be read as north.
 
 ## What to get
 

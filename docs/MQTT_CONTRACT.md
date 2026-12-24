@@ -73,13 +73,19 @@ instead of the top-level `moisture_pct` / `temp_c`. Optional on every kind:
 ### vehicle detections (aircraft → broker), one message per processed frame
 ```json
 {"schema_version": 1, "ts": "…", "device_id": "scout1",
- "frame": {"sequence": 42, "lat": 50.44, "lon": -104.61, "alt_rel_m": 60, "qa_passed": true},
+ "frame": {"sequence": 42, "lat": 50.44, "lon": -104.61, "alt_rel_m": 60, "qa_passed": true,
+           "searched": true, "footprint": [[-104.6104, 50.4403], "…three more [lon, lat] corners"]},
  "model": {"name": "imageweeds_yolox_s", "version": "1", "validated_locally": false},
  "unplaced": 1,
  "detections": {"type": "FeatureCollection", "features": [
    {"type": "Feature", "geometry": {"type": "Point", "coordinates": [-104.61, 50.44]},
     "properties": {"label": "kochia", "confidence": 0.81, "position_error_m": 1.9}}]}}
 ```
+`footprint` is the ground the photo covered, corners in order, or null when its
+position cannot be trusted. `searched` is false when the detector did not run on
+it. Both are sent for photos with no weeds too: the before-and-after comparison
+(`GET /api/ops/patches/compare?field=&sprayed=`) needs them to tell "no weed
+here" from "nobody looked here", and treats a missing footprint as not looked.
 Only georeferenced detections are features; `unplaced` counts the rest. The ops
 station stores the edge's `may_drive_treatment` as `edge_may_drive_treatment` and
 never sets its own.

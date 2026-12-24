@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .store import get_store, reset_store, OpsStore
 from .simulate import seed_demo
-from .geo import demo_farm_geojson, TIME_RANGES, filter_by_time_range
+from .geo import demo_farm_geojson, farm_geojson, TIME_RANGES, filter_by_time_range
 from .derived import derive_from_weather, gdd_stub
 from .irrigation import irrigation_dashboard, rule_based_irrigation
 from .vra import make_demo_prescription, validate_prescription, feedback_map_stub, approve_prescription, list_cells
@@ -36,6 +36,7 @@ from .alerts import InvalidTransition
 from . import agronomy_service, auth, prescription_service, satellite_service
 from .ingest import detections_geojson, ingest, replay_ingest_log
 from .patches import patches_gpx, scouting_list
+from .spray_check import compare_flights
 from .types import AlertState, utcnow, new_id
 
 UI_DIR = Path(__file__).parent / "ui"
@@ -278,7 +279,9 @@ class OpsHandler(BaseHTTPRequestHandler):
                     "alerts": [a.to_dict() for a in store.alerts.list_alerts()],
                 })
             if path == "/api/ops/map" or path == "/api/ops/map/geojson":
-                return _json(self, 200, {**_banner(store), **demo_farm_geojson()})
+                farm = (demo_farm_geojson() if store.simulation_mode else
+                        farm_geojson(agronomy_service.list_fields(store), store.devices.values()))
+                return _json(self, 200, {**_banner(store), **farm})
             if path == "/api/ops/fields":
                 return _json(self, 200, {**_banner(store), "fields": [
                     f.to_dict() for f in agronomy_service.list_fields(store)]})
@@ -330,6 +333,19 @@ class OpsHandler(BaseHTTPRequestHandler):
                 return _json(self, 404, {"error": "not found", "path": path})
             if path == "/api/ops/map/detections":
                 return _json(self, 200, {**_banner(store), **detections_geojson(store)})
+            if path == "/api/ops/patches/compare":
+                q = {k: v[0] for k, v in qs.items()}
+                if "sprayed" not in q:
+                    raise BadRequest("sprayed is required: the date or time the field was sprayed")
+                labels = {x for v in qs.get("label", []) for x in v.split(",") if x}
+                try:
+                    report = compare_flights(
+                        store.detections, list(store.photos.values()), sprayed=q["sprayed"],
+                        field_id=q.get("field"), labels=labels or None,
+                        min_confidence=_optional_float(q.get("min_confidence"), "min_confidence") or 0.0)
+                except ValueError as exc:
+                    raise BadRequest(str(exc)) from None
+                return _json(self, 200, {**_banner(store), **report})
             if path == "/api/ops/patches":
                 # Overlapping detections merged into places to walk to, in order.
                 q = {k: v[0] for k, v in qs.items()}

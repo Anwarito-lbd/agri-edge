@@ -182,6 +182,21 @@ export type FieldProfile = {
   boundary?: { type: "Polygon"; coordinates: number[][][] } | null;
 };
 
+/** One place, before and after spraying (src/agri_edge/ops/spray_check.py). */
+export type SprayStatus = "still_there" | "not_seen_again" | "not_photographed" | "new" | "unknown_before";
+
+type SprayFlight = { from: string; to: string; photos: number; height_m: number | null };
+
+export type SprayReport = FeatureCollection & {
+  sprayed: string;
+  before: SprayFlight | null;
+  after: SprayFlight | null;
+  warnings: string[];
+  counts: Record<SprayStatus, number>;
+  demo?: boolean;
+  simulation?: boolean;
+};
+
 export type PrescriptionSummary = {
   prescription_id: string;
   field_id: string;

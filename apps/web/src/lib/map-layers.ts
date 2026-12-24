@@ -5,10 +5,25 @@
  * them and the page can toggle them. Pure functions; tested without Leaflet.
  */
 
-import type { Feature, FeatureCollection, Geometry } from "@/lib/ops-types";
+import type { Feature, FeatureCollection, Geometry, SprayStatus } from "@/lib/ops-types";
 
-export type LayerId = "farm" | "detections" | "satellite" | "prescription";
-export const LAYER_IDS: LayerId[] = ["farm", "detections", "satellite", "prescription"];
+export type LayerId = "farm" | "detections" | "satellite" | "prescription" | "spray";
+export const LAYER_IDS: LayerId[] = ["farm", "detections", "satellite", "prescription", "spray"];
+
+/**
+ * How each answer of the spray check looks. Filled marks are places to walk to; hollow ones are not,
+ * so the two groups read apart without colour. `name` is translated by `say`.
+ */
+export const SPRAY_LOOK: Record<SprayStatus, { name: string; color: string; filled: boolean }> = {
+  still_there: { name: "Still there", color: "#d7263d", filled: true },
+  new: { name: "Not seen before", color: "#f28f3b", filled: true },
+  unknown_before: { name: "There now, not photographed before", color: "#ffd166", filled: true },
+  not_seen_again: { name: "Not seen again", color: "#2a9d8f", filled: false },
+  not_photographed: { name: "Not photographed again", color: "#6c757d", filled: false },
+};
+export const SPRAY_ORDER = Object.keys(SPRAY_LOOK) as SprayStatus[];
+
+const sprayLook = (props: Record<string, unknown>) => SPRAY_LOOK[props.status as SprayStatus];
 
 export type LayerSources = Partial<Record<LayerId, FeatureCollection | null | undefined>>;
 
@@ -45,6 +60,7 @@ export function colourFor(props: Record<string, unknown>): string {
   const kind = String(props.kind ?? "");
   const layer = String(props.source_layer ?? props.layer ?? "");
   if (layer === "detections") return "#d7263d";
+  if (layer === "spray") return sprayLook(props)?.color ?? "#6c757d";
   if (kind === "ndvi_decline") return "#f28f3b";
   if (kind === "scout_patch") return "#ffd166";
   if (layer === "prescription") {
@@ -72,6 +88,10 @@ export function describe(f: Feature, say: (text: string) => string = (text) => t
   if (layer === "detections") {
     const conf = typeof p.confidence === "number" ? ` ${Math.round(p.confidence * 100)}%` : "";
     return `${say(String(p.label ?? "detection"))}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;
+  }
+  if (layer === "spray") {
+    const place = [say(sprayLook(p)?.name ?? "feature"), say(String(p.label ?? "detection"))].join(": ");
+    return p.stop == null ? place : `${p.stop}. ${place}`;
   }
   if (p.kind === "ndvi_decline") return `${say("Weaker growth")} · NDVI ${p.baseline} → ${p.latest}`;
   if (p.kind === "scout_patch") return `${say("Patch to check")} · ${p.area_ha} ha`;

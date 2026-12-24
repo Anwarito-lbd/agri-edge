@@ -90,6 +90,11 @@ def detections_message(metadata: dict, vehicle_id: str) -> dict:
             "alt_rel_m": telem.get("alt_rel_m"),
             "qa_passed": None if severity is None else severity == "ok",
             "inference_error": metadata.get("inference_error"),
+            # What the photo covered, so the station can tell "no weed here" from
+            # "nobody looked here". Sent for every photo, weeds or not.
+            "searched": bool(metadata.get("searched")),
+            "footprint": ([[round(lon, 7), round(lat, 7)] for lat, lon in metadata["footprint"]]
+                          if metadata.get("footprint") else None),
         },
         "model": {"name": model.get("name"), "version": model.get("version"),
                   "validated_locally": model.get("validated_locally")} if model else None,

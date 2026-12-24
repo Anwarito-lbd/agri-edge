@@ -15,8 +15,8 @@ count overlap cannot inflate.
 WHAT IT DOES NOT SAY
 --------------------
 * That a weed is alive, or resistant. That needs the walk.
-* That a weed seen last time and missing now has died. It may not have been
-  photographed; the station does not yet know which ground each photo covered.
+* That a weed seen last time and missing now has died. `spray_check` compares two
+  flights, and says when a spot was not photographed again.
 * The walk is in straight lines. It does not know about sloughs or fences.
 """
 

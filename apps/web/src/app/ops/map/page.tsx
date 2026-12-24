@@ -9,25 +9,29 @@ import { DemoTag, OpsPageHead, RefreshButton } from "@/components/ops/OpsPageHea
 import { OpsMapLazy } from "@/components/ops/OpsMapLazy";
 import { OpsScrubber, useScenarioClock } from "@/components/ops/OpsScrubber";
 import { useOpsStatus } from "@/components/ops/OpsShell";
+import { SprayCheck, SprayMark } from "@/components/ops/SprayCheck";
 import type { Key } from "@/lib/i18n";
 import {
   colourFor,
   describe,
   LAYER_IDS,
   mergeLayers,
+  SPRAY_LOOK,
+  SPRAY_ORDER,
   stripTimestamps,
   type LayerId,
   type LayerSources,
 } from "@/lib/map-layers";
 import { isDemo, opsGet } from "@/lib/ops-api";
 import { detectionShowAt, SCENARIO_TOTAL, surveyAt } from "@/lib/ops-scenario";
-import type { FeatureCollection, FieldProfile } from "@/lib/ops-types";
+import type { FeatureCollection, FieldProfile, SprayReport } from "@/lib/ops-types";
 
 const LAYER_LABEL: Record<LayerId, Key> = {
   farm: "map.fields",
   detections: "map.detections",
   satellite: "map.satellite",
   prescription: "map.prescription",
+  spray: "map.spray",
 };
 
 type WithGeo = { geojson?: FeatureCollection; simulation?: boolean };
@@ -51,6 +55,7 @@ function OpsMapInner() {
     () => new Set<LayerId>(rx ? ["farm", "prescription"] : ["farm", "detections", "satellite"]),
   );
   const [showFlight, setShowFlight] = useState(!rx);
+  const [spray, setSpray] = useState<{ field: string; report: SprayReport } | null>(null);
   const [dataDemo, setDataDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,12 +107,15 @@ function OpsMapInner() {
   // flies the planned passes over the chosen field. With a live Ops API none of this is shown.
   const replayOn = shellDemo || dataDemo;
   const t0 = replayOn ? clock.t : SCENARIO_TOTAL;
+  // An answer belongs to the field it was asked about.
+  const report = spray?.field === fieldId ? spray.report : null;
   const shownSources = useMemo<LayerSources>(() => {
-    if (!replayOn) return sources;
+    if (!replayOn) return { ...sources, spray: report };
     const det = stripTimestamps(sources.detections);
     const n = det?.features.length ?? 0;
     return {
       ...sources,
+      spray: report,
       farm: stripTimestamps(sources.farm),
       satellite: stripTimestamps(sources.satellite),
       prescription: stripTimestamps(sources.prescription),
@@ -115,9 +123,16 @@ function OpsMapInner() {
         ? { ...det, features: det.features.filter((_, i) => detectionShowAt(i, n) <= t0) }
         : det,
     };
-  }, [sources, replayOn, t0]);
+  }, [sources, report, replayOn, t0]);
 
-  const merged = useMemo(() => mergeLayers(shownSources, visible), [shownSources, visible]);
+  const places = visible.has("spray") && report?.features.length ? report.features : null;
+  const merged = useMemo(() => {
+    // Beside the spray check's marks, a soil probe's dot would read as one more weed.
+    const farm = places && shownSources.farm
+      ? { ...shownSources.farm, features: shownSources.farm.features.filter((f) => f.geometry?.type !== "Point") }
+      : shownSources.farm;
+    return mergeLayers({ ...shownSources, farm }, visible);
+  }, [shownSources, visible, places]);
   const hasAny = merged.features.length > 0;
   const detCount = visible.has("detections") ? (shownSources.detections?.features.length ?? 0) : 0;
 
@@ -126,6 +141,14 @@ function OpsMapInner() {
     if (!replayOn || !showFlight || !ring) return null;
     return surveyAt(ring.slice(0, -1).map(([lng, lat]) => [lat, lng]), t0); // the last point repeats the first
   }, [replayOn, showFlight, fields, fieldId, t0]);
+
+  /** Show the answer on its own: the field, and the places in it. */
+  function showSpray(next: SprayReport | null) {
+    setSpray(next && { field: fieldId, report: next });
+    if (!next?.features.length) return;
+    setVisible(new Set<LayerId>(["farm", "spray"]));
+    setShowFlight(false);
+  }
 
   function toggle(id: LayerId) {
     setVisible((prev) => {
@@ -140,9 +163,11 @@ function OpsMapInner() {
   const swatch = (id: LayerId) =>
     colourFor({ source_layer: id, layer: id === "farm" ? "field" : id, kind: id === "satellite" ? "ndvi_decline" : undefined, rate: 1 });
 
+  const scrubbing = replayOn && (showFlight || visible.has("detections"));
+
   return (
     <>
-      <OpsPageHead title={t("nav.map")} sub={replayOn ? t("d.k244a57c1") : t("map.sub")}>
+      <OpsPageHead title={t("nav.map")} sub={t(scrubbing ? "d.k244a57c1" : places ? "spray.how" : "map.sub")}>
         <RefreshButton onClick={() => {
             void loadBase();
             void loadSatellite();
@@ -156,7 +181,7 @@ function OpsMapInner() {
         </div>
       ) : null}
 
-      {replayOn ? (
+      {scrubbing ? (
         <OpsScrubber t={clock.t} playing={clock.playing} onToggle={clock.toggle} onSeek={clock.seek} />
       ) : null}
 
@@ -166,6 +191,7 @@ function OpsMapInner() {
             <div className="leaflet-wrap">
               <OpsMapLazy
                 geojson={merged}
+                focus={places}
                 className="h-full w-full"
                 flightLine={flight?.path}
                 flightProgress={flight?.upTo}
@@ -175,7 +201,13 @@ function OpsMapInner() {
             {replayOn ? <div className="mapnote">{t("map.noteDemo")}</div> : null}
           </div>
           <div className="legend">
-            {LAYER_IDS.filter((id) => visible.has(id)).map((id) => (
+            {places ? SPRAY_ORDER.filter((s) => report?.counts[s]).map((s) => (
+              <span key={s}>
+                <SprayMark status={s} />
+                <span>{say(SPRAY_LOOK[s].name)}</span>
+              </span>
+            )) : null}
+            {LAYER_IDS.filter((id) => id !== "spray" && visible.has(id)).map((id) => (
               <span key={id}>
                 <span className="sw" aria-hidden="true" style={{ background: swatch(id) }} />
                 <span>{label(id)}</span>
@@ -199,9 +231,11 @@ function OpsMapInner() {
         </div>
 
         <div className="stack">
+          <SprayCheck field={fieldId} demo={replayOn} report={report} onReport={showSpray} />
+
           <div className="lp">
             <h2>{t("d.k32806db2")}</h2>
-            {LAYER_IDS.map((id) => {
+            {LAYER_IDS.filter((id) => id !== "spray" || report).map((id) => {
               const count = shownSources[id]?.features?.length ?? 0;
               return (
                 <label key={id}>

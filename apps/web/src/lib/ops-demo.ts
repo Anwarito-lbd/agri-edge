@@ -22,6 +22,8 @@ import type {
   PrescriptionSummary,
   Recommendation,
   SoilRow,
+  SprayReport,
+  SprayStatus,
   WeatherObs,
 } from "@/lib/ops-types";
 import { detectionShowAt, surveyAt } from "@/lib/ops-scenario";
@@ -218,6 +220,41 @@ function detectionsGeo(): FeatureCollection {
   };
 }
 
+/** Made-up places in a field: how far across and up it (0 to 1), and what the second flight found there. */
+const SPRAY_PLACES: [number, number, SprayStatus][] = [
+  [0.22, 0.12, "not_seen_again"], [0.55, 0.16, "not_seen_again"], [0.8, 0.22, "not_seen_again"],
+  [0.35, 0.3, "still_there"], [0.44, 0.33, "still_there"], [0.4, 0.38, "still_there"],
+  [0.72, 0.42, "not_seen_again"], [0.18, 0.5, "not_seen_again"], [0.6, 0.55, "not_seen_again"],
+  [0.85, 0.6, "new"], [0.3, 0.68, "not_seen_again"], [0.66, 0.74, "not_seen_again"],
+  [0.93, 0.9, "not_photographed"], [0.95, 0.95, "not_photographed"],
+];
+
+function sprayReport(fieldId: string): SprayReport {
+  const { id, box: [s, w, n, e] } = FIELD_SPECS.find((f) => f.id === fieldId) ?? FIELD_SPECS[0];
+  const counts = { still_there: 0, new: 0, unknown_before: 0, not_seen_again: 0, not_photographed: 0 };
+  let stop = 0;
+  const features = SPRAY_PLACES.map(([x, y, status], i) => {
+    counts[status] += 1;
+    return {
+      type: "Feature" as const,
+      id: `${id}-place-${i + 1}`,
+      geometry: { type: "Point" as const, coordinates: [round(w + x * (e - w), 6), round(s + y * (n - s), 6)] as [number, number] },
+      properties: {
+        status,
+        stop: status === "still_there" || status === "new" ? ++stop : null,
+        label: "weed cluster (sample)",
+        search_radius_m: 3,
+        synthetic: true,
+      },
+    };
+  });
+  const flight = (day: string) => ({ from: `${day}T15:00:00Z`, to: `${day}T15:40:00Z`, photos: 640, height_m: 17 });
+  return {
+    type: "FeatureCollection", features, counts, warnings: [],
+    sprayed: "2026-06-20T14:00:00Z", before: flight("2026-06-19"), after: flight("2026-07-04"),
+  };
+}
+
 function satelliteGeo(fieldId: string): FeatureCollection {
   const { id, weak, size } = FIELD_SPECS.find((f) => f.id === fieldId) ?? FIELD_SPECS[0];
   const at: LatLng = [weak[0], weak[1]];
@@ -402,6 +439,8 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       return { status: 200, body: { ...FLAGS, ...farmGeo() } };
     case "map/detections":
       return { status: 200, body: { ...FLAGS, ...detectionsGeo() } };
+    case "patches/compare":
+      return ok(sprayReport(search.get("field") ?? ""));
     case "map/layers":
       return ok({
         layers: [
