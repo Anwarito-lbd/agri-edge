@@ -233,8 +233,12 @@
 .leaflet-tooltip.stop-no{padding:0;border:0;background:none;box-shadow:none;color:#0B101C;font:700 12px/1 var(--ae-font);pointer-events:none}
 .leaflet-tooltip.stop-no.on-red{color:#fff}
 
-/* An iPhone zooms the whole page into any box with text under 16 px. Only iOS Safari knows this property. */
-@supports (-webkit-touch-callout:none){.opsx :is(input,select,textarea),form :is(input,select,textarea){font-size:16px!important}}
+/* Fingers, and gloves: 44 px to hit. An iPhone also zooms the page into any box with text under 16 px. */
+@media (pointer:coarse){
+:is(.opsx,form) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){min-height:44px;font-size:16px!important}
+:is(.opsx,form) button{min-height:44px!important;min-width:44px}
+.leaflet-touch .leaflet-bar a.leaflet-control-zoom-in,.leaflet-touch .leaflet-bar a.leaflet-control-zoom-out{width:44px;height:44px;line-height:44px}
+}
 
 /* Following a link here scrolls to the screen below the logo row, which hid that row. This leaves room for it. */
 html:has(.opsx){scroll-padding-top:260px}
