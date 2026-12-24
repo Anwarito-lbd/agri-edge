@@ -171,7 +171,7 @@ Prices seen in December 2026, before tax and shipping. Only items where a shop p
 
 | Part | What to look for | Price seen |
 |---|---|---|
-| Two 200 to 215 W panels | In series. One big panel is **not** enough: a 430 W panel drops to about 28 V when hot and the battery needs 28.4 V | C$182 to C$241 each ([refurbished 200 W](https://ca.renogy.com/open-box-200-watt-12-volt-monocrystalline-solar-panel))* |
+| Two 200 to 215 W panels | In series. One big panel is **not** enough: a 430 W panel drops to about 28 V when hot and the battery needs 28.4 V | C$182 each on sale, C$241 regular ([refurbished 200 W](https://ca.renogy.com/open-box-200-watt-12-volt-monocrystalline-solar-panel))* |
 | Solar controller | 100 V, 30 A | [C$199](https://modernoutpost.com/product/smartsolar-mppt-100-30-by-victron) |
 | Station battery | 24 V 100 Ah, or two 12 V in series, with built-in heater and cold cut-off | C$870 ([one 24 V](https://ca.renogy.com/24v-100ah-core-series-lithium-iron-phosphate-battery))* to C$1,498 ([two 12 V](https://canbat.com/product/heated-12v-100ah-lithium-battery/)) |
 | Two-channel charger | Must accept **30 V** in. Common small ones stop at 28 V, below a full station battery ([example](https://rotorvillage.ca/toolkitrc-m6d-dual-smart-charger-500w-25a)) | US$290 to US$300 ([10 to 30 V input](https://www.progressiverc.com/products/icharger-406duo))* |
