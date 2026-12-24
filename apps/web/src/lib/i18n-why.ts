@@ -1,5 +1,5 @@
 /**
- * English / French strings for the page on what the drone is for (/why). Merged into the dictionaries in i18n.ts.
+ * English / French strings for the page on how it works (/how-it-works). Merged into the dictionaries in i18n.ts.
  *
  * Honesty rule: every outside number has a source at the foot of the page, and the drone is
  * described as designed, never as proven.
@@ -8,12 +8,19 @@
 export const whyEn = {
   "brand.signature": "Find what the spray missed.",
   "nav.site.why": "Why",
+  "how.title": "Find what lived through the spray",
+  "how.lede": "Spray, wait, then fly. The drone is designed to look over the whole field for you, so you walk only to the patches that are still standing.",
+  "how.toc": "On this page",
+  "how.toc.live": "The problem",
+  "how.toc.see": "What it can see",
+  "how.toc.flow": "How it runs",
+  "how.toc.map": "Your map",
+  "how.toc.tools": "Other tools",
+  "how.toc.land": "Your land",
   "home.after.title": "Made for the weeks after the spray",
   "home.after.p": "Some weeds live through it. Left alone, one kochia plant can make 15,000 seeds or more. This drone is designed to find those plants while they are still a few patches, so you can pull, mow or spot-spray only there. It carries a camera and no chemicals.",
-  "home.after.link": "Why that is the job to do",
+  "home.after.link": "How it works",
 
-  "why.title": "Why fly after the spray",
-  "why.lede": "Some weeds live through the spray. Our drone is designed to fly afterwards, find them while they are still a few patches, and show you where to walk.",
   "why.alt": "Illustration: a field of flowering canola from above, with dark red patches of weeds and the drone over it.",
 
   "why.live": "The weeds that live are the ones that spread",
@@ -83,12 +90,19 @@ export const whyEn = {
 export const whyFr: Record<keyof typeof whyEn, string> = {
   "brand.signature": "Trouver ce que le traitement a manqué.",
   "nav.site.why": "Pourquoi",
+  "how.title": "Trouver ce qui a survécu au traitement",
+  "how.lede": "Traiter, attendre, puis voler. Le drone est conçu pour parcourir tout le champ à votre place : vous marchez seulement jusqu’aux foyers encore debout.",
+  "how.toc": "Sur cette page",
+  "how.toc.live": "Le problème",
+  "how.toc.see": "Ce qu’il voit",
+  "how.toc.flow": "Le parcours",
+  "how.toc.map": "Votre carte",
+  "how.toc.tools": "Les autres outils",
+  "how.toc.land": "Votre terre",
   "home.after.title": "Fait pour les semaines qui suivent le traitement",
   "home.after.p": "Certaines mauvaises herbes y survivent. Laissé à lui-même, un seul plant de kochia peut faire 15 000 graines ou plus. Ce drone est conçu pour repérer ces plants quand ils ne forment encore que quelques foyers, pour que vous puissiez arracher, faucher ou traiter seulement là. Il porte une caméra et aucun produit.",
-  "home.after.link": "Pourquoi c’est le travail à faire",
+  "home.after.link": "Comment ça fonctionne",
 
-  "why.title": "Pourquoi voler après le traitement",
-  "why.lede": "Certaines mauvaises herbes survivent au traitement. Notre drone est conçu pour passer ensuite, les repérer quand elles ne forment encore que quelques foyers, et vous montrer où marcher.",
   "why.alt": "Illustration : un champ de canola en fleurs vu d’en haut, avec des foyers rouge foncé de mauvaises herbes et le drone au-dessus.",
 
   "why.live": "Celles qui survivent sont celles qui se répandent",

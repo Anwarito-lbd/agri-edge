@@ -3,10 +3,13 @@
 import { useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
-import { createPlayer, type Player } from "@/lib/frames";
+import { wantsStill } from "@/lib/calm";
+import { coarseToFine, createPlayer, type Player } from "@/lib/frames";
 
 const matches = (q: string) => typeof window !== "undefined" && window.matchMedia(q).matches;
 export const PORTRAIT = "(max-aspect-ratio: 4/5)";
+/** Every second picture is enough for the distance the page scrolls, and half the download. */
+const everySecond = (count: number) => coarseToFine(count).filter((i) => i % 2 === 0 || i === count - 1);
 
 /**
  * Ties a film to a tall section: its first frame when the section reaches the top of the window, its
@@ -25,6 +28,7 @@ export function useFilm({ cut, count, stills, pace = (at) => at, onMove }: {
   const canvas = useRef<HTMLCanvasElement>(null);
   const player = useRef<Player | null>(null);
   const calm = useRef(false);
+  const frames = useRef<number[]>(stills);
   const [portrait, setPortrait] = useState(false);
   const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end end"] });
   const smooth = useSpring(scrollYProgress, { stiffness: 260, damping: 42, mass: 0.6, skipInitialAnimation: true });
@@ -33,8 +37,8 @@ export function useFilm({ cut, count, stills, pace = (at) => at, onMove }: {
     const filmAt = Math.min(1, Math.max(0, pace(at)));
     player.current?.show(filmAt);
     const frame = Math.round(filmAt * (count - 1));
-    // What is drawn over the picture has to match the picture, so stills report their own frame.
-    onMove(at, calm.current ? stills.reduce((a, b) => (Math.abs(b - frame) < Math.abs(a - frame) ? b : a)) : frame);
+    // What is drawn over the picture has to match the picture, so only fetched frames are reported.
+    onMove(at, frames.current.reduce((a, b) => (Math.abs(b - frame) < Math.abs(a - frame) ? b : a), 0));
   };
   useMotionValueEvent(smooth, "change", (at) => {
     if (!calm.current) apply(at);
@@ -53,14 +57,14 @@ export function useFilm({ cut, count, stills, pace = (at) => at, onMove }: {
 
   useEffect(() => {
     const el = canvas.current!;
-    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-    calm.current = matches("(prefers-reduced-motion: reduce)") || Boolean(saveData);
+    calm.current = wantsStill();
+    frames.current = calm.current ? stills : everySecond(count);
     const folder = cut(matches(PORTRAIT));
     let mine: Player | null = null;
     const near = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       near.disconnect();
-      mine = createPlayer(el, (i) => `/film/${folder}/${String(i).padStart(3, "0")}.avif`, count, calm.current ? [...stills] : undefined);
+      mine = createPlayer(el, (i) => `/film/${folder}/${String(i).padStart(3, "0")}.avif`, count, frames.current);
       player.current = mine;
       apply(scrollYProgress.get());
     }, { rootMargin: "1200px 0px" });

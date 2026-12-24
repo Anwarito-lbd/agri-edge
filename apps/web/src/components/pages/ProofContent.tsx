@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { EndBand } from "@/components/EndBand";
 import { FlightTest } from "@/components/FlightTest";
 import { useI18n } from "@/components/I18nProvider";
+import { NextStep } from "@/components/NextStep";
 import { PageTop } from "@/components/PageTop";
 
 const ITEMS = [1, 2, 3, 4, 5] as const;
@@ -47,7 +47,7 @@ export function ProofContent() {
         </div>
       </section>
 
-      <section className="section sky" aria-labelledby="flight-h">
+      <section className="section ground" aria-labelledby="flight-h">
         <div className="wrap">
           <FlightTest />
           <Link href="/hardware" className="link-cta">{t("home.cta.aircraft")}</Link>
@@ -65,7 +65,7 @@ export function ProofContent() {
         </div>
       </section>
 
-      <section className="section season-section" aria-labelledby="charts-h">
+      <section className="section ground" aria-labelledby="charts-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="charts-h">{t("pg.proof.charts")}</h2>
@@ -74,7 +74,7 @@ export function ProofContent() {
           <Gallery items={CHARTS} className="charts" />
         </div>
       </section>
-      <EndBand />
+      <NextStep after="proof" />
     </div>
   );
 }

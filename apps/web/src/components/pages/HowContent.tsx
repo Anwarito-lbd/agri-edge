@@ -1,11 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 
-import { EndBand } from "@/components/EndBand";
 import { useI18n } from "@/components/I18nProvider";
+import { NextStep } from "@/components/NextStep";
 import { PageTop } from "@/components/PageTop";
-import { WeedSight } from "@/components/why/WeedSight";
+import { WeedSight } from "@/components/WeedSight";
 import { HEIGHT, planField, quarterAround, wattHours, type Plan } from "@/lib/planner";
 
 /** Share of sampled kochia sites with glyphosate-resistant plants: Prairie surveys, 2018 to 2021. */
@@ -28,17 +29,24 @@ const SOURCES = [
 
 /** Battery energy to photograph a quarter section from the height used after spraying. */
 const kwh = wattHours((planField(quarterAround([50.4, -104.1]), HEIGHT.after) as Plan).seconds) / 1000;
+const FOUR = [1, 2, 3, 4] as const;
+const PLACES = ["live", "see", "flow", "map", "tools", "land"] as const;
 
-export function WhyContent() {
+export function HowContent() {
   const { t, lang } = useI18n();
   const locale = lang === "fr" ? "fr-CA" : "en-CA";
   const percent = new Intl.NumberFormat(locale, { style: "percent" });
   const energy = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(kwh);
   return (
-    <div className="v2 why-page">
-      <PageTop title={t("why.title")} lede={t("why.lede")} picture="above" alt={t("why.alt")} />
+    <div className="v2 how-page">
+      <PageTop title={t("how.title")} lede={t("how.lede")} picture="above" alt={t("why.alt")} />
+      <nav className="toc" aria-label={t("how.toc")}>
+        <ul className="wrap">
+          {PLACES.map((p) => <li key={p}><a href={`#${p}`}>{t(`how.toc.${p}`)}</a></li>)}
+        </ul>
+      </nav>
 
-      <section className="section" aria-labelledby="live-h">
+      <section className="section" id="live" aria-labelledby="live-h">
         <div className="wrap live">
           <div>
             <h2 id="live-h">{t("why.live")}</h2>
@@ -60,7 +68,7 @@ export function WhyContent() {
         </div>
       </section>
 
-      <section className="section dark" aria-labelledby="see-h">
+      <section className="section field" id="see" aria-labelledby="see-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="see-h">{t("why.see")}</h2>
@@ -70,7 +78,61 @@ export function WhyContent() {
         </div>
       </section>
 
-      <section className="section" aria-labelledby="tools-h">
+      <section className="section" id="flow" aria-labelledby="flow-h">
+        <div className="wrap">
+          <div className="section-head">
+            <h2 id="flow-h">{t("pg.product.flow")}</h2>
+            <p>{t("pg.product.flow.p")}</p>
+          </div>
+          <ol className="oneway">
+            {FOUR.map((n) => (
+              <li key={n}>
+                <h3>{t(`pg.product.flow.${n}`)}</h3>
+                <p>{t(`pg.product.flow.${n}.d`)}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="rules">
+            <h3>{t("pg.product.rules")}</h3>
+            <ul>
+              {FOUR.map((n) => (
+                <li key={n}>
+                  <h4>{t(`pg.product.rule.${n}`)}</h4>
+                  <p>{t(`pg.product.rule.${n}.d`)}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="section ground" id="map" aria-labelledby="map-h">
+        <div className="wrap shots">
+          <div className="shot-main">
+            <div>
+              <h2 id="map-h">{t("pg.product.map")}</h2>
+              <p>{t("pg.product.map.d")}</p>
+              <Link href="/ops/map" className="btn btn-secondary">{t("home.cta.map")}</Link>
+              <p className="note">{t("pg.product.shots")}</p>
+            </div>
+            <Image src={`/screens/map-${lang}.webp`} width={1280} height={800} alt={t("pg.product.map.alt")} sizes="(max-width: 900px) 100vw, 60vw" />
+          </div>
+          <div className="shot-side">
+            <Image src={`/screens/jobs-${lang}.webp`} width={1280} height={800} alt={t("pg.product.jobs.alt")} sizes="(max-width: 900px) 100vw, 40vw" />
+            <h3>{t("pg.product.jobs")}</h3>
+            <p>{t("pg.product.jobs.d")}</p>
+          </div>
+          <div className="shot-side phone">
+            <Image src={`/screens/phone-${lang}.webp`} width={780} height={1500} alt={t("pg.product.phone.alt")} sizes="300px" />
+            <div>
+              <h3>{t("pg.product.phone")}</h3>
+              <p>{t("pg.product.phone.d")}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section" id="tools" aria-labelledby="tools-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="tools-h">{t("why.tools")}</h2>
@@ -95,7 +157,7 @@ export function WhyContent() {
         </div>
       </section>
 
-      <section className="section sky" aria-labelledby="land-h">
+      <section className="section ground" id="land" aria-labelledby="land-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="land-h">{t("why.land")}</h2>
@@ -118,25 +180,29 @@ export function WhyContent() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="proof-h">
-        <div className="wrap why">
-          <h2 id="proof-h">{t("why.proof")}</h2>
-          <div>
-            <p>{t("why.proof.p")}</p>
-            <Link href="/proof" className="link-cta">{t("why.proof.link")}</Link>
-            <h3 className="sources-h">{t("why.sources")}</h3>
-            <ul className="sources">
-              {SOURCES.map(([k, href]) => (
-                <li key={k}><a href={href} rel="noopener noreferrer">{t(`why.src.${k}`)}</a></li>
-              ))}
-            </ul>
+          <div className="not-yet">
+            <h3>{t("why.proof")}</h3>
+            <p>{t("why.proof.p")} <Link href="/proof">{t("why.proof.link")}</Link></p>
+          </div>
+          <div className="faq">
+            <details>
+              <summary>
+                {t("why.sources")}
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M5 12h14" />
+                  <path className="v" d="M12 5v14" />
+                </svg>
+              </summary>
+              <ul className="sources">
+                {SOURCES.map(([k, href]) => (
+                  <li key={k}><a href={href} rel="noopener noreferrer">{t(`why.src.${k}`)}</a></li>
+                ))}
+              </ul>
+            </details>
           </div>
         </div>
       </section>
-      <EndBand />
+      <NextStep after="how" />
     </div>
   );
 }

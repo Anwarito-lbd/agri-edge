@@ -1,7 +1,7 @@
 "use client";
 
-import { EndBand } from "@/components/EndBand";
 import { useI18n } from "@/components/I18nProvider";
+import { NextStep } from "@/components/NextStep";
 import { PageTop } from "@/components/PageTop";
 
 const WAYS = [1, 2, 3] as const;
@@ -32,7 +32,7 @@ export function PricingContent() {
           </ol>
         </div>
       </section>
-      <section className="section sky" aria-labelledby="q-h">
+      <section className="section ground" aria-labelledby="q-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="q-h">{t("d.k9781b374")}</h2>
@@ -53,7 +53,7 @@ export function PricingContent() {
           </div>
         </div>
       </section>
-      <EndBand />
+      <NextStep after="pricing" />
     </div>
   );
 }

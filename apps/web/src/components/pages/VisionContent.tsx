@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 
-import { EndBand } from "@/components/EndBand";
 import { useI18n } from "@/components/I18nProvider";
+import { NextStep } from "@/components/NextStep";
 import { PageTop } from "@/components/PageTop";
 import { Season } from "@/components/Season";
 
@@ -38,10 +38,9 @@ export function VisionContent() {
               </li>
             ))}
           </ol>
-          <Link href="/proof" className="link-cta">{t("nav.site.evidence")}</Link>
         </div>
       </section>
-      <EndBand />
+      <NextStep after="vision" />
     </div>
   );
 }

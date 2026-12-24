@@ -69,8 +69,9 @@ export function FlightTest() {
           <rect className="ground" width="900" height="900" />
           <path className="road" d="M0 885H900M15 0V900" />
           <path className="crop" d={`${line(FIELD)}Z`} />
-          <path className="swath" pathLength={1} d={line(survey)} key={`s-${air}`} style={{ strokeWidth: 41 }} />
-          <path className="survey" pathLength={1} d={line(survey)} key={`l-${air}`} />
+          <path className="swath" d={line(survey)} key={`s-${air}`} style={{ strokeWidth: 41 }} />
+          <path className="survey" d={line(survey)} key={`l-${air}`} />
+          <path className="crop cover" d={`${line(FIELD)}Z`} key={`c-${air}`} aria-hidden="true" />
           <path className="home" d={line(home)} key={`h-${air}`} />
           <circle cx={0} cy={900} r="26" className="pad" />
           {air === "wind" && <path className="gusts" d="M70 120h150m-28-22l28 22-28 22M70 190h100m-28-22l28 22-28 22" />}
