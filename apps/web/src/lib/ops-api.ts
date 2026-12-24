@@ -37,12 +37,8 @@ export function isDemo(data: OpsBannerFields | null | undefined): boolean {
 }
 
 export function isSimulation(data: OpsBannerFields | null | undefined): boolean {
-  if (!data) return false;
-  if (data.offline === true) return true;
-  if (data.simulation === true) return true;
-  if (data.banner === "SIMULATION") return true;
-  // Prefer API fields; if overview omits banner but seed left simulation_mode, still show
-  return false;
+  // Real only when the station says `simulation: false`. A missing flag is not a promise.
+  return data?.simulation !== false || data.offline === true || data.banner === "SIMULATION";
 }
 
 async function parseJson(res: Response): Promise<unknown> {

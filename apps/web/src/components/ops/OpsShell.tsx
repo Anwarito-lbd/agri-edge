@@ -18,7 +18,7 @@ import { useI18n } from "@/components/I18nProvider";
 import { LangSwitch } from "@/components/LangSwitch";
 import { clearOfflineData } from "@/components/ServiceWorkerRegistration";
 import type { Key } from "@/lib/i18n";
-import { OPS_BANNER_DETAIL, OPS_BANNER_HEADLINE, opsBannerMode } from "@/lib/ops-banner";
+import { isMadeUp, OPS_BANNER_DETAIL, opsBannerHeadline, opsBannerMode } from "@/lib/ops-banner";
 import { isDemo, isSimulation, opsGet, type OpsBannerFields } from "@/lib/ops-api";
 
 /** 24px stroke icons from the design (no icon font, no emoji). */
@@ -103,9 +103,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
           return;
         }
         setKnown(true);
-        setOffline(true);
-        setDemo(false);
-        setSimulation(false);
+        setOffline(true); // demo and simulation stay as they were: so does what is on the screen
         setCachedAt(null);
         return;
       }
@@ -147,15 +145,18 @@ export function OpsShell({ children }: { children: ReactNode }) {
     router.push("/login");
   }, [router]);
 
-  // ONE banner, always on, always amber: this prototype's ops screens are simulated. The left text is the
-  // design's SIMULATION statement; the right text says which mode is answering. (PR #4's DEMO banner is
-  // merged in here, so there are never two competing banners.)
-  const mode = opsBannerMode({ cachedAt, offline, demo, simulation, known });
+  // ONE banner, always on. The left text says what the data is: amber and SIMULATION unless a station says
+  // its data is real. The right text says which mode is answering. (PR #4's DEMO banner is merged in here,
+  // so there are never two competing banners.)
+  const state = { cachedAt, offline, demo, simulation, known };
+  const madeUp = isMadeUp(state);
+  const headline = t(opsBannerHeadline(state));
+  const mode = opsBannerMode(state);
   const detail = t(
     OPS_BANNER_DETAIL[mode],
     mode === "cached" ? { time: new Date(cachedAt as string).toLocaleTimeString() } : undefined,
   );
-  const message = `${t(OPS_BANNER_HEADLINE)} ${detail}`;
+  const message = `${headline} ${detail}`;
 
   const value = useMemo(
     () => ({ demo, simulation, offline, cachedAt, me, message, refreshStatus }),
@@ -176,7 +177,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
                   <path d="M12 3l10 18H2z" />
                   <path d="M12 10v5M12 18v.01" />
                 </svg>
-                <span>{t(OPS_BANNER_HEADLINE)}</span>
+                <span>{headline}</span>
                 <span className="r">{detail}</span>
               </div>
             </div>
@@ -186,12 +187,12 @@ export function OpsShell({ children }: { children: ReactNode }) {
                   <Image src="/brand/logo-horizontal.svg" alt="Arpent" width={120} height={32} unoptimized />
                 </Link>
                 <div className="site">
-                  <b>{t("shell.title")}</b> · <span>{t("d.k52ff664a")}</span>
+                  <b>{t("shell.title")}</b>{madeUp ? <> · <span>{t("d.k52ff664a")}</span></> : null}
                 </div>
                 <div className="sp">
                   <LangSwitch />
                   <Link className="exit" href="/">
-                    {t("d.k0fd9ded2")}
+                    {t(madeUp ? "d.k0fd9ded2" : "shell.exit")}
                   </Link>
                   {me ? (
                     <>
@@ -232,7 +233,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            <div className="sf">{t("d.k2f5a4228")}</div>
+            <div className="sf">{t(madeUp ? "d.k2f5a4228" : "shell.noControl")}</div>
           </nav>
           <div className="main" id="ops-main" tabIndex={-1}>
             {children}

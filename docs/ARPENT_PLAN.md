@@ -107,7 +107,6 @@ a before-and-after spray comparison on the map (simulated flights only). Next:
 1. Calibrate the camera, then switch on weed locations and close-up scanning by default. The comparison needs this too.
 2. Test the radio link by cutting it during a real run.
 3. Draw every weed on a large map. It shows the newest 2,000 and says how many there are; the sums use them all.
-4. Give the control room a "real data" banner. Today it says "made-up demo data" even when a real station is connected.
 
 ## What to get
 

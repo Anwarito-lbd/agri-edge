@@ -28,6 +28,9 @@
 .opsx .sim .in{min-height:40px;display:flex;align-items:center;gap:12px;padding:6px 24px;font:600 14px/20px var(--ae-font);color:var(--ae-sim-text);letter-spacing:.02em}
 .opsx .sim svg{width:18px;height:18px;stroke:#8A3A00;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .opsx .sim .r{margin-left:auto;font-weight:500;color:#6B3200}
+.opsx .sim[data-ops-mode=live]{background:#fff;border-bottom-color:var(--ae-navy)}
+.opsx .sim[data-ops-mode=live] .in,.opsx .sim[data-ops-mode=live] .r{color:var(--ae-navy)}
+.opsx .sim[data-ops-mode=live] svg{stroke:var(--ae-navy)}
 .opsx .opsbar{background:#fff;border-bottom:1px solid var(--ae-border)}
 .opsx .opsbar .in{height:64px;display:flex;align-items:center;padding:0 24px;gap:24px}
 .opsx .opsbar img{height:32px;width:auto}
