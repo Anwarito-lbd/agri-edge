@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -84,7 +85,7 @@ export function useOpsStatus() {
 export function OpsShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [demo, setDemo] = useState(false);
   const [simulation, setSimulation] = useState(false);
   const [known, setKnown] = useState(false);
@@ -126,6 +127,14 @@ export function OpsShell({ children }: { children: ReactNode }) {
       .then((m) => setMe(m && m.kind === "user" ? m : null))
       .catch(() => setMe(null));
   }, [pathname]);
+
+  // On a phone the menu is one sideways-scrolling row: bring the current page's tab into view.
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = menu.current;
+    const tab = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (nav && tab) nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+  }, [pathname, lang]);
 
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", {
@@ -206,7 +215,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="shell">
-          <nav className="side" aria-label={t("ops.nav.aria")}>
+          <nav ref={menu} className="side" aria-label={t("ops.nav.aria")}>
             {OPS_NAV.map((item) => {
               const active = item.exact
                 ? pathname === item.href

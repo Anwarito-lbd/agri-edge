@@ -71,7 +71,9 @@
 }
 
 @media (max-width:900px) and (max-height:720px){.v2.home .rise-words h2{font-size:22px;line-height:25px}
-.v2 .rise-words li p{margin-top:6px;font-size:14px;line-height:19px}}
+.v2 .rise-words li p{margin-top:6px;font-size:14px;line-height:19px}
+/* On a short phone the drone sits behind the status line, so the light patch runs the full width there. */
+.v2 .rise-intro::before{inset:38% -24px 30px;background:linear-gradient(transparent,rgba(206,220,234,.94) 30%,rgba(206,220,234,.94) 80%,transparent)}}
 
 /* The season: one canola plant, five ages. */
 .v2 .season-section{background:var(--ae-ground)}
