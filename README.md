@@ -102,8 +102,8 @@ Agri-Edge restricts deployed weights to **Apache-2.0 Megvii YOLOX-s** (`depth=0.
 
 | Model Artifact (`640x640` ONNX) | Dataset & Licence | Test GT Boxes | Test AP@.50 | Test AP@.50:.95 | Operational Envelope & Caveat |
 |---|---|---:|---:|---:|---|
-| `aerial_sheep_yolox_s` | Aerial Sheep (Public Domain) | 5,603 (174 imgs) | **0.9049** | **0.4664** | Up to 105 sheep/frame (`max_labels` raised 50 -> 150 / 450 mosaic); CPU-viable on bare Pi 5 up to 24.6 m AGL. |
-| `imageweeds_yolox_s` | ImageWeeds (CC BY 4.0) | 306 (70 plots) | **0.4570** (5-cls) / **0.673** (binary) | **0.2590** / **0.375** | Real `5472x3648` Prairie field plots; only potted weeds annotated (`horseweed 0.7926` vs `waterhemp 0.0726`); deploy with `collapse_labels_to: weed`. |
+| `aerial_sheep_yolox_s` | Aerial Sheep (Public Domain) | 5,603 (174 imgs) | 0.946 | 0.532 | **Not a fair score:** 170 of 174 test photos share ground with training. Up to 105 sheep/frame; CPU-viable on bare Pi 5 up to 24.6 m AGL. |
+| `imageweeds_tiles_yolox_s` | ImageWeeds (CC BY 4.0) | 445 (90 imgs) | **0.634** (5 species) / **0.749** (weed or not) | **0.344** / **0.406** | Test ground kept out of training. Only potted weeds are marked, so this says little about wild weeds. Replaces `imageweeds_yolox_s`. |
 | `weed_crop_yolox_s` | LibreYOLO weed-crop (CC BY 4.0) | 781 (118 imgs) | **0.6893** (`crop 0.6301`, `weed 0.7485`) | **0.3924** | **Pipeline proof only (`validated_locally: false`)**: 98.3% of crop annotations sit in indoor propagation trays. |
 | `yolox_s_coco` | Stock MS COCO baseline | 80 classes | — | — | Generic ONNX runtime & Hailo export smoke test (`models/yolox_s_coco.onnx.meta.json`). |
 

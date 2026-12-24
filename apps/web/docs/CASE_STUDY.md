@@ -52,4 +52,4 @@ The repository's invariants are enforced by **7 Vitest test suites (124 tests)**
 - `tests/ops-banner.test.ts` (5 tests) — verifies simulation/demo banner state transitions.
 - `tests/tokens.test.ts` (4 tests) — verifies CSS custom properties match `tokens.json`.
 
-All pipeline imagery on `/proof` comes from real `agri-edge` evaluation outputs: `aerial_sheep_yolox_s` (**AP@.50 0.905**), ImageWeeds (species ~**0.457** / binary **0.673**), and CAD renders of the under-25 kg airframe.
+All pipeline imagery on `/proof` comes from real `agri-edge` evaluation outputs: `imageweeds_tiles_yolox_s` (which weed AP@.50 **0.634**, weed or not **0.749**, on potted weeds and ground kept out of training), and CAD renders of the under-25 kg airframe.

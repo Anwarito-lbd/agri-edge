@@ -57,7 +57,7 @@ inference:
   # ground-level close-ups and indoor seed trays -- one of its own test images
   # contains a person's boot -- so it is a seedling detector, not a field model.
   # This one was verified as genuine nadir aerial imagery before training.
-  model_path: models/imageweeds_yolox_s.onnx
+  model_path: models/imageweeds_tiles_yolox_s.onnx
 
   # 0.30 is a scouting threshold: it tolerates false positives because a human
   # reviews the output. Raise it before anything downstream acts automatically.
@@ -71,15 +71,10 @@ inference:
   #
   # Left null deliberately: the species model reports species.
   #
-  # At epoch 75 this model had collapsed onto one class and collapsing to `weed`
-  # was the honest choice. Training to 150 epochs fixed it -- horseweed (0.793),
-  # ragweed (0.642) and kochia (0.624) are now usable, and species is what
-  # determines which chemical a farmer reaches for.
-  #
-  # Set this to `weed` if you would rather have the higher aggregate number
-  # (binary AP@.50 0.673 vs species 0.457) and no species claim at all. Note that
-  # redrootpigweed (0.153) and waterhemp (0.073) are NOT reliable either way --
-  # treat those two labels as "a weed". See models/imageweeds_yolox_s_CARD.md.
+  # Set this to `weed` for no species claim at all (AP@.50 0.749 weed or not,
+  # 0.634 which weed, read in tiles). waterhemp (0.428) and redrootpigweed (0.420)
+  # are weak: treat those two as "a pigweed". All on potted weeds, none on wild
+  # weeds in a crop. See models/imageweeds_tiles_yolox_s_CARD.md.
   collapse_labels_to: null
 
   # TILED INFERENCE -- for small targets this is not an optimisation, it is the
@@ -99,6 +94,8 @@ inference:
   # Cost: one inference per tile. A 4608x2592 frame at tile 640 / overlap 0.2 is
   # 45 tiles. On the Pi CPU that is far too slow -- use the Hailo backend, or
   # lower capture.resolution, before enabling this in flight.
+  # This model was trained on tiles. Left off, it names 55% of marked weeds right
+  # instead of 70%.
   tiled: false
   tile_size: 640
   tile_overlap: 0.2

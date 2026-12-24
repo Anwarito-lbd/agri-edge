@@ -201,7 +201,7 @@ python training/predict_image.py --model models/weed_crop_yolox_s.onnx \
 | Model | Task | Measured on held-out test | Verdict |
 |---|---|---|---|
 | `weed_crop_yolox_s` | weed vs crop, **seedling scale** | weed AP@.50 **0.749**, crop 0.630 | pipeline proof only — see below |
-| `imageweeds_yolox_s` | 5 prairie weed **species** | species AP@.50 0.246 · **binary `weed` 0.520** | **ship it collapsed to binary** |
+| `imageweeds_tiles_yolox_s` | 5 prairie weed **species** | which weed AP@.50 **0.634** · weed or not **0.749** | potted weeds only; see its card |
 | `aerial_sheep_yolox_s` | livestock counting | in training | the one that runs on a bare Pi |
 
 **Three dataset problems were caught by looking at the imagery, not the metrics.**
@@ -219,8 +219,14 @@ Every one of them would have produced a confident, wrong product:
 3. The sheep set is 3× machine-augmented. Had copies of one photo landed on both
    sides of a split every number would be inflated — checked, and no source photo
    appears in two splits.
+   That check was not enough: 170 of 174 test photos still show ground that is in
+   training, because neighbouring photos overlap. Split by ground, not by file
+   (`training/split_imageweeds_fair.py`).
 
 ### When a model localises well but classifies badly
+
+This is the half-trained September model, kept as the example of the failure.
+The current scores are in `models/imageweeds_tiles_yolox_s_CARD.md`.
 
 `imageweeds_yolox_s` puts **76.2% of its predictions into one of its five
 species** (horseweed, which is 14% of ground truth). The species head collapsed.
@@ -243,7 +249,7 @@ inference:
 ```
 
 ```bash
-python training/evaluate.py --model models/imageweeds_yolox_s.onnx     --root data/imageweeds --split test --collapse-to weed
+python training/evaluate.py --model models/imageweeds_yolox_s.onnx --root data/imageweeds --split test --collapse-to weed
 ```
 
 Species ID is still the right goal — species is what picks the chemical — but it

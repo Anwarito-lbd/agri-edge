@@ -47,7 +47,7 @@ describe("the detector scores on the homepage", () => {
     const page = readFileSync(root("src/components/pages/HomeContent.tsx"), "utf8");
     const results = readFileSync(root("../../HANDOFF.md"), "utf8");
     const scores = [...page.matchAll(/ap50: ([\d.]+)/g)].map((m) => m[1]);
-    expect(scores).toHaveLength(3);
+    expect(scores).toHaveLength(2);
     for (const score of scores) expect(results, score).toContain(score);
   });
 });

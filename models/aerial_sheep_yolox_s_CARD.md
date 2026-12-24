@@ -1,5 +1,10 @@
 # Model card — `aerial_sheep_yolox_s`
 
+> **Do not quote the scores below as unseen photos.** Found 2026-12-23: 170 of the
+> 174 test photos share ground with a training photo. The scoring code also
+> swapped red and blue. With that fixed AP@.50 is 0.946 instead of 0.905, but on
+> ground the model has seen. It needs a new split and a new training run.
+
 **Livestock counting from nadir aerial imagery.** The one model in this project
 that runs usefully on a bare Raspberry Pi with no AI accelerator.
 

@@ -157,7 +157,7 @@ npm start
 
 ## Product truth (do not invent)
 
-- Sheep model AP@.50 **0.905**; imageweeds species ~**0.457** / binary weed **0.673**
+- Weed detector: which weed AP@.50 **0.634**, weed or not **0.749**, on potted weeds and ground kept out of training
 - `weed_crop` is pipeline proof only (not field aerial)
 - Companion never commands the aircraft (MAVLink read-only)
 - Treatment needs `validated_locally` AND geofence

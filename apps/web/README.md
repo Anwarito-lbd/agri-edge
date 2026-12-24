@@ -70,7 +70,7 @@ Connects via Server-Sent Events (`EventSource` to `/api/v1/stream`) for ~2-secon
 
 ### 6. Evidence (`/proof`)
 
-What has been shown and what has not: the simulated ArduCopter flight of this aircraft design (`scripts/sitl_airframe.py` writes `src/lib/flight-test.json`), detector outputs on public photos (sheep **AP@.50 0.905**, weed or not **0.673**, which weed **0.457**), and the engineering charts.
+What has been shown and what has not: the simulated ArduCopter flight of this aircraft design (`scripts/sitl_airframe.py` writes `src/lib/flight-test.json`), detector outputs on public photos (which weed AP@.50 **0.634**, weed or not **0.749**, on potted weeds and ground kept out of training), and the engineering charts.
 
 ![Simulated flight on the Evidence page](docs/images/proof-gallery.png)
 

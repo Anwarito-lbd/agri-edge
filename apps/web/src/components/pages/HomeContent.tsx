@@ -11,11 +11,10 @@ import { RiseFilm } from "@/components/RiseFilm";
 import { DroneStage } from "@/components/three/DroneStage";
 import flown from "@/lib/flight-test.json";
 
-/** AP50 on each model's held-out test photos: models/*_CARD.md. */
+/** AP50 on ground kept out of training: models/imageweeds_tiles_yolox_s_CARD.md. */
 const SCORES = [
-  { id: "sheep", ap50: 0.905 },
-  { id: "weed", ap50: 0.673 },
-  { id: "species", ap50: 0.457 },
+  { id: "weed", ap50: 0.749 },
+  { id: "species", ap50: 0.634 },
 ] as const;
 
 const STEPS = [1, 2, 3, 4] as const;
@@ -48,7 +47,7 @@ export function HomeContent() {
           </div>
           <figure>
             <Compare
-              before="/proof/photo_weeds_species_1.jpg" after="/proof/pred_weeds_species_1.jpg" width={1280} height={853}
+              before="/proof/photo_weeds_unseen.jpg" after="/proof/pred_weeds_unseen.jpg" width={1280} height={960}
               alt={t("home.found.weeds.alt")} label={`${t("home.found.weeds")}: ${t("home.found.slide")}`}
               marked={t("home.found.marked")} plain={t("home.found.plain")}
             />

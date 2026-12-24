@@ -28,11 +28,15 @@ from export_onnx import DATASET_PROVENANCE, build_meta  # noqa: E402
 
 class TestBuildMeta:
     def test_each_dataset_gets_its_own_attribution(self):
-        """The bug was that they all got the same one."""
+        """The bug was that they all got the same one.
+
+        `imageweeds-fair` is ImageWeeds split differently, so it owes the same credit.
+        """
         credits = {
             name: build_meta("m", ["a"], Path("c"), (640, 640), name)["trained_on"][0]
             for name in DATASET_PROVENANCE
         }
+        assert credits.pop("imageweeds-fair") == credits["imageweeds"]
         assert len(set(credits.values())) == len(credits), credits
 
     def test_imageweeds_credits_the_paper_not_roboflow(self):

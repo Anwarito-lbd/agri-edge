@@ -47,8 +47,8 @@ Generated directly from repository classes into `docs/proof/physics_sim_summary.
 - **Plot:** [`docs/proof/spray_drift_envelope.png`](proof/spray_drift_envelope.png)
 
 ### ML Model Cards & IMX708 Pinhole Optics (`models/*_CARD.md`, `training/gsd_calculator.py`, `training/motion_budget.py`)
-- `aerial_sheep_yolox_s`: **AP@.50 `0.9049`**, **AP@.50:.95 `0.4664`** (`5,603` test GT boxes, Public Domain)
-- `imageweeds_yolox_s`: **AP@.50 `0.4570` / `0.673` binary**, **AP@.50:.95 `0.2590` / `0.375`** (`306` test GT boxes, CC BY 4.0)
+- `aerial_sheep_yolox_s`: AP@.50 `0.946` (`5,603` test GT boxes, Public Domain), but 170 of 174 test photos share ground with training, so not a fair score
+- `imageweeds_tiles_yolox_s`: **AP@.50 `0.634` which weed / `0.749` weed or not**, on ground kept out of training (`445` test GT boxes on potted weeds, CC BY 4.0)
 - `weed_crop_yolox_s`: **AP@.50 `0.6893`**, **AP@.50:.95 `0.3924`** (`781` test GT boxes, CC BY 4.0, indoor propagation tray caveat)
 - `IMX708` (`6.45 mm`, `4.74 mm`, `4608 px`) -> `640 px` input = **`7.2x` linear downscale**; native GSD at `30 m` = **`0.886 cm/px`** (`1.77 ms` max exposure @ `5 m/s`)
 - **Plot:** [`docs/proof/ml_models_optics_envelope.png`](proof/ml_models_optics_envelope.png)

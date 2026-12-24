@@ -1,0 +1,24 @@
+{
+  "name": "imageweeds_tiles_yolox_s",
+  "version": "0.1.0",
+  "trained_on": [
+    "Project-AgML/ImageWeeds_aerial_weed_detection (CC BY 4.0) -- credit Rai, N., Villamil Mahecha, M., Christensen, A., Quanbeck, J., Zhang, Y., Howatt, K., Ostlie, M., Sun, X. 'Multi-format open-source weed image dataset for real-time weed identification in precision agriculture.' Data in Brief 51 (2023), 109691",
+    "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- starting weights only"
+  ],
+  "class_names": [
+    "ragweed",
+    "waterhemp",
+    "horseweed",
+    "redrootpigweed",
+    "kochia"
+  ],
+  "input_size": [
+    640,
+    640
+  ],
+  "architecture": "YOLOX-s (Apache-2.0, Megvii)",
+  "checkpoint": "runs/imageweeds_fair_tiles/best_ckpt.pth",
+  "decode": "raw head; decode + NMS on host via agri_edge.inference.yolox",
+  "validated_locally": false,
+  "validation_notes": "Split so that no ground is shared between training and test. Flown at 3.7 m and shown at 0.43 cm per pixel. Only potted weeds are marked; natural weeds in the same photos are not. Three research sites in North Dakota. NOT validated on Canadian field imagery. Decision support only."
+}

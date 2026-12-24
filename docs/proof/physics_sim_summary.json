@@ -145,26 +145,15 @@
   },
   "ml_and_optics": {
     "model_cards": {
-      "aerial_sheep_yolox_s": {
-        "ap50": 0.9049,
-        "ap50_95": 0.4664,
-        "test_gt_boxes": 5603
+      "imageweeds_tiles_yolox_s_species": {
+        "ap50": 0.6336,
+        "ap50_95": 0.3442,
+        "test_gt_boxes": 445
       },
-      "imageweeds_yolox_s_species": {
-        "ap50": 0.457,
-        "ap50_95": 0.259,
-        "test_gt_boxes": 306
-      },
-      "imageweeds_yolox_s_binary": {
-        "ap50": 0.673,
-        "ap50_95": 0.375,
-        "test_gt_boxes": 306
-      },
-      "weed_crop_yolox_s": {
-        "ap50": 0.6893,
-        "ap50_95": 0.3924,
-        "test_gt_boxes": 781,
-        "caveat": "98.3% crop in indoor trays"
+      "imageweeds_tiles_yolox_s_binary": {
+        "ap50": 0.7485,
+        "ap50_95": 0.4059,
+        "test_gt_boxes": 445
       }
     },
     "imx708_downscale_factor": 7.2,
