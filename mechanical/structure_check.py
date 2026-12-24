@@ -15,10 +15,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from mechanical.airframe_spec import (  # noqa: E402
+from airframe_spec import (  # noqa: E402
     Airframe,
     Battery,
     MassBudget,

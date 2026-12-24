@@ -1,11 +1,15 @@
 """The arm check: known beam results, and the finding it is there to report."""
 
 import math
+import sys
+from pathlib import Path
 
 import pytest
 
-from mechanical.airframe_spec import Airframe, MassBudget, endurance_min
-from mechanical.structure_check import (
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mechanical"))
+
+from airframe_spec import Airframe, MassBudget, endurance_min  # noqa: E402
+from structure_check import (  # noqa: E402
     G,
     Tube,
     arm_hz,
