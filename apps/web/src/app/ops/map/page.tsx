@@ -231,7 +231,7 @@ function OpsMapInner() {
         </div>
 
         <div className="stack">
-          <SprayCheck field={fieldId} demo={replayOn} report={report} onReport={showSpray} />
+          <SprayCheck field={fieldId} demo={replayOn} asked={params.has("spray")} report={report} onReport={showSpray} />
 
           <div className="lp">
             <h2>{t("d.k32806db2")}</h2>

@@ -112,10 +112,11 @@ export function HowContent() {
             <div>
               <h2 id="map-h">{t("pg.product.map")}</h2>
               <p>{t("pg.product.map.d")}</p>
-              <Link href="/ops/map" className="btn btn-secondary">{t("home.cta.map")}</Link>
+              <p>{t("pg.product.map.not")}</p>
+              <Link href="/ops/map?spray=1" className="btn btn-secondary">{t("pg.product.map.link")}</Link>
               <p className="note">{t("pg.product.shots")}</p>
             </div>
-            <Image src={`/screens/map-${lang}.webp`} width={1280} height={800} alt={t("pg.product.map.alt")} sizes="(max-width: 900px) 100vw, 60vw" />
+            <Image src={`/screens/spray-${lang}.webp`} width={1280} height={800} alt={t("pg.product.map.alt")} sizes="(max-width: 900px) 100vw, 60vw" />
           </div>
           <div className="shot-side">
             <Image src={`/screens/jobs-${lang}.webp`} width={1280} height={800} alt={t("pg.product.jobs.alt")} sizes="(max-width: 900px) 100vw, 40vw" />

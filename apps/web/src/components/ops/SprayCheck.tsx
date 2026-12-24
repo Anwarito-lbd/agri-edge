@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { SPRAY_LOOK, SPRAY_ORDER } from "@/lib/map-layers";
@@ -18,10 +18,12 @@ export function SprayMark({ status }: { status: SprayStatus }) {
 }
 
 /** "Did the spray work?": asks the station to compare the flights either side of a date. */
-export function SprayCheck({ field, demo, report, onReport }: {
+export function SprayCheck({ field, demo, asked, report, onReport }: {
   field: string;
   /** The sample station has one made-up spraying, so there is no date to ask for. */
   demo: boolean;
+  /** Opened from a link that asks the question already: answer without waiting for a click. */
+  asked: boolean;
   report: SprayReport | null;
   onReport: (report: SprayReport | null) => void;
 }) {
@@ -29,6 +31,12 @@ export function SprayCheck({ field, demo, report, onReport }: {
   const [when, setWhen] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+
+  // A real station needs the date first, so there the link only opens the map.
+  useEffect(() => {
+    if (asked && demo && field) form.current?.requestSubmit();
+  }, [asked, demo, field]);
 
   async function compare(e: React.FormEvent) {
     e.preventDefault();
@@ -49,7 +57,7 @@ export function SprayCheck({ field, demo, report, onReport }: {
         <h2 id="spray-h">{t("spray.title")}</h2>
       </header>
       <div className="pb">
-        <form className="spray" onSubmit={compare}>
+        <form ref={form} className="spray" onSubmit={compare}>
           <p>{t(demo ? "spray.demo" : "spray.how")}</p>
           {demo ? null : (
             <label>

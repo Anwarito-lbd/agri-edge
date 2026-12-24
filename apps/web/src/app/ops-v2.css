@@ -235,3 +235,6 @@
 
 /* An iPhone zooms the whole page into any box with text under 16 px. Only iOS Safari knows this property. */
 @supports (-webkit-touch-callout:none){.opsx :is(input,select,textarea),form :is(input,select,textarea){font-size:16px!important}}
+
+/* Following a link here scrolls to the screen below the logo row, which hid that row. This leaves room for it. */
+html:has(.opsx){scroll-padding-top:260px}
