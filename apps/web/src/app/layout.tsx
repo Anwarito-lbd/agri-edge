@@ -11,11 +11,11 @@ const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: 
 
 export const metadata: Metadata = {
   title: {
-    default: "agri-edge: find weeds from the air before you spray",
-    template: "%s · agri-edge",
+    default: "Arpent: find what the spray missed",
+    template: "%s · Arpent",
   },
   description:
-    "agri-edge flies a camera over the crop, finds weeds and livestock, and marks each one on your field map. A Canadian prototype, tested in simulation and on public photos; not yet on a farm.",
+    "A small Canadian drone, still in design, made to find the weeds left standing after spraying and mark them on your field map. Tested in simulation and on public photos; not yet on a farm.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

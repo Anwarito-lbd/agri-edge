@@ -43,6 +43,16 @@ export function HomeContent() {
     <div className="v2 home">
       <RiseFilm />
 
+      <section className="section home-after" aria-labelledby="after-h">
+        <div className="wrap why">
+          <h2 id="after-h">{t("home.after.title")}</h2>
+          <div>
+            <p>{t("home.after.p")}</p>
+            <Link href="/why" className="link-cta">{t("home.after.link")}</Link>
+          </div>
+        </div>
+      </section>
+
       <section className="section home-plan" aria-labelledby="plan-h">
         <div className="wrap">
           <div>
@@ -50,7 +60,7 @@ export function HomeContent() {
             <p>{t("home.plan.p")}</p>
             <Link href="/plan" className="btn btn-canola">{t("home.plan.cta")}</Link>
           </div>
-          <Image src="/shots/plan.webp" width={1656} height={998} alt={t("home.plan.alt")} sizes="(max-width: 980px) 96vw, 800px" />
+          <Image src="/screens/plan.webp" width={1656} height={998} alt={t("home.plan.alt")} sizes="(max-width: 980px) 96vw, 800px" />
         </div>
       </section>
 
@@ -107,7 +117,7 @@ export function HomeContent() {
           </ol>
         </div>
         <Link href="/ops/map" className="station-shot">
-          <Image src={`/shots/map-${lang}.webp`} width={1920} height={1200} alt={t("pg.product.map.alt")} sizes="(max-width: 1400px) 96vw, 1320px" />
+          <Image src={`/screens/map-${lang}.webp`} width={1920} height={1200} alt={t("pg.product.map.alt")} sizes="(max-width: 1400px) 96vw, 1320px" />
           <span className="btn btn-canola">{t("home.cta.map")}</span>
         </Link>
       </section>

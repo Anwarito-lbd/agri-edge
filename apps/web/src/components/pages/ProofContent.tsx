@@ -8,7 +8,7 @@ import { FlightTest } from "@/components/FlightTest";
 import { useI18n } from "@/components/I18nProvider";
 import { PageTop } from "@/components/PageTop";
 
-const FOUR = [1, 2, 3, 4] as const;
+const ITEMS = [1, 2, 3, 4, 5] as const;
 const PHOTOS = [
   { id: "sheep_gt", src: "/proof/sheep_gt.jpg" },
   { id: "sheep", src: "/proof/pred_sheep_1.jpg" },
@@ -33,7 +33,7 @@ export function ProofContent() {
             <div key={side} className={side}>
               <h2>{t(`pg.proof.${side}`)}</h2>
               <ul>
-                {FOUR.map((n) => (
+                {ITEMS.map((n) => (
                   <li key={n}>
                     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                       <path d={side === "yes" ? "M5 12.5l4.5 4.5L19 7.5" : "M6 12h12"} />

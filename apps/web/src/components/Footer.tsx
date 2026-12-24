@@ -8,6 +8,7 @@ import type { Key } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 
 const PRODUCT: { href: string; label: Key }[] = [
+  { href: "/why", label: "nav.site.why" },
   { href: "/product", label: "d.k61c05b6c" },
   { href: "/plan", label: "nav.site.plan" },
   { href: "/vision", label: "d.kc464de0c" },
@@ -34,7 +35,8 @@ export function Footer() {
         <div className="wrap">
           <div className="cols">
             <div>
-              <Image src="/brand/logo-horizontal-dark.svg" alt="agri-edge" width={166} height={40} unoptimized />
+              <Image src="/brand/logo-horizontal-dark.svg" alt="Arpent" width={150} height={40} unoptimized />
+              <p className="fsign">{t("brand.signature")}</p>
               <p className="fnote">{t("d.k54d1eb25")}</p>
             </div>
             <div>

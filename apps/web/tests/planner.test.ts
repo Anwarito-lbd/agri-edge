@@ -5,12 +5,30 @@ import { airframe } from "@/lib/airframe";
 import { fetchHeights, heightAt, readLand } from "@/lib/land";
 import {
   areaHa, centreOf, crossesItself, distanceOf, flightOf, fromHash, planField, planLines, quarterAround,
-  secondsFor, toHash, toKml, toLatLng, toLocal, type LatLng, type Plan, type XY,
+  secondsFor, toHash, toKml, toLatLng, toLocal, HEIGHT, PIXELS_NEEDED, pixelAt, wattHours, type LatLng, type Plan, type XY,
 } from "@/lib/planner";
 import python from "./fixtures/planner.json";
 
 const quarter = quarterAround([50.4, -104.1]);
 const plan = planField(quarter, 30) as Plan;
+
+describe("flying after the spray", () => {
+  const later = planField(quarter, HEIGHT.after) as Plan;
+  it("covers the field faster and with less energy than flying low", () => {
+    expect(later.seconds).toBeLessThan(plan.seconds);
+    expect(wattHours(later.seconds)).toBeLessThan(wattHours(plan.seconds));
+  });
+  it("uses one battery's usable energy over one battery's flight", () => {
+    const { endurance_min, cruise_power_w } = airframe.performance;
+    expect(wattHours(endurance_min * 60)).toBeCloseTo((cruise_power_w * endurance_min) / 60, 6);
+    expect(wattHours(endurance_min * 60)).toBeCloseTo(177.6, 0); // 6S, 10 Ah, 80% used
+  });
+  it("can find a grown plant but not a seedling", () => {
+    expect(60 / pixelAt(HEIGHT.after)).toBeGreaterThan(PIXELS_NEEDED);
+    expect(5 / pixelAt(HEIGHT.normal)).toBeLessThan(PIXELS_NEEDED);
+    expect(later.weedCm).toBeCloseTo(pixelAt(HEIGHT.after) * PIXELS_NEEDED, 6);
+  });
+});
 
 describe("the planner agrees with agri_edge.geo.coverage", () => {
   for (const c of python.cases) {
