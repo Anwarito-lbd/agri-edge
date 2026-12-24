@@ -67,6 +67,8 @@ export default function OpsOverviewPage() {
     () => mergeLayers({ farm, detections: finds }, new Set(["farm", "detections"])),
     [farm, finds],
   );
+  const shown = finds?.features.length ?? 0;
+  const total = finds?.total ?? 0;
   const todo = recs ? [...recs].sort((a, b) => a.priority - b.priority).slice(0, SHOWN) : null;
   const open = alerts?.filter((a) => a.state !== "RESOLVED").slice(0, SHOWN) ?? null;
 
@@ -115,6 +117,11 @@ export default function OpsOverviewPage() {
           ) : (
             <p className="pb muted">{t("ov.partFailed")}</p>
           )}
+          {total > shown ? (
+            <p className="pb muted">
+              {t("map.detections")} ({t("map.newestOf", { shown, total })})
+            </p>
+          ) : null}
         </section>
 
         <div className="ovside">
