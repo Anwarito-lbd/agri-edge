@@ -34,6 +34,32 @@ those are real wild weeds, and nobody has counted how many.
 
 Which-weed AP@.50:.95 is 0.344. Weed-or-not AP@.50:.95 is 0.406.
 
+## On a farm it had never seen: it fails
+
+Tested 2026-12-24 on USU-Corn-WeedDB, 800 drone photos of wild weeds in one Utah
+cornfield, 0.48 cm per pixel. None of them were used in training.
+
+| Weed | Marked | Found | Right name |
+|---|---:|---:|---:|
+| redrootpigweed (taught) | 5,676 | 219 (3.9%) | 34 |
+| green foxtail (never taught) | 2,530 | 134 (5.3%) | |
+| lambsquarters (never taught) | 2,333 | 49 (2.1%) | |
+| **weed or not** | 10,539 | **402 (3.8%)** | |
+
+Weed-or-not AP@.50 is 0.131, against 0.749 above. Redrootpigweed AP@.50 is 0.084,
+against 0.420. Counted at a confidence of 0.3; at 0.1 it finds 10%.
+
+The test itself was checked. The same run gives 0.634 and 0.749 on the 90 photos
+above. On 100 of the Utah photos, sizes from 0.6x to 3x, swapped colours and two
+brightness changes never took it above 7% found.
+
+The likely cause is the training photos: weeds in black pots on pale bare soil.
+Here the weeds stand in brown soil among corn, touching each other and the crop.
+Which of those differences matters most was not measured. The marking is not
+perfect either: some weeds in the Utah photos have no box.
+
+To repeat it: `training/prepare_usu_corn.py`, then `training/evaluate.py --tiled`.
+
 ## Tiles against whole photos
 
 A second detector was trained the September way, on whole photos shrunk to 640 px,
@@ -67,7 +93,7 @@ So the September and December numbers cannot be compared with each other.
 1. **Only weeds in pots are marked.** Researchers grew them in black pots and set
    them in the plots. Wild weeds in the same photos are not marked, and the model
    mostly passes over them. It may have learned the pots as well as the plants.
-   These scores say little about wild weeds in a real crop.
+   On wild weeds in a real crop it finds almost nothing (see above).
 2. **The two pigweeds are weak.** Treat `waterhemp` and `redrootpigweed` as "a
    pigweed". They are often taken for each other.
 3. **Three research sites in North Dakota.** The test photos are different ground
@@ -85,3 +111,9 @@ So the September and December numbers cannot be compared with each other.
 > Howatt, K., Ostlie, M., Sun, X. *Multi-format open-source weed image dataset
 > for real-time weed identification in precision agriculture.* Data in Brief 51
 > (2023), 109691.
+
+Test photos from Utah, also CC BY 4.0:
+
+> Bhandari, U., Burlakoti, S., Miller, R., Young, S., Westra, E., Etienne, A.
+> *USU-Corn-WeedDB: A UAV RGB Image Dataset for Multi-Species Weed Detection in
+> Forage Corn.* arXiv:2606.06709 (2026).

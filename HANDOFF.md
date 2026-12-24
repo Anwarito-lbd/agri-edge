@@ -42,7 +42,8 @@ hardware that does not exist.**
 
 Per species: horseweed **0.863**, ragweed **0.735**, kochia **0.723**; waterhemp
 0.428 and redrootpigweed 0.420 are weak, so treat those two as "a pigweed". All of
-this is on potted weeds. Wild weeds in a crop are still untested.
+this is on potted weeds. **On wild weeds in a Utah cornfield it found 4%** (weed or
+not AP@.50 0.131, 800 photos, 2026-12-24). See the model card.
 
 ### Subsystems
 

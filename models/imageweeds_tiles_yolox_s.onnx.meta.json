@@ -20,5 +20,5 @@
   "checkpoint": "runs/imageweeds_fair_tiles/best_ckpt.pth",
   "decode": "raw head; decode + NMS on host via agri_edge.inference.yolox",
   "validated_locally": false,
-  "validation_notes": "Split so that no ground is shared between training and test. Flown at 3.7 m and shown at 0.43 cm per pixel. Only potted weeds are marked; natural weeds in the same photos are not. Three research sites in North Dakota. NOT validated on Canadian field imagery. Decision support only."
+  "validation_notes": "Split so that no ground is shared between training and test. Flown at 3.7 m and shown at 0.43 cm per pixel. Only potted weeds are marked; natural weeds in the same photos are not. Three research sites in North Dakota. On wild weeds in a Utah cornfield (USU-Corn-WeedDB, 800 photos) it found 4%. NOT validated on Canadian field imagery. Decision support only."
 }

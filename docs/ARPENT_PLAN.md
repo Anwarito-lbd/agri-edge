@@ -12,7 +12,7 @@
 | Software | Works from photo to map in simulation. Never run on a real drone or farm. |
 | Drone | Designed on paper. Nothing weighed, built or flown. |
 | Solar station | [Designed on paper](SOLAR_STATION.md). |
-| Weed detector | **Not proven.** Nobody has shown it can spot surviving weeds from the air. |
+| Weed detector | **Failed its first real field.** It found 4% of the wild weeds in 800 drone photos of a Utah cornfield (24 Dec 2026). It learned from weeds in pots. |
 
 The last row decides everything. A better website, app or station cannot make up for a detector that does not work, so
 the plan tests that first, and cheaply, before the drone is built.
