@@ -28,6 +28,60 @@ import numpy as np
 DEFAULT_ROOT = Path("data/weed-crop-aerial")
 
 
+def found_and_missed(
+    truth: dict[int, list[tuple[int, list[float]]]],
+    results: list[dict],
+    conf: float,
+    iou: float = 0.5,
+) -> dict:
+    """Plain counts at one working confidence, the way a grower would ask it.
+
+    Of the marked weeds: how many were found at all, how many with the right
+    name, and how many boxes landed on something nobody marked. The last number
+    is not all mistakes: natural weeds in ImageWeeds are not marked.
+    """
+    by_image: dict[int, list[dict]] = {}
+    for r in results:
+        if r["score"] >= conf:
+            by_image.setdefault(r["image_id"], []).append(r)
+
+    marked: dict[int, int] = {}
+    found: dict[int, int] = {}
+    named: dict[int, int] = {}
+    unmarked = 0
+    for image_id, boxes in truth.items():
+        dets = sorted(by_image.get(image_id, []), key=lambda d: -d["score"])
+        for cat, _ in boxes:
+            marked[cat] = marked.get(cat, 0) + 1
+        hit: set[int] = set()
+        for d in dets:
+            overlaps = [(_iou(d["bbox"], b), i) for i, (_, b) in enumerate(boxes)]
+            best, i = max(overlaps, default=(0.0, -1))
+            if best < iou:
+                unmarked += 1
+            elif i not in hit:
+                hit.add(i)
+                cat = boxes[i][0]
+                found[cat] = found.get(cat, 0) + 1
+                if d["category_id"] == cat:
+                    named[cat] = named.get(cat, 0) + 1
+    return {
+        "conf": conf,
+        "marked": marked,
+        "found": found,
+        "named_right": named,
+        "unmarked_boxes_per_photo": unmarked / max(1, len(truth)),
+    }
+
+
+def _iou(a: list[float], b: list[float]) -> float:
+    w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    return w * h / (a[2] * a[3] + b[2] * b[3] - w * h)
+
+
 def evaluate(
     model_path: Path,
     root: Path,
@@ -35,6 +89,7 @@ def evaluate(
     conf: float,
     limit: int | None = None,
     collapse_to: str | None = None,
+    tiled: bool = False,
 ) -> dict:
     from PIL import Image
     from pycocotools.coco import COCO
@@ -51,6 +106,10 @@ def evaluate(
 
     engine = OnnxEngine(model_path, confidence_threshold=conf, collapse_labels_to=collapse_to)
     names = engine.class_names or [cats[c] for c in cat_ids]
+    if tiled:
+        from agri_edge.inference.tiling import TiledEngine
+
+        engine = TiledEngine(engine, tile_size=640)
 
     if collapse_to:
         # Score the model as a single-class detector: rewrite ground truth to one
@@ -118,6 +177,12 @@ def evaluate(
         )
         return {"mAP": 0.0, "per_class": {}, "n_detections": 0}
 
+    truth = {
+        i: [(a["category_id"], a["bbox"]) for a in coco.loadAnns(coco.getAnnIds(imgIds=[i]))]
+        for i in img_ids
+    }
+    counts = [found_and_missed(truth, results, c) for c in (0.1, 0.2, 0.3, 0.5)]
+
     with contextlib.redirect_stdout(io.StringIO()):
         dt = coco.loadRes(results)
         ev = COCOeval(coco, dt, "bbox")
@@ -159,6 +224,13 @@ def evaluate(
     print("-" * 45)
     print(f"{'OVERALL':<12}{overall['mAP']:>12.4f}{overall['mAP50']:>10.4f}")
 
+    print(f"\n{'confidence':<12}{'found':>8}{'named right':>13}{'unmarked boxes/photo':>22}")
+    for c in counts:
+        n = sum(c["marked"].values())
+        print(f"{c['conf']:<12}{sum(c['found'].values()) / n:>8.0%}"
+              f"{sum(c['named_right'].values()) / n:>13.0%}{c['unmarked_boxes_per_photo']:>22.1f}")
+        c.update({k: {cats[i]: v for i, v in c[k].items()} for k in ("marked", "found", "named_right")})
+
     valid = [m["AP"] for m in per_class.values() if not np.isnan(m["AP"])]
     if valid and len(valid) > 1:
         worst = min(per_class.items(), key=lambda kv: kv[1]["AP"] if not np.isnan(kv[1]["AP"]) else 9)
@@ -171,7 +243,13 @@ def evaluate(
                 f"  data limit, not a tuning problem. More '{worst[0]}' data is the fix."
             )
 
-    return {"mAP": overall["mAP"], "overall": overall, "per_class": per_class, "n_detections": n_dets}
+    return {
+        "mAP": overall["mAP"],
+        "overall": overall,
+        "per_class": per_class,
+        "counts": counts,
+        "n_detections": n_dets,
+    }
 
 
 def main() -> int:
@@ -187,11 +265,13 @@ def main() -> int:
                          "both predictions and ground truth. Use when a model "
                          "localises well but classifies badly -- it measures "
                          "whether the boxes are right, independently of the names.")
+    ap.add_argument("--tiled", action="store_true",
+                    help="Cut each photo into 640 px tiles, as the aircraft does.")
     ap.add_argument("--out", type=Path, default=None, help="Write metrics JSON here.")
     args = ap.parse_args()
 
     metrics = evaluate(args.model, args.root, args.split, args.conf, args.limit,
-                       collapse_to=args.collapse_to)
+                       collapse_to=args.collapse_to, tiled=args.tiled)
 
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)

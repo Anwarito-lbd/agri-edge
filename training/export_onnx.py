@@ -85,6 +85,22 @@ DATASET_PROVENANCE: dict[str, dict] = {
             "Canadian field imagery. Decision support only."
         ),
     },
+    "imageweeds-fair": {
+        "trained_on": [
+            "Project-AgML/ImageWeeds_aerial_weed_detection (CC BY 4.0) -- credit Rai, N., "
+            "Villamil Mahecha, M., Christensen, A., Quanbeck, J., Zhang, Y., Howatt, K., "
+            "Ostlie, M., Sun, X. 'Multi-format open-source weed image dataset for real-time "
+            "weed identification in precision agriculture.' Data in Brief 51 (2023), 109691",
+            "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- "
+            "starting weights only",
+        ],
+        "validation_notes": (
+            "Split so that no ground is shared between training and test. Flown at 3.7 m and "
+            "shown at 0.43 cm per pixel. Only potted weeds are marked; natural weeds in the "
+            "same photos are not. Three research sites in North Dakota. NOT validated on "
+            "Canadian field imagery. Decision support only."
+        ),
+    },
     "aerial-sheep": {
         "trained_on": [
             "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- "
@@ -196,6 +212,8 @@ def main() -> int:
 
     # The exp knows which data the checkpoint saw; nothing else does.
     dataset = Path(str(exp.data_dir)).name
+    if dataset.startswith("imageweeds-fair"):
+        dataset = "imageweeds-fair"  # same photos, whole or cut into tiles
 
     meta_path = args.output.with_suffix(args.output.suffix + ".meta.json")
     meta_path.write_text(
