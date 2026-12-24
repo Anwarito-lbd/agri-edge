@@ -130,7 +130,10 @@ def evaluate(
     cats = {c["id"]: c["name"] for c in coco.loadCats(cat_ids)}
 
     engine = OnnxEngine(model_path, confidence_threshold=conf, collapse_labels_to=collapse_to)
-    names = engine.class_names or [cats[c] for c in cat_ids]
+    names = engine.class_names
+    if not names and not collapse_to:
+        # Its labels would come out as "class_3", and every one would count as wrong.
+        raise SystemExit(f"{model_path} has no class names: its .meta.json file is missing.")
     if tiled:
         from agri_edge.inference.tiling import TiledEngine
 
@@ -179,7 +182,7 @@ def evaluate(
             x1, y1, x2, y2 = det.bbox
             x1, x2 = x1 * w, x2 * w
             y1, y2 = y1 * h, y2 * h
-            cls_idx = names.index(det.label) if det.label in names else 0
+            cls_idx = names.index(det.label)
             results.append(
                 {
                     "image_id": img_id,
