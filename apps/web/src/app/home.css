@@ -66,6 +66,7 @@
 .v2 .drone-said h3{margin-bottom:6px}
 .v2 .drone-view{position:relative;width:min(100%,calc((100svh - 96px)*1.25));aspect-ratio:5/4;justify-self:end}
 .v2 .drone-picture,.v2 .drone-canvas,.v2 .drone-lines{position:absolute;inset:0;width:100%;height:100%}
+.v2 .drone-picture picture{display:contents}
 .v2 .drone-picture img{width:100%;height:100%;object-fit:contain;transition:opacity 300ms linear}
 .v2 .drone-canvas{opacity:0;transition:opacity 300ms linear;cursor:grab}
 .v2 .drone-canvas:active{cursor:grabbing}

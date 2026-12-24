@@ -18,6 +18,10 @@ describe("the homepage films", () => {
     expect(film.tall.patches).toHaveLength(film.wide.patches.length);
   });
 
+  it("has a WebP of each picture a browser without AVIF falls back to", () => {
+    for (const f of ["wide/000", "tall/000", "open/000", "open/047"]) expect(existsSync(root(`public/film/${f}.webp`)), f).toBe(true);
+  });
+
   it("only ever climbs, and ends with all five patches in view", () => {
     film.height.forEach((h, i) => i && expect(h).toBeGreaterThanOrEqual(film.height[i - 1]));
     for (const cut of [film.wide, film.tall]) {

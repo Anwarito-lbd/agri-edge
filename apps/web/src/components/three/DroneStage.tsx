@@ -100,6 +100,8 @@ export function DroneStage() {
     open();
   }, [part, mode, open]);
 
+  const still = mode === "still" ? "047" : "000";
+
   return (
     <section ref={section} id="drone" className="drone" data-mode={mode} aria-labelledby="drone-h">
       <div className="drone-stage">
@@ -120,8 +122,11 @@ export function DroneStage() {
           </div>
           <div className="drone-view">
             <div className="drone-picture" role="img" aria-label={t("home.air.alt")}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- already sized and compressed, with see-through edges */}
-              <img src={mode === "still" ? "/film/open/047.avif" : "/film/open/000.avif"} width={1500} height={1200} alt="" loading="lazy" />
+              {/* Phones from before iOS 16 cannot open AVIF, so they get the WebP. */}
+              <picture>
+                <source type="image/avif" srcSet={`/film/open/${still}.avif`} />
+                <img src={`/film/open/${still}.webp`} width={1500} height={1200} alt="" loading="lazy" />
+              </picture>
               <div ref={host} className="drone-canvas" />
             </div>
             <svg ref={pointers} className="drone-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">

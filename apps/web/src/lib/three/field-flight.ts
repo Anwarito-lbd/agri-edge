@@ -34,6 +34,17 @@ const TILE = 256;
 export const halfFor = (plan: Plan) => Math.max(...plan.field.flat().map(Math.abs)) * 1.3 + 40;
 export const droneScale = (plan: Plan) => Math.round(Math.min(200, Math.max(20, halfFor(plan) / 5.2)));
 
+/** Brighter and a little greyer, in place. Done by hand because Safari ignores a canvas `filter`. */
+export function brighten(px: Uint8ClampedArray) {
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]].map((c) => Math.min(255, c * 1.45));
+    const grey = 0.213 * r + 0.715 * g + 0.072 * b;
+    px[i] = grey + 0.85 * (r - grey);
+    px[i + 1] = grey + 0.85 * (g - grey);
+    px[i + 2] = grey + 0.85 * (b - grey);
+  }
+}
+
 /** Satellite tiles stitched and cropped to the block. */
 async function picture(plan: Plan, half: number): Promise<HTMLCanvasElement> {
   const { host, path, maxNativeZoom: z } = BASEMAPS.satellite;
@@ -51,7 +62,6 @@ async function picture(plan: Plan, half: number): Promise<HTMLCanvasElement> {
   g.imageSmoothingQuality = "high";
   g.fillStyle = "#7f8f5a";
   g.fillRect(0, 0, 1024, 1024);
-  g.filter = "brightness(1.45) saturate(0.85)";
   const sx = 1024 / (x1 - x0);
   const sy = 1024 / (y1 - y0);
   const jobs: Promise<void>[] = [];
@@ -77,6 +87,9 @@ async function picture(plan: Plan, half: number): Promise<HTMLCanvasElement> {
   joined.height = Math.ceil(y1 - y0);
   const k = joined.getContext("2d")!;
   for (const [img, i, j] of pieces) k.drawImage(img, Math.round(i * TILE - x0), Math.round(j * TILE - y0));
+  const light = k.getImageData(0, 0, joined.width, joined.height);
+  brighten(light.data);
+  k.putImageData(light, 0, 0);
   g.drawImage(joined, 0, 0, joined.width * sx, joined.height * sy);
   return out;
 }

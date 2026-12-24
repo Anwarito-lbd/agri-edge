@@ -118,7 +118,7 @@
 .v2 .viewer-stage{position:relative;height:clamp(400px,62svh,680px)}
 .v2 .viewer-canvas{position:absolute;inset:0;cursor:grab}
 .v2 .viewer-canvas:active{cursor:grabbing}
-.v2 .viewer-canvas.loading,.v2 .viewer-canvas[data-lost],.v2 .viewer-canvas:is(.failed,.paused){background:url("/film/open/000.avif") center/contain no-repeat;cursor:auto}
+.v2 .viewer-canvas.loading,.v2 .viewer-canvas[data-lost],.v2 .viewer-canvas:is(.failed,.paused){background:url("/film/open/000.webp") center/contain no-repeat;cursor:auto}
 .v2 .viewer-canvas canvas{position:absolute;inset:0}
 .v2 .viewer-start{position:absolute;right:0;bottom:0}
 .v2 .viewer-hint{position:absolute;left:0;bottom:0;font:var(--ae-caption);color:var(--ae-night);pointer-events:none}
