@@ -47,6 +47,21 @@ export const EXPLODE: Record<string, readonly [number, number, number]> = {
   enclosure: [0, -0.29, 0],
 };
 
+/** When each node moves, as fractions of the whole opening: from the top of the aircraft down. */
+export const OPENS: Record<string, readonly [number, number]> = {
+  prop_1: [0, 0.4], prop_2: [0.03, 0.43], prop_3: [0.06, 0.46], prop_4: [0.09, 0.49],
+  gnss: [0.12, 0.52], weather: [0.16, 0.56],
+  battery: [0.22, 0.62],
+  motors: [0.3, 0.66],
+  avionics: [0.36, 0.72],
+  enclosure: [0.44, 0.88],
+  rangefinder: [0.5, 0.92], camera: [0.52, 0.94],
+  compute: [0.58, 1],
+  mount: [0.62, 1],
+};
+/** The aircraft rises this far while it opens, so the lowest part stays above the floor. */
+export const OPEN_LIFT_M = 0.2;
+
 export const ALL_NODES = [
   "frame", "arms", "motors", "prop_1", "prop_2", "prop_3", "prop_4", "wiring", "battery",
   "avionics", "gnss", "mount", "enclosure", "compute", "camera", "rangefinder", "gear", "weather",

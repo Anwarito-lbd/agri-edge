@@ -4,25 +4,36 @@ import { useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { PART_IDS, type PartId } from "@/lib/airframe";
+import { wantsStill } from "@/lib/calm";
 import type { DroneViewer, ViewName } from "@/lib/three/drone-viewer";
 
+const HINTS = { loading: "hw.view.loading", paused: "hw.view.paused", ready: "hw.view.hint", failed: "hw.view.failed" } as const;
 const VIEW_NAMES: ViewName[] = ["corner", "front", "side", "top", "under"];
 
-/** The aircraft, turnable. The part buttons do everything a click on the model does. */
+/**
+ * The aircraft, turnable. The part buttons do everything a click on the model does. Readers who asked for
+ * less motion or data get a picture first, and the model when they press the button.
+ */
 export function AirframeViewer() {
   const { t } = useI18n();
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<DroneViewer | null>(null);
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [state, setState] = useState<"loading" | "paused" | "ready" | "failed">("loading");
+  const [wanted, setWanted] = useState(false);
   const [part, setPart] = useState<PartId | null>(null);
   const [explode, setExplode] = useState(0);
   const [pyramid, setPyramid] = useState(false);
 
   useEffect(() => {
+    if (!wanted && wantsStill()) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the preference exists only in the browser
+      setState("paused");
+      return;
+    }
     let gone = false;
     const el = host.current!;
     import("@/lib/three/drone-viewer")
-      .then((m) => m.createDroneViewer(el, (p) => setPart(p)))
+      .then((m) => m.createDroneViewer(el, { onPick: setPart }))
       .then((v) => {
         if (gone) return v.dispose();
         viewer.current = v;
@@ -36,7 +47,7 @@ export function AirframeViewer() {
       viewer.current?.dispose();
       viewer.current = null;
     };
-  }, []);
+  }, [wanted]);
 
   useEffect(() => viewer.current?.setPart(part), [part, state]);
   useEffect(() => viewer.current?.setExplode(explode / 100), [explode, state]);
@@ -48,8 +59,13 @@ export function AirframeViewer() {
       <div className="viewer-stage">
         <div ref={host} className={`viewer-canvas ${state}`} role="img" aria-label={t("hw.view.alt")} />
         <p className="viewer-hint" role="status">
-          {t(state === "ready" ? "hw.view.hint" : state === "failed" ? "hw.view.failed" : "hw.view.loading")}
+          {t(HINTS[state])}
         </p>
+        {state === "paused" && (
+          <button type="button" className="btn btn-navy viewer-start" onClick={() => { setState("loading"); setWanted(true); }}>
+            {t("hw.view.start")}
+          </button>
+        )}
       </div>
 
       <div className="viewer-panel">

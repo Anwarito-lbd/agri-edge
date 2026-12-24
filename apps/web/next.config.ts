@@ -42,7 +42,12 @@ export const securityHeaders = [
 const nextConfig: NextConfig = {
   // The old mock dashboard repeated the station demo with less in it.
   async redirects() {
-    return [{ source: "/dashboard", destination: "/ops", permanent: false }];
+    return [
+      { source: "/dashboard", destination: "/ops", permanent: false },
+      // Two pages that made one argument between them.
+      { source: "/why", destination: "/how-it-works", permanent: false },
+      { source: "/product", destination: "/how-it-works", permanent: false },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

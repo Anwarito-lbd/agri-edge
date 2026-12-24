@@ -3,6 +3,7 @@
  *
  * The first picture is already on the page as an <img>, so nothing here delays it. The rest arrive
  * coarse to fine (ends, middle, quarters, ...), and until a frame is in, the nearest one stands in.
+ * Only the first few are fetched before the reader starts to scroll.
  */
 export type Player = { show: (at: number) => void; resize: () => void; dispose: () => void };
 
@@ -14,10 +15,12 @@ export function coarseToFine(count: number): number[] {
   return [...new Set(order)];
 }
 
-export function createPlayer(canvas: HTMLCanvasElement, url: (i: number) => string, count: number, only?: number[]): Player {
+export function createPlayer(canvas: HTMLCanvasElement, url: (i: number) => string, count: number, frames: number[]): Player {
   const pen = canvas.getContext("2d")!;
   const got = new Map<number, HTMLImageElement>();
-  const queue = only ?? coarseToFine(count);
+  const queue = [...frames];
+  let ahead = 9; // how many to fetch before the first scroll
+  let waiting = 0;
   let want = 0;
   let drawn = -1;
   let busy = false;
@@ -50,8 +53,10 @@ export function createPlayer(canvas: HTMLCanvasElement, url: (i: number) => stri
     busy = false;
   };
   const next = () => {
-    const i = queue.shift();
-    if (gone || i === undefined) return;
+    if (gone || !queue.length) return;
+    if (want === 0 && ahead <= 0) return void waiting++;
+    ahead--;
+    const i = queue.shift()!;
     const img = new Image();
     img.src = url(i);
     img.decode().then(() => {
@@ -64,6 +69,7 @@ export function createPlayer(canvas: HTMLCanvasElement, url: (i: number) => stri
     show(at) {
       want = Math.round(Math.min(1, Math.max(0, at)) * (count - 1));
       draw();
+      if (want > 0) for (; waiting > 0; waiting--) next();
     },
     resize() {
       const box = canvas.getBoundingClientRect();

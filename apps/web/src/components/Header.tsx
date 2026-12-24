@@ -9,15 +9,12 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { useI18n } from "@/components/I18nProvider";
 import type { Key } from "@/lib/i18n";
 
-/** Primary nav. Vision, Pricing and Companion live in the footer. */
-const NAV: { href: string; label: Key; match: (p: string) => boolean }[] = [
-  { href: "/why", label: "nav.site.why", match: (p) => p.startsWith("/why") },
-  { href: "/product", label: "d.k616d2d03", match: (p) => p.startsWith("/product") },
-  { href: "/plan", label: "nav.site.plan", match: (p) => p.startsWith("/plan") },
-  { href: "/hardware", label: "nav.site.aircraft", match: (p) => p.startsWith("/hardware") },
-  { href: "/proof", label: "nav.site.evidence", match: (p) => p.startsWith("/proof") },
-  { href: "/about", label: "d.k5f39f8e2", match: (p) => p.startsWith("/about") },
-  { href: "/ops", label: "d.k97217927", match: (p) => p.startsWith("/ops") },
+/** Primary nav. About, pricing, vision, the phone view and the demo station are in the footer. */
+const NAV: { href: string; label: Key }[] = [
+  { href: "/how-it-works", label: "nav.site.how" },
+  { href: "/hardware", label: "nav.site.drone" },
+  { href: "/plan", label: "nav.site.plan" },
+  { href: "/proof", label: "nav.site.evidence" },
 ];
 
 /**
@@ -76,7 +73,7 @@ export function Header() {
           >
             <ul>
               {NAV.map((item) => {
-                const on = item.match(pathname);
+                const on = pathname.startsWith(item.href);
                 return (
                   <li key={item.href}>
                     <Link
