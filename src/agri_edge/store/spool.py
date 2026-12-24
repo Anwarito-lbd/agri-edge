@@ -52,6 +52,8 @@ class SpoolEntry:
     image_evicted: bool = False
     # An observation log for this frame exists in farmOS.
     farmos_pushed: bool = False
+    # The ops station holds this frame's detections (not its image).
+    station_sent: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -171,6 +173,10 @@ class Spool:
     def mark_farmos_pushed(self, entry_ids: list[str]) -> int:
         """Record that farmOS holds a log for these entries."""
         return self._mark(entry_ids, "farmos_pushed")
+
+    def mark_station_sent(self, entry_ids: list[str]) -> int:
+        """Record that the ops station has these entries' detections."""
+        return self._mark(entry_ids, "station_sent")
 
     def _mark(self, entry_ids: list[str], flag: str) -> int:
         """Set a boolean flag on index rows.

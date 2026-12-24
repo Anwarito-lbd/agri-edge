@@ -181,6 +181,9 @@ mavlink:
 publish:
   enabled: false
   transport: mqtt          # mqtt | http
+  # The ops station's HTTP address. Used by `transport: http`, and after landing
+  # by `agri-edge spool --upload --upload-to station`, whichever transport flew.
+  endpoint: http://192.168.1.10:8765
   mqtt_host: 192.168.1.10
   mqtt_port: 1883
   farm_id: farm
