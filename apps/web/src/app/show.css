@@ -212,10 +212,11 @@
 .v2 .ledger svg{flex:none;width:24px;height:24px;fill:none;stroke:var(--ae-crop);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .v2 .ledger .no svg{stroke:var(--ae-muted)}
 .v2 .gallery{display:grid;grid-template-columns:1fr 1fr;gap:48px 32px}
-.v2 .gallery img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:6px}
+.v2 .gallery img{width:100%;height:auto;border-radius:6px}
+.v2 .gallery:not(.charts) img{aspect-ratio:3/2;object-fit:cover}
 .v2 .gallery.charts{grid-template-columns:minmax(0,1fr)}
 .v2 .gallery.charts figure{display:grid;grid-template-columns:2.2fr 1fr;gap:40px;align-items:center}
-.v2 .gallery.charts img{aspect-ratio:auto;border:1px solid var(--ae-border)}
+.v2 .gallery.charts img{border:1px solid var(--ae-border)}
 .v2 .gallery figcaption p{margin-top:6px;font:var(--ae-body-sm);color:#44525F;max-width:58ch}
 .v2 .gallery h3{margin-top:14px}
 .v2 .gallery+.note{margin-top:32px}
