@@ -12,6 +12,7 @@ import json
 import mimetypes
 import os
 import threading
+from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
@@ -515,6 +516,13 @@ class OpsHandler(BaseHTTPRequestHandler):
                 self.rfile.read(length)
             except OSError:
                 pass
+
+    def send_error(self, code, message=None, explain=None) -> None:
+        # PUT, PATCH and DELETE have no handler; the base class refuses them
+        # without reading the body.
+        if code == HTTPStatus.NOT_IMPLEMENTED:
+            self._discard_body()
+        super().send_error(code, message, explain)
 
     def do_POST(self) -> None:  # noqa: N802
         store = get_store()
