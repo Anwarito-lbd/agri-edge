@@ -34,6 +34,7 @@ from .notifications import DashboardNotificationProvider, MultiplexNotificationP
 from .alerts import InvalidTransition
 from . import agronomy_service, auth, prescription_service, satellite_service
 from .ingest import detections_geojson, ingest, replay_ingest_log
+from .patches import patches_gpx, scouting_list
 from .types import AlertState, utcnow, new_id
 
 UI_DIR = Path(__file__).parent / "ui"
@@ -95,6 +96,16 @@ def _optional_float(value: Any, name: str) -> Optional[float]:
         return float(value)
     except (TypeError, ValueError):
         raise BadRequest(f"{name} must be a number, got {value!r}") from None
+
+
+def _latlon(value: str) -> tuple[float, float]:
+    try:
+        lat, lon = (float(v) for v in value.split(","))
+    except ValueError:
+        raise BadRequest(f"from must be 'lat,lon', got {value!r}") from None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise BadRequest(f"from is not a place on Earth: {value!r}")
+    return lat, lon
 
 
 def _write_refusal(handler: BaseHTTPRequestHandler, check_token: bool = True) -> Optional[tuple[int, str]]:
@@ -318,6 +329,24 @@ class OpsHandler(BaseHTTPRequestHandler):
                 return _json(self, 404, {"error": "not found", "path": path})
             if path == "/api/ops/map/detections":
                 return _json(self, 200, {**_banner(store), **detections_geojson(store)})
+            if path == "/api/ops/patches":
+                # Overlapping detections merged into places to walk to, in order.
+                q = {k: v[0] for k, v in qs.items()}
+                fmt = q.get("format", "geojson")
+                if fmt not in ("geojson", "gpx"):
+                    raise BadRequest(f"format must be geojson or gpx, got {fmt!r}")
+                labels = {x for v in qs.get("label", []) for x in v.split(",") if x}
+                try:
+                    listing = scouting_list(
+                        store.detections, field_id=q.get("field"), since=q.get("since"),
+                        labels=labels or None,
+                        min_confidence=_optional_float(q.get("min_confidence"), "min_confidence") or 0.0,
+                        start=_latlon(q["from"]) if "from" in q else None)
+                except ValueError as exc:
+                    raise BadRequest(str(exc)) from None
+                if fmt == "gpx":
+                    return _binary(self, patches_gpx(listing), "application/gpx+xml", "weeds_to_check.gpx")
+                return _json(self, 200, {**_banner(store), **listing})
             if path == "/api/ops/map/layers":
                 layers = [m.to_dict() for m in store.map_assets.values()]
                 return _json(self, 200, {**_banner(store), "layers": layers, "time_ranges": list(TIME_RANGES)})
