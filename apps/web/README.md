@@ -15,7 +15,7 @@ For the full route table, environment variable reference, authentication model, 
 ```mermaid
 flowchart LR
   Browser["Browser (Next.js App Router + React 19)"]
-  Marketing["Public & Proof Pages (/, /product, /proof, /hardware)"]
+  Marketing["Public & Proof Pages (/, /how-it-works, /hardware, /plan, /proof)"]
   OpsUI["Operations Station (/ops/map, /ops/live, /ops/prescriptions)"]
   DashUI["Phone page (/app)"]
   Proxy["Fail-Closed Ops Proxy (/api/ops/[...path])"]
@@ -40,7 +40,7 @@ All screenshots below were captured from a live local production server (`next s
 
 ### 1. Home (`/`)
 
-The homepage has two films that move with the scroll bar. Both are Blender renders of the aircraft design (`mechanical/blender_film.py`, `mechanical/blender_open.py`), not footage, and the page says so. `mechanical/pack_film.py` turns the rendered frames into `public/film/` and `src/lib/film.json`; `src/lib/frames.ts` plays them. Readers who ask for less motion or less data get a few stills instead. English and French throughout.
+The homepage opens with a film that moves with the scroll bar: Blender renders of the aircraft design (`mechanical/blender_film.py`), not footage, and the page says so. Lower down, `src/components/three/DroneStage.tsx` opens the 3D design model as the reader scrolls; two pictures from `mechanical/blender_open.py` stand in until it loads, and stay when there is no WebGL or the reader asked for less motion or less data. `mechanical/pack_film.py` turns the rendered frames into `public/film/` and `src/lib/film.json`; `src/lib/frames.ts` plays them. Those readers also get a few stills instead of the film. English and French throughout.
 
 ![Arpent home page](docs/images/home-hero.png)
 

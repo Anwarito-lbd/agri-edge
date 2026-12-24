@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 
 import { useI18n } from "@/components/I18nProvider";
 import { NextStep } from "@/components/NextStep";
