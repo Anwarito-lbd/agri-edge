@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
 
-from evaluate import found_and_missed  # noqa: E402
+from evaluate import found_and_missed, marked_once  # noqa: E402
 from split_imageweeds_fair import SPLITS, assign, cut  # noqa: E402
 
 
@@ -67,3 +67,19 @@ def test_counts_found_named_and_unmarked():
 def test_photo_with_nothing_found_still_counts_its_weeds():
     out = found_and_missed({1: [(1, [0, 0, 10, 10])], 2: []}, [], conf=0.3)
     assert out["marked"] == {1: 1} and out["found"] == {}
+
+
+def test_each_animal_is_counted_once_whatever_the_box_size():
+    truth = {1: [(1, [0, 0, 40, 40]), (1, [30, 0, 40, 40])], 2: [(1, [0, 0, 40, 40])]}
+    out = marked_once(
+        truth,
+        [
+            det([15, 15, 10, 10], 1),  # far smaller than the marked box: still a find
+            det([16, 15, 10, 10], 1, 0.8),  # the same animal again: extra
+            det([45, 15, 10, 10], 1, 0.7),  # its neighbour
+            det([400, 400, 10, 10], 1),  # nothing there: extra
+            det([45, 15, 10, 10], 1, 0.1),  # below the working confidence
+        ],
+        conf=0.3,
+    )
+    assert (out["marked"], out["found"], out["extra"]) == (3, 2, 2)

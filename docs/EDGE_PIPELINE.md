@@ -202,7 +202,7 @@ python training/predict_image.py --model models/weed_crop_yolox_s.onnx \
 |---|---|---|---|
 | `weed_crop_yolox_s` | weed vs crop, **seedling scale** | weed AP@.50 **0.749**, crop 0.630 | pipeline proof only — see below |
 | `imageweeds_tiles_yolox_s` | 5 prairie weed **species** | which weed AP@.50 **0.634** · weed or not **0.749** | potted weeds only; see its card |
-| `aerial_sheep_yolox_s` | livestock counting | in training | the one that runs on a bare Pi |
+| `aerial_sheep_farms_yolox_s` | livestock | AP@.50 **0.968**, **0.448**, **0.295** on three farms it never saw | fine for sheep standing apart, not for packed flocks; the one that runs on a bare Pi |
 
 **Three dataset problems were caught by looking at the imagery, not the metrics.**
 Every one of them would have produced a confident, wrong product:
@@ -221,7 +221,9 @@ Every one of them would have produced a confident, wrong product:
    appears in two splits.
    That check was not enough: 170 of 174 test photos still show ground that is in
    training, because neighbouring photos overlap. Split by ground, not by file
-   (`training/split_imageweeds_fair.py`).
+   (`training/split_imageweeds_fair.py`), and better still by farm
+   (`training/split_sheep_by_place.py`): the score fell from 0.946 to 0.295 on the
+   hardest farm.
 
 ### When a model localises well but classifies badly
 

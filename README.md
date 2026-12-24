@@ -102,7 +102,7 @@ Agri-Edge restricts deployed weights to **Apache-2.0 Megvii YOLOX-s** (`depth=0.
 
 | Model Artifact (`640x640` ONNX) | Dataset & Licence | Test GT Boxes | Test AP@.50 | Test AP@.50:.95 | Operational Envelope & Caveat |
 |---|---|---:|---:|---:|---|
-| `aerial_sheep_yolox_s` | Aerial Sheep (Public Domain) | 5,603 (174 imgs) | 0.946 | 0.532 | **Not a fair score:** 170 of 174 test photos share ground with training. Up to 105 sheep/frame; CPU-viable on bare Pi 5 up to 24.6 m AGL. |
+| `aerial_sheep_farms_yolox_s` | Aerial Sheep (Public Domain) | 16,937 (524 imgs) | **0.968** / **0.448** / **0.295**, one per farm | 0.583 / 0.119 / 0.104 | Each score is a farm hidden from training. Marks 97 to 100% of sheep standing apart, **28% in packed flocks**. The shipped model trained on all three farms, so it has no score of its own. CPU-viable on bare Pi 5 up to 24.6 m AGL. Replaces `aerial_sheep_yolox_s`. |
 | `imageweeds_tiles_yolox_s` | ImageWeeds (CC BY 4.0) | 445 (90 imgs) | **0.634** (5 species) / **0.749** (weed or not) | **0.344** / **0.406** | Test ground kept out of training. Only potted weeds are marked, so this says little about wild weeds. Replaces `imageweeds_yolox_s`. |
 | `weed_crop_yolox_s` | LibreYOLO weed-crop (CC BY 4.0) | 781 (118 imgs) | **0.6893** (`crop 0.6301`, `weed 0.7485`) | **0.3924** | **Pipeline proof only (`validated_locally: false`)**: 98.3% of crop annotations sit in indoor propagation trays. |
 | `yolox_s_coco` | Stock MS COCO baseline | 80 classes | — | — | Generic ONNX runtime & Hailo export smoke test (`models/yolox_s_coco.onnx.meta.json`). |

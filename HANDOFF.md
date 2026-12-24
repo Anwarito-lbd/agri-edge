@@ -34,7 +34,8 @@ hardware that does not exist.**
 
 | Model | Result |
 |---|---|
-| `aerial_sheep_yolox_s` — livestock | sheep AP@.50 0.946, but 170 of 174 test photos share ground with training, so **not a fair score**. **Runs on a bare Pi, no accelerator.** |
+| `aerial_sheep_farms_yolox_s` — livestock | on three farms it had never seen: marks 97 to 100% of sheep standing apart, **28% in packed flocks** (AP@.50 0.968, 0.448, 0.295). **Runs on a bare Pi, no accelerator.** |
+| `aerial_sheep_yolox_s` — the September version | superseded; its 0.905 and 0.946 were not fair scores |
 | `imageweeds_tiles_yolox_s` — 5 prairie species, read in tiles | which weed AP@.50 **0.634**; weed or not **0.749**, on ground kept out of training |
 | `imageweeds_yolox_s` — the September version | superseded; its 0.457 and 0.673 were not fair scores |
 | `weed_crop_yolox_s` — binary, seedlings | weed AP@.50 0.749 — **pipeline proof only**, see below |
