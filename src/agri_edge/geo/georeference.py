@@ -318,6 +318,9 @@ def georeference_detections(
 ):
     """Attach a ground position to each detection, in place. Returns the list.
 
+    The flight pipeline does not use this: its error covers terrain only. See
+    `georef.georeference_detection`, which carries the full budget.
+
     Uses the **bottom-centre** of each box, not its centroid. For an object
     standing on the ground and viewed off-nadir, the box's lower edge is where it
     meets the earth; its centre is partway up the object and projects beyond it.

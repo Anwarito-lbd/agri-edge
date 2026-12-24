@@ -190,7 +190,8 @@ class Pipeline:
         geom = self.cfg.camera_geometry
         if not geom.enabled or not detections:
             return
-        from ..geo.georeference import CameraIntrinsics, CameraMount, georeference_detections
+        from ..geo.georef import georeference_detection, gnss_h_acc_m, pose_from_snapshot
+        from ..geo.georeference import CameraIntrinsics, CameraMount
 
         h, w = frame.image.shape[:2]
         intrinsics = CameraIntrinsics(
@@ -202,13 +203,21 @@ class Pipeline:
             image_width_px=w,
             image_height_px=h,
         )
-        georeference_detections(
-            detections,
-            intrinsics,
-            frame.telemetry,
-            mount=CameraMount(yaw_offset_deg=geom.yaw_offset_deg),
-            terrain_uncertainty_m=geom.terrain_uncertainty_m,
-        )
+        telem = frame.telemetry
+        pose = pose_from_snapshot(telem, h_acc_m=gnss_h_acc_m(telem.fix_type, telem.hdop))
+        mount = CameraMount(yaw_offset_deg=geom.yaw_offset_deg)
+        for d in detections:
+            # A box cut by the photo's edge can end a rounding error past 1.0.
+            x1, y1, x2, y2 = (min(1.0, max(0.0, float(v))) for v in d.bbox)
+            d.bbox = (x1, y1, x2, y2)
+            georeference_detection(
+                d, intrinsics, pose,
+                # The exposure, not the clock: inference may take many seconds.
+                now=frame.captured_at, frame_ts=frame.captured_at,
+                mount=mount,
+                terrain_sigma_m=geom.terrain_uncertainty_m,
+                max_age_s=self.cfg.capture.max_telemetry_age_s,
+            )
         self._check_treatment_zone(detections)
 
     def _check_treatment_zone(self, detections: list) -> None:
