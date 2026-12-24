@@ -358,3 +358,48 @@ class TestLabelCollapsing:
         from agri_edge.config import InferenceConfig
 
         assert InferenceConfig().collapse_labels_to is None
+
+
+class TestColourOrder:
+    """YOLOX trains on what `cv2.imread` returns: blue, green, red. Our camera
+    delivers red, green, blue. Handing that over unchanged does not crash. It cost
+    a third of the measured weed score before anyone noticed.
+    """
+
+    def test_extra_bands_are_dropped_and_the_frame_stays_rgb(self):
+        from agri_edge.inference.engine import _to_model_input
+
+        frame = np.zeros((4, 4, 5), dtype=np.uint8)
+        frame[...] = [1, 2, 3, 4, 5]
+        assert _to_model_input(frame)[0, 0].tolist() == [1, 2, 3]
+
+    def test_hailo_engine_leaves_the_swap_to_the_chip(self):
+        import inspect
+
+        from agri_edge.inference.engine import HailoEngine
+
+        # No chip to run it on. The compile recipe reverses the channels, so a
+        # second reversal here would bring the bug back on the aircraft.
+        assert "::-1" not in inspect.getsource(HailoEngine.infer)
+
+    def test_onnx_engine_feeds_the_swapped_frame(self):
+        from agri_edge.inference.engine import ModelMetadata, OnnxEngine
+
+        seen = {}
+
+        class Session:
+            def run(self, _, feed):
+                seen.update(feed)
+                return [np.zeros((1, 8400, 6), dtype=np.float32)]
+
+        engine = OnnxEngine.__new__(OnnxEngine)
+        engine.metadata = ModelMetadata(name="t")
+        engine._session, engine._input_name = Session(), "images"
+        engine.input_size, engine.class_names = (640, 640), ["weed"]
+        engine.confidence_threshold, engine.iou_threshold = 0.5, 0.45
+        engine.collapse_labels_to = None
+        frame = np.zeros((640, 640, 3), dtype=np.uint8)
+        frame[..., 0] = 200
+        engine.infer(frame)
+        blue, green, red = seen["images"][0, :, 0, 0]
+        assert (blue, green, red) == (0, 0, 200)
