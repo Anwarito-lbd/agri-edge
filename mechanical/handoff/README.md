@@ -25,7 +25,7 @@
 | Camera | Pi **Camera Module 3 (IMX708)**, nadir, on **vibration isolators** |
 | Mission | Field scouting / weed detection (not mapping-grade photogrammetry) |
 
-All-up mass in the current estimate table: **~3.43 kg**. That is almost entirely
+All-up mass in the current estimate table: **~3.54 kg**. That is almost entirely
 **unweighed estimates** until parts hit a scale — size the airframe against real
 weights (brief item 02).
 
@@ -73,14 +73,16 @@ outside the view pyramid.
 
 | Quantity | Value |
 |----------|-------|
-| Hover RPM (design) | ~4600 → blade-pass **~153 Hz** (2 blades) |
-| Full-throttle RPM | ~6800 → blade-pass **~227 Hz** |
+| Motor and propeller | **T-Motor MN3508 KV380 with P15x5**, 6 cells ([maker's thrust table](https://store.tmotor.com/goods-354-MN3508+KV380.html)) |
+| Most thrust per motor | **1880 g** at 22.2 V → **2.12:1** on a cool day at sea level, about **1.88:1** at Regina at 30 °C |
+| Hover RPM (from that table) | ~4065 → blade-pass **~135 Hz** (2 blades) |
+| Full-throttle RPM | 5900 → blade-pass **~197 Hz** |
 | Isolator target (payload) | **~35 Hz** natural frequency |
-| Isolation ratio at hover | **~4.4×** (want ≥ 3×) |
+| Isolation ratio at hover | **~3.9×** (want ≥ 3×) |
 | Per-mount spring rate (4 mounts, 0.32 kg isolated) | **~3.87 N/mm** |
 | Static sag under 1 g | **~0.20 mm** |
 
-Frame structural modes should sit **above** full-throttle blade-pass (~227 Hz).
+Frame structural modes should sit **above** full-throttle blade-pass (~197 Hz).
 This pack does **not** prove that — it only sizes the isolator frequency.
 
 ### Sensors placement notes
@@ -171,11 +173,11 @@ something the software measures or enforces.
 
 ## 5. Mass budget notes (estimates until weighed)
 
-Current `MassBudget` roll-up (~**3432 g**):
+Current `MassBudget` roll-up (~**3542 g**):
 
 | Group | Est. grams |
 |-------|------------|
-| Energy (6S 10 Ah) | 1250 |
+| Energy (6S 10 Ah) | 1360 |
 | Airframe (frame + gear + wiring) | 1100 |
 | Propulsion (motors, ESC, props) | 600 |
 | Payload (Pi, Hailo, cooler, cam, enclosure, sensors, regulator) | 337 |
@@ -184,7 +186,7 @@ Current `MassBudget` roll-up (~**3432 g**):
 - **100% of this mass is currently `weighed=False`.** Treat AUW, T/W, and
   endurance as provisional until you weigh the kit.
 - Soft targets from the checks: T/W ≥ 2.0, hover ≤ ~60% available thrust,
-  AUW ≪ 25 kg (we are at ~3.4 kg estimated).
+  AUW ≪ 25 kg (we are at ~3.5 kg estimated).
 
 ---
 

@@ -143,14 +143,14 @@ def simulate_airframe_and_vibration(af: Airframe, proof_dir: Path, mirror_web: b
     ax2.axhline(60.0, color=AMBER, ls=":", lw=1.2, label="Max hover gate (<= 60%)")
     ax.scatter([0], [af.propulsion.thrust_to_weight(base_g)], color=NAVY, s=45, zorder=5)
     ax.annotate(
-        f"Baseline 3.43 kg\nTWR {af.propulsion.thrust_to_weight(base_g):.2f}:1",
+        f"Baseline {base_g / 1000:.2f} kg\nTWR {af.propulsion.thrust_to_weight(base_g):.2f}:1",
         xy=(0, af.propulsion.thrust_to_weight(base_g)),
-        xytext=(210, 2.34),
+        xytext=(20, 1.80),
         fontsize=8.5,
         arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 0.9},
     )
     ax.set_title("A. Added Payload vs Control Authority", fontweight="bold", color=NAVY)
-    ax.set_xlabel("Added payload above baseline 3,432 g (g)")
+    ax.set_xlabel(f"Added payload above baseline {base_g:,.0f} g (g)")
     ax.set_ylabel("Thrust-to-Weight Ratio", color=NAVY)
     ax2.set_ylabel("Hover Throttle (%)", color=TEAL)
     ax.grid(True, alpha=0.25)

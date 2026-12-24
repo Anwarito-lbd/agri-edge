@@ -10,6 +10,9 @@ Most of these are ordinary arithmetic checks. The ones that earned their keep:
   takes two legs off the long axis puts the other two onto it;
 * the worst rotation was then guessed as 45 deg. It is the pyramid's own
   diagonal: about 29 deg for the IMX708's 16:9 frame, and it costs 15%;
+* until Dec 2026 thrust (2200 g), speeds (4600 and 6800 rpm) and efficiency
+  (9 g/W) were four separate guesses that no one propeller can produce.
+  `TestPropulsion` holds them to one maker's table and to the physics;
 * until Dec 2026 this module still carried the HQ camera's 4:3 resolution and
   the IMX708's diagonal as its width, after the pipeline had been corrected
   (audit finding F8). Every coverage figure was 15% too high, and the claim
@@ -269,6 +272,99 @@ class TestIsolator:
         assert v["frame_mode_should_exceed_hz"] == v["blade_pass_full_hz"]
 
 
+class TestPropulsion:
+    """Thrust, speed and power must describe the same motor and propeller."""
+
+    D = RotorGeometry().prop_diameter_m
+
+    @classmethod
+    def coefficient_gap(cls, points) -> float:
+        """How far apart the thrust coefficients of (grams, rpm) points are."""
+        c = [airframe_spec.thrust_coefficient(g, rpm, cls.D) for g, rpm in points]
+        return max(c) / min(c) - 1.0
+
+    def test_hover_and_full_throttle_could_be_the_same_propeller(self):
+        af, g = Airframe(), MassBudget().total_g
+        points = [(g / 4, af.hover_rpm),
+                  (af.propulsion.max_thrust_per_motor_g, af.full_throttle_rpm)]
+        assert self.coefficient_gap(points) < 0.05
+
+    def test_the_old_guesses_would_have_been_caught(self):
+        assert self.coefficient_gap([(3432 / 4, 4600), (2200, 6800)]) > 0.15
+
+    def test_every_row_of_the_table_agrees_with_itself(self):
+        rows = Propulsion().bench
+        assert self.coefficient_gap([(r.thrust_g, r.rpm) for r in rows]) < 0.05
+        # The maker prints grams per watt too; a mistyped cell breaks the match.
+        printed = (10.26, 8.86, 7.11, 6.78, 6.37)
+        for row, g_per_w in zip(rows, printed):
+            assert row.thrust_g / row.electrical_w == pytest.approx(g_per_w, abs=0.01)
+        for name in ("throttle", "thrust_g", "rpm", "electrical_w"):
+            values = [getattr(r, name) for r in rows]
+            assert values == sorted(values)
+
+    def test_no_row_beats_the_ideal_rotor(self):
+        """Momentum theory sets a floor on power. A real motor and blade together
+        need well over that, but not several times more."""
+        area = math.pi * (self.D / 2) ** 2
+        for r in Propulsion().bench:
+            ideal = (r.thrust_g / 1000 * 9.80665) ** 1.5 / math.sqrt(2 * 1.225 * area)
+            assert 0.35 < ideal / r.electrical_w < 0.70
+
+    def test_full_throttle_is_inside_the_motors_rating(self):
+        assert Propulsion().bench[-1].electrical_w <= airframe_spec.MOTOR_MAX_POWER_W
+
+    def test_the_table_belongs_to_this_propeller_and_battery(self):
+        assert "15x5" in airframe_spec.PROPELLER and RotorGeometry().prop_diameter_in == 15.0
+        assert Battery().nominal_v == pytest.approx(airframe_spec.BENCH_VOLTAGE_V)
+
+    def test_reading_a_row_returns_that_row(self):
+        p = Propulsion()
+        for r in p.bench:
+            assert p.rpm_at(r.thrust_g) == pytest.approx(r.rpm)
+            assert p.motor_power_w(r.thrust_g) == pytest.approx(r.electrical_w)
+
+    def test_speed_and_power_rise_with_thrust(self):
+        p = Propulsion()
+        grams = range(100, 1881, 20)
+        for f in (p.rpm_at, p.motor_power_w):
+            values = [f(g) for g in grams]
+            assert values == sorted(values)
+
+    def test_more_than_the_motor_can_give_is_refused(self):
+        for grams in (1881.0, 0.0, -5.0):
+            with pytest.raises(ValueError):
+                Propulsion().rpm_at(grams)
+
+    def test_a_heavier_aircraft_spins_faster_and_the_mount_check_sees_it(self):
+        heavy = MassBudget([airframe_spec.MassItem("everything", 5000)])
+        af = Airframe()
+        assert (af.vibration(heavy)["blade_pass_hover_hz"]
+                > af.vibration()["blade_pass_hover_hz"])
+
+
+class TestThinAir:
+    def test_sea_level_standard_day_changes_nothing(self):
+        af, g = Airframe(), MassBudget().total_g
+        out = af.thin_air(0.0, 15.0)
+        assert out["air_density_kg_m3"] == pytest.approx(1.225, abs=0.001)
+        assert out["thrust_to_weight"] == pytest.approx(
+            af.propulsion.thrust_to_weight(g), rel=1e-3)
+        assert out["endurance_min"] == pytest.approx(af.performance()["endurance_min"], rel=1e-3)
+
+    def test_a_hot_regina_day_breaks_the_two_to_one_rule(self):
+        """Not a pass mark: the open finding. It closes when about 200 g comes
+        off, or when a measured motor gives more than the maker's table."""
+        hot = Airframe().thin_air(577.0, 30.0)
+        assert 1.8 < hot["thrust_to_weight"] < 2.0
+        assert 150 < MassBudget().total_g - hot["mass_for_two_to_one_g"] < 260
+
+    def test_a_tired_battery_takes_more(self):
+        af = Airframe()
+        assert (af.thin_air(577.0, 30.0, pack_v=21.0)["thrust_to_weight"]
+                < af.thin_air(577.0, 30.0)["thrust_to_weight"])
+
+
 class TestMassAndFlight:
     def test_baseline_is_a_few_kilograms_not_a_few_hundred(self):
         assert 2.5 < MassBudget().total_kg < 5.0
@@ -306,7 +402,7 @@ class TestMission:
         """58.8 ha/h at 30 m and 5 m/s with 20% overlap. The 67.4 published
         before Dec 2026 came from the wrong sensor width."""
         assert coverage_ha_per_h(30.0, 5.0) == pytest.approx(58.8, abs=0.1)
-        assert Airframe().performance()["ha_per_battery"] == pytest.approx(20.1, abs=0.1)
+        assert Airframe().performance()["ha_per_battery"] == pytest.approx(21.6, abs=0.1)
 
     def test_overlap_is_paid_for_in_coverage(self):
         assert coverage_ha_per_h(30.0, 5.0, 0.40) < coverage_ha_per_h(30.0, 5.0, 0.20)

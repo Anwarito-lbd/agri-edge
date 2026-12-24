@@ -29,10 +29,10 @@ Executed after integrating `apps/web/`, hardening Windows path/encoding test fil
 Generated directly from repository classes into `docs/proof/physics_sim_summary.json` and mirrored plots in `docs/proof/` & `apps/web/public/proof/`:
 
 ### Tier 1 — Parametric 650 mm Scouting X-Quad (`mechanical/airframe_spec.py`)
-- **All-Up Weight (`total_mass_g`):** `3,432 g` (`1,100 g` airframe, `600 g` propulsion, `145 g` avionics, `1,250 g` 6S 10Ah battery, `337 g` payload; `100%` estimated weights)
-- **Propulsion & Power:** `2,200 g` max thrust per motor -> **`2.564:1` TWR**, **`0.39` hover throttle**, **`411.33 W` total hover power** (including `30 W` avionics), **`+950 g` max extra payload** at `TWR >= 2.0`
-- **Endurance & Area Coverage:** **`23.55 min` hover** (`37.68 min` on 6S 16Ah), **`20.55 min` survey flight**, **`40.82 m` swath** at `30 m` AGL, **`58.78 ha/h` raw coverage rate**, **`20.13 ha/battery`**
-- **Vibration & Gear Clearance:** `35.0 Hz` payload isolator (`k = 3.87 N/mm` per mount, `0.203 mm` static sag) vs `153.33 Hz` hover blade-pass (`4.38x` isolation ratio) and `226.67 Hz` full throttle; `260 mm` landing leg radius leaves **`0.151 m` optical clearance margin** (`in_frame = False`)
+- **All-Up Weight (`total_mass_g`):** `3,542 g` (`1,100 g` airframe, `600 g` propulsion, `145 g` avionics, `1,360 g` 6S 10Ah battery, `337 g` payload; `100%` estimated weights)
+- **Propulsion & Power:** `1,880 g` max thrust per motor (maker's table, T-Motor MN3508 KV380 with P15x5 at 22.2 V) -> **`2.12:1` TWR** (about `1.88:1` at Regina at 30 C), **`0.47` hover throttle**, **`386 W` total hover power** (including `30 W` avionics), **`+200 g` max extra payload** at `TWR >= 2.0`
+- **Endurance & Area Coverage:** **`25.1 min` in the air**, **`22.1 min` survey flight**, **`40.82 m` swath** at `30 m` AGL, **`58.78 ha/h` raw coverage rate**, **`21.6 ha/battery`**
+- **Vibration & Gear Clearance:** `35.0 Hz` payload isolator (`k = 3.87 N/mm` per mount, `0.203 mm` static sag) vs `135 Hz` hover blade-pass (`3.9x` isolation ratio) and `197 Hz` full throttle; `260 mm` landing leg radius leaves **`0.151 m` optical clearance margin** (`in_frame = False`)
 - **Plot:** [`docs/proof/airframe_endurance_physics.png`](proof/airframe_endurance_physics.png)
 
 ### Tier 2 — Coverage Planning & 3D Ray-Plane Georeferencing (`geo/coverage.py`, `geo/georeference.py`)
