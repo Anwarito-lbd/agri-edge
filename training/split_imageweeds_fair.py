@@ -34,6 +34,7 @@ import json
 import random
 import shutil
 from collections import Counter
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 SPLITS = ("train", "valid", "test")
@@ -46,8 +47,14 @@ MIN_INLIERS = 12
 MIN_VISIBLE = 0.35
 
 
-def same_ground_groups(files: list[Path]) -> tuple[list[int], list[tuple[int, int]]]:
-    """Return a group number per photo, and the pairs that are exact copies."""
+def same_ground_pairs(
+    files: list[Path], worth_asking: Callable[[int, int], bool] = lambda i, j: True
+) -> Iterator[tuple[int, int, int]]:
+    """Yield (photo, photo, separate places that agree) for each pair that may share ground.
+
+    A blurry photo can match a dozen points onto the same few spots by chance, so a
+    pair with only a handful of separate places is weak evidence.
+    """
     import cv2
     import numpy as np
     import torch
@@ -55,12 +62,10 @@ def same_ground_groups(files: list[Path]) -> tuple[list[int], list[tuple[int, in
     n_feat = 700
     device = "cuda" if torch.cuda.is_available() else "cpu"
     sift = cv2.SIFT_create(n_feat)
-    pts, thumbs = [], []
+    pts = []
     desc = torch.zeros(len(files), n_feat, 128)
     for i, f in enumerate(files):
         grey = cv2.imread(str(f), cv2.IMREAD_GRAYSCALE)
-        t = cv2.resize(grey, (96, 64), interpolation=cv2.INTER_AREA).astype(float)
-        thumbs.append(((t - t.mean()) / (t.std() + 1e-6)).ravel())
         k, d = sift.detectAndCompute(
             cv2.resize(grey, (800, 533), interpolation=cv2.INTER_AREA), None
         )
@@ -68,6 +73,30 @@ def same_ground_groups(files: list[Path]) -> tuple[list[int], list[tuple[int, in
         pts.append(np.float32([p.pt for p in k]))
         desc[i, : len(d)] = torch.from_numpy(np.sqrt(d / (d.sum(1, keepdims=True) + 1e-6)))
     desc = desc.to(device)
+
+    for i in range(len(files)):
+        query = desc[i, : len(pts[i])]
+        others = [j for j in range(i + 1, len(files)) if worth_asking(i, j)]
+        for a in range(0, len(others), 64):
+            batch = others[a : a + 64]
+            sim = torch.matmul(query[None], desc[batch].transpose(1, 2))
+            val, idx = sim.topk(2, dim=2)
+            dist = (2 - 2 * val).clamp(min=0).sqrt()
+            good = dist[..., 0] < 0.8 * dist[..., 1]
+            for j in np.nonzero(good.sum(1).cpu().numpy() >= MIN_INLIERS)[0]:
+                m = good[j].cpu().numpy()
+                here, there = pts[i][m], pts[batch[j]][idx[j, :, 0].cpu().numpy()[m]]
+                _, mask = cv2.findHomography(here, there, cv2.RANSAC, 4)
+                if mask is not None and mask.sum() >= MIN_INLIERS:
+                    agree = mask.ravel() > 0
+                    separate = min(len(np.unique(p[agree].round(), axis=0)) for p in (here, there))
+                    yield i, batch[j], separate
+
+
+def same_ground_groups(files: list[Path]) -> tuple[list[int], list[tuple[int, int]]]:
+    """Return a group number per photo, and the pairs that are exact copies."""
+    import cv2
+    import numpy as np
 
     parent = list(range(len(files)))
 
@@ -77,21 +106,14 @@ def same_ground_groups(files: list[Path]) -> tuple[list[int], list[tuple[int, in
             x = parent[x]
         return x
 
-    for i in range(len(files)):
-        query = desc[i, : len(pts[i])]
-        for a in range(i + 1, len(files), 64):
-            sim = torch.matmul(query[None], desc[a : a + 64].transpose(1, 2))
-            val, idx = sim.topk(2, dim=2)
-            dist = (2 - 2 * val).clamp(min=0).sqrt()
-            good = dist[..., 0] < 0.8 * dist[..., 1]
-            for j in np.nonzero(good.sum(1).cpu().numpy() >= MIN_INLIERS)[0]:
-                m = good[j].cpu().numpy()
-                _, mask = cv2.findHomography(
-                    pts[i][m], pts[a + j][idx[j, :, 0].cpu().numpy()[m]], cv2.RANSAC, 4
-                )
-                if mask is not None and mask.sum() >= MIN_INLIERS:
-                    parent[root(i)] = root(a + int(j))
+    for i, j, _ in same_ground_pairs(files):
+        parent[root(i)] = root(j)
 
+    thumbs = []
+    for f in files:
+        grey = cv2.imread(str(f), cv2.IMREAD_GRAYSCALE)
+        t = cv2.resize(grey, (96, 64), interpolation=cv2.INTER_AREA).astype(float)
+        thumbs.append(((t - t.mean()) / (t.std() + 1e-6)).ravel())
     v = np.array(thumbs)
     corr = v @ v.T / v.shape[1]
     copies = [

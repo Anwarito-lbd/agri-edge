@@ -18,6 +18,10 @@ from split_sheep_by_place import PLACES, boxes, place_of  # noqa: E402
     ("DJI_0005_0000_jpg.rf.ab.jpg", "sunny"),
     ("DJI_0044_MOV-12_jpg", "green"),
     ("img_2020_jpg.rf.cd.jpg", "barn"),
+    # The sunny flights again, saved under numbers.
+    ("img_1212_jpg.rf.cd.jpg", "sunny"),
+    ("img_1998_jpg.rf.cd.jpg", "sunny"),
+    ("img_22977_jpg.rf.cd.jpg", "sunny"),
 ])
 def test_each_flight_belongs_to_one_place(name, place):
     assert place_of(name) == place
@@ -25,7 +29,7 @@ def test_each_flight_belongs_to_one_place(name, place):
     assert len(flights) == len(set(flights))
 
 
-@pytest.mark.parametrize("name", ["DJI_0099_0001_jpg", "imgur_1.jpg", "holiday.jpg"])
+@pytest.mark.parametrize("name", ["DJI_0099_0001_jpg", "imgur_1.jpg", "img_1700_jpg", "holiday.jpg"])
 def test_an_unknown_flight_is_an_error_not_a_guess(name):
     with pytest.raises(ValueError, match="no place known"):
         place_of(name)
