@@ -42,7 +42,7 @@ describe("synthetic series", () => {
     expect(seriesAt("spd", 0)).toBe(0);
     expect(seriesAt("spd", 15)).toBe(5); // the designed survey speed
     expect(seriesAt("bat", 0)).toBe(100);
-    expect(seriesAt("bat", 900)).toBe(36); // 15 of 23.6 minutes
+    expect(seriesAt("bat", 900)).toBe(40); // 15 of 25.1 minutes
     expect(seriesAt("sat", 0)).toBe(14);
     expect(seriesText("alt", 15)).toBe("30.0");
     expect(seriesText("hdg", 0)).toMatch(/^\d+$/);

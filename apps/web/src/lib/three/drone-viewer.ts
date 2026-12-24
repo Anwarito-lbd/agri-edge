@@ -90,7 +90,11 @@ export async function createDroneViewer(
   // The middle of each part's main node, measured from that node.
   const middle = new Map(PART_IDS.map((id) => {
     const node = nodes.get(id === "rotors" ? "prop_1" : PART_NODES[id][0])!;
-    return [id, { node, at: node.worldToLocal(new Box3().setFromObject(node).getCenter(new Vector3())) }];
+    const box = new Box3().setFromObject(node);
+    const at = box.getCenter(new Vector3());
+    // The radios stand above the flight controller; their shared middle is thin air.
+    if (id === "avionics") at.y = MathUtils.lerp(box.min.y, box.max.y, 0.1);
+    return [id, { node, at: node.worldToLocal(at) }];
   }));
   const partOf = new Map<Object3D, PartId>();
   for (const id of PART_IDS) for (const name of PART_NODES[id]) {

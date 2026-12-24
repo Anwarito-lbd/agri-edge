@@ -48,14 +48,15 @@ function Strip({ length, upright, className }: { length: number; upright: boolea
         ))}
       </g>
       {Array.from({ length: PASSES }, (_, i) => {
-        const y = over(i), stop = end(y) - 26;
+        // The slant shortens the next pass, so an outward one turns where that one begins.
+        const y = over(i), stop = end(i % 2 || i === PASSES - 1 ? y : y + GAP) - 26;
         return (
           <g key={i} style={{ "--i": i } as React.CSSProperties} className={i % 2 ? "back" : "out"}>
             <path className="pass" d={`M${at(start, y)}L${at(stop, y)}`} />
             {i < PASSES - 1 && (
               <path className="turn" d={i % 2
                 ? `M${at(start, y)}A${GAP / 2} ${GAP / 2} 0 0 ${upright ? 1 : 0} ${at(start, y + GAP)}`
-                : `M${at(stop, y)}L${at(end(y + GAP) - 26, y)}A${GAP / 2} ${GAP / 2} 0 0 ${upright ? 0 : 1} ${at(end(y + GAP) - 26, y + GAP)}`} />
+                : `M${at(stop, y)}A${GAP / 2} ${GAP / 2} 0 0 ${upright ? 0 : 1} ${at(stop, y + GAP)}`} />
             )}
           </g>
         );
