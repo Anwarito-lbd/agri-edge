@@ -107,7 +107,7 @@ export const whyFr: Record<keyof typeof whyEn, string> = {
 
   "why.live": "Celles qui survivent sont celles qui se répandent",
   "why.live.p1": "Quelques plants restés debout après le traitement ne changent presque rien au rendement de l’année : on les laisse facilement. Mais s’ils ont survécu parce que l’herbicide n’agit plus sur eux, leurs graines transmettent cette résistance. Une fois qu’ils couvrent assez de terrain, il devient peu probable de s’en débarrasser.",
-  "why.live.p2": "Un plant de kochia fait de 15 000 à 25 000 graines, et la plupart meurent dans le sol en moins d’un an. Arrêter un foyer avant qu’il ne grène aide donc dès la saison suivante. Dans une enquête plus ancienne des Prairies, 69 % des 578 champs où l’on a récolté de la folle avoine avaient des plants résistants à un herbicide.",
+  "why.live.p2": "Un plant de kochia fait de 15 000 à 25 000 graines, et la plupart meurent dans le sol en moins d’un an. Arrêter un foyer avant qu’il ne grène aide donc dès la saison suivante. Dans une enquête plus ancienne des Prairies, 69 % des 578 champs où l’on a récolté de la folle avoine avaient des plants résistants à un herbicide.",
   "why.chart": "Sites de kochia où le glyphosate ne tue plus tous les plants",
   "why.chart.sk": "Saskatchewan, 2019",
   "why.chart.ab": "Alberta, 2021",
@@ -115,7 +115,7 @@ export const whyFr: Record<keyof typeof whyEn, string> = {
   "why.chart.note": "Part des sites de kochia échantillonnés dans chaque province, et non de tous les champs.",
 
   "why.see": "Trop petites au printemps, assez grandes ensuite",
-  "why.see.p": "Les plantules sont trop petites pour notre caméra. Dans un essai de 2025 au Montana, les cartes faites par drone ont manqué de 41 à 85 % de ce qu’une caméra montée sur un pulvérisateur a trouvé. Un plant resté debout des semaines plus tard est bien plus gros, et il est encore vert quand la culture dore.",
+  "why.see.p": "Les plantules sont trop petites pour notre caméra. Dans un essai de 2025 au Montana, les cartes faites par drone ont manqué de 41 à 85 % de ce qu’une caméra montée sur un pulvérisateur a trouvé. Un plant resté debout des semaines plus tard est bien plus gros, et il est encore vert quand la culture dore.",
   "why.see.seedling": "Une plantule",
   "why.see.survivor": "Un plant manqué par le traitement",
   "why.see.size": "Largeur de la mauvaise herbe",

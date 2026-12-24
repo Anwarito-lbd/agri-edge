@@ -396,14 +396,16 @@ def replay_ingest_log(store: OpsStore) -> int:
 
 
 def detections_geojson(store: OpsStore, limit: int = 2000) -> dict:
-    """Georeferenced detections as a map layer, newest first."""
+    """Georeferenced detections as a map layer, newest first.
+
+    `total` is how many there are, so that a map cut at `limit` can say so.
+    """
+    placed = [r for r in store.detections if r.get("lat") is not None and r.get("lon") is not None]
     feats = []
-    for row in reversed(store.detections[-limit:]):
-        if row.get("lat") is None or row.get("lon") is None:
-            continue
+    for row in reversed(placed[-limit:]):
         props = {k: row.get(k) for k in ("label", "confidence", "ts", "vehicle_id",
                                          "position_error_m", "model_name", "synthetic")}
         feats.append({"type": "Feature", "id": row.get("detection_id"),
                       "geometry": {"type": "Point", "coordinates": [row["lon"], row["lat"]]},
                       "properties": props})
-    return {"type": "FeatureCollection", "features": feats}
+    return {"type": "FeatureCollection", "features": feats, "total": len(placed)}

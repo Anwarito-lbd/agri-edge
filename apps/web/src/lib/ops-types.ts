@@ -27,6 +27,8 @@ export type Feature = {
 export type FeatureCollection = {
   type: "FeatureCollection";
   features: Feature[];
+  /** How many there are, when the API sent only the newest of them. */
+  total?: number;
 };
 
 export type OverviewResponse = OpsBanner & {

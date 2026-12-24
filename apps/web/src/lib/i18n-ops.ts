@@ -23,6 +23,7 @@ export const opsEn = {
   "map.sub": "Fields, devices and detections from the Ops API.",
   "map.noteDemo": "Demo data",
   "map.srcLive": "Ops API",
+  "map.newestOf": "newest {shown} of {total}",
   "map.spray": "Before and after spraying",
 
   "spray.title": "Did the spray work?",
@@ -164,6 +165,7 @@ export const opsFr: Record<OpsKey, string> = {
   "map.sub": "Champs, appareils et détections de l’API d’exploitation.",
   "map.noteDemo": "Données de démo",
   "map.srcLive": "API d’exploitation",
+  "map.newestOf": "les {shown} plus récentes sur {total}",
   "map.spray": "Avant et après le traitement",
 
   "spray.title": "Le traitement a-t-il marché?",

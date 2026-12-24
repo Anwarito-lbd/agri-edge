@@ -91,6 +91,8 @@ export function OpsMap({
     () => features.filter((f) => f.geometry?.type === "Point"),
     [features],
   );
+  // Full-size dots on a whole flight merge into one block and hide where the weeds are.
+  const dot = points.length > 500 ? 3 : 8;
 
   return (
     <div className={`relative h-full w-full ${className}`}>
@@ -148,11 +150,11 @@ export function OpsMap({
             <CircleMarker
               key={String(f.id ?? `pt-${i}`)}
               center={[lat, lng]}
-              radius={spray?.filled ? 12 : 8}
+              radius={spray?.filled ? 12 : spray ? 8 : dot}
               pathOptions={
                 spray && !spray.filled
                   ? { color, weight: 3, fillColor: "#fff", fillOpacity: 0.25, dashArray: props.status === "not_photographed" ? "4 3" : undefined }
-                  : { color: "#0B101C", weight: 1, fillColor: color, fillOpacity: 0.95 }
+                  : { color: "#0B101C", weight: dot > 3 ? 1 : 0.5, fillColor: color, fillOpacity: 0.95 }
               }
             >
               {spray && props.stop != null ? (

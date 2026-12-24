@@ -35,10 +35,10 @@ const LAYER_LABEL: Record<LayerId, Key> = {
 };
 
 type WithGeo = { geojson?: FeatureCollection; simulation?: boolean };
-type Features = { features?: FeatureCollection["features"]; simulation?: boolean; demo?: boolean };
+type Features = { features?: FeatureCollection["features"]; total?: number; simulation?: boolean; demo?: boolean };
 
 function asCollection(data: Features | undefined): FeatureCollection | null {
-  return data?.features ? { type: "FeatureCollection", features: data.features } : null;
+  return data?.features ? { type: "FeatureCollection", features: data.features, total: data.total } : null;
 }
 
 function OpsMapInner() {
@@ -134,7 +134,12 @@ function OpsMapInner() {
     return mergeLayers({ ...shownSources, farm }, visible);
   }, [shownSources, visible, places]);
   const hasAny = merged.features.length > 0;
-  const detCount = visible.has("detections") ? (shownSources.detections?.features.length ?? 0) : 0;
+  /** The map draws the newest detections only. When some are left out, say how many there are. */
+  const countOf = (id: LayerId) => {
+    const shown = shownSources[id]?.features?.length ?? 0;
+    const total = sources[id]?.total ?? 0;
+    return !replayOn && total > shown ? t("map.newestOf", { shown, total }) : String(shown);
+  };
 
   const flight = useMemo(() => {
     const ring = (fields.find((f) => f.field_id === fieldId) ?? fields[0])?.boundary?.coordinates?.[0];
@@ -236,12 +241,11 @@ function OpsMapInner() {
           <div className="lp">
             <h2>{t("d.k32806db2")}</h2>
             {LAYER_IDS.filter((id) => id !== "spray" || report).map((id) => {
-              const count = shownSources[id]?.features?.length ?? 0;
               return (
                 <label key={id}>
                   <input type="checkbox" checked={visible.has(id)} onChange={() => toggle(id)} />
                   <span>
-                    {label(id)} ({count})
+                    {label(id)} ({countOf(id)})
                   </span>
                 </label>
               );
@@ -278,7 +282,7 @@ function OpsMapInner() {
             <div className="pb">
               <div className="kv">
                 <div>{t("d.k07208aa3")}</div>
-                <div className="mono">{detCount}</div>
+                <div className="mono">{visible.has("detections") ? countOf("detections") : 0}</div>
                 <div>{t("d.k806ef808")}</div>
                 <div>{replayOn ? t("d.k4445a7cd") : t("map.srcLive")}</div>
                 {replayOn ? (

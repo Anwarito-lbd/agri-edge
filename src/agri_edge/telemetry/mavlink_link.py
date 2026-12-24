@@ -180,6 +180,7 @@ class MavlinkTelemetry(TelemetrySource):
         # error.
         self._conn: Any = None
         self._snapshot = TelemetrySnapshot()
+        self._heading_unknown = False  # as GLOBAL_POSITION_INT last reported it
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
@@ -245,6 +246,10 @@ class MavlinkTelemetry(TelemetrySource):
             now = time.time()
 
             if msg_type == "GLOBAL_POSITION_INT":
+                # 65535 is the autopilot saying it does not know its heading. ATTITUDE
+                # still carries a yaw then, usually 0, which would pass for north.
+                hdg = d.get("hdg", 65535)
+                self._heading_unknown = hdg == 65535
                 s = replace(
                     s,
                     timestamp=now,
@@ -253,7 +258,7 @@ class MavlinkTelemetry(TelemetrySource):
                     lon=d["lon"] / 1e7,
                     alt_msl_m=d["alt"] / 1000.0,
                     alt_rel_m=d["relative_alt"] / 1000.0,
-                    yaw_deg=d.get("hdg", 0) / 100.0 if d.get("hdg", 0) != 65535 else s.yaw_deg,
+                    yaw_deg=None if self._heading_unknown else hdg / 100.0,
                 )
             elif msg_type == "GPS_RAW_INT":
                 # Fix quality only. lat/lon come from GLOBAL_POSITION_INT, so
@@ -274,7 +279,7 @@ class MavlinkTelemetry(TelemetrySource):
                     link_timestamp=now,
                     roll_deg=math.degrees(d["roll"]),
                     pitch_deg=math.degrees(d["pitch"]),
-                    yaw_deg=math.degrees(d["yaw"]),
+                    yaw_deg=None if self._heading_unknown else math.degrees(d["yaw"]),
                 )
             elif msg_type == "VFR_HUD":
                 s = replace(s, link_timestamp=now, groundspeed_ms=d.get("groundspeed"))
