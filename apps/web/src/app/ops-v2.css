@@ -232,3 +232,6 @@
 .opsx .spray-note{margin-top:12px}
 .leaflet-tooltip.stop-no{padding:0;border:0;background:none;box-shadow:none;color:#0B101C;font:700 12px/1 var(--ae-font);pointer-events:none}
 .leaflet-tooltip.stop-no.on-red{color:#fff}
+
+/* An iPhone zooms the whole page into any box with text under 16 px. Only iOS Safari knows this property. */
+@supports (-webkit-touch-callout:none){.opsx :is(input,select,textarea),form :is(input,select,textarea){font-size:16px!important}}

@@ -30,13 +30,16 @@ class TestBuildMeta:
     def test_each_dataset_gets_its_own_attribution(self):
         """The bug was that they all got the same one.
 
-        `imageweeds-fair` is ImageWeeds split differently, so it owes the same credit.
+        `imageweeds-fair` is ImageWeeds split differently, and `sheep-*` is Aerial Sheep
+        split by farm, so they owe the same credit.
         """
         credits = {
             name: build_meta("m", ["a"], Path("c"), (640, 640), name)["trained_on"][0]
             for name in DATASET_PROVENANCE
         }
         assert credits.pop("imageweeds-fair") == credits["imageweeds"]
+        for name in [n for n in credits if n.startswith("sheep-")]:
+            assert credits.pop(name) == credits["aerial-sheep"]
         assert len(set(credits.values())) == len(credits), credits
 
     def test_imageweeds_credits_the_paper_not_roboflow(self):

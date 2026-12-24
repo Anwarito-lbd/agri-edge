@@ -115,6 +115,22 @@ DATASET_PROVENANCE: dict[str, dict] = {
     },
 }
 
+# The farm-by-farm split (split_sheep_by_place.py): one model trained on all three
+# places, and three that each miss one and exist only to be scored on it.
+for _hidden in ("all", "sunny", "green", "barn"):
+    DATASET_PROVENANCE[f"sheep-{_hidden}"] = {
+        "trained_on": [
+            *DATASET_PROVENANCE["aerial-sheep"]["trained_on"],
+            "Stock YOLOX-s COCO weights by Megvii (Apache-2.0) -- starting weights only",
+        ],
+        "validation_notes": (
+            "Public Domain: no attribution obligation follows this model. Aerial photos of "
+            "sheep at three places"
+            + ("" if _hidden == "all" else f", trained WITHOUT the one called '{_hidden}', for scoring only")
+            + ". NOT validated on Canadian field imagery. Decision support only."
+        ),
+    }
+
 
 def build_meta(
     name: str,
