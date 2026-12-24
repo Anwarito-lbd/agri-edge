@@ -497,15 +497,36 @@ class OpsHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001
             return _json(self, 500, {"error": str(exc)})
 
+    def _discard_body(self) -> None:
+        """Read what the client is still sending before refusing it.
+
+        Closing with unread data makes Windows reset the connection, and the
+        client then sees a dropped line instead of the reason. Bounded in size
+        and time: this runs for callers who have not been authorised.
+        """
+        self.close_connection = True
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        if 0 < length <= MAX_BODY_BYTES:
+            self.connection.settimeout(2.0)
+            try:
+                self.rfile.read(length)
+            except OSError:
+                pass
+
     def do_POST(self) -> None:  # noqa: N802
         store = get_store()
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         refusal = _write_refusal(self, check_token=not auth.auth_enabled(store))
         if refusal is not None:
+            self._discard_body()
             return _json(self, refusal[0], {"error": refusal[1]})
         denied = self._authorize(store, "POST", path)
         if denied is not None:
+            self._discard_body()
             return _json(self, denied[0], {"error": denied[1], "auth_required": True})
         try:
             length = int(self.headers.get("Content-Length") or 0)
