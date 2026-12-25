@@ -82,6 +82,29 @@ describe("through the client", () => {
   });
 });
 
+describe("advice when the growth stage is not known or the season is over", () => {
+  it("has French for the station's own recorded advice", () => {
+    const [advice] = (recorded.recommendations as { recommendations: Record<string, string & string[]>[] }).recommendations;
+    expect(advice.title).toBe("Canola: season over");
+    for (const text of [advice.title, advice.action, ...advice.why, ...advice.missing]) {
+      expect(stationWord("fr", text), text).not.toBe(text);
+      expect(stationWord("en", text)).toBe(text);
+    }
+  });
+
+  // The recording has only the season-over case; these sentences are in agri_edge/agronomy/engine.py and frost.py.
+  it.each([
+    ["50 days of weather missing since seeding", "50 jours de météo manquants depuis le semis"],
+    ["Weather covers 30 of 80 days since seeding.", "La météo couvre 30 des 80 jours depuis le semis."],
+    ["The growth stage is not known. Damage is likely at any stage at about -4.0 C.",
+      "Le stade de croissance n’est pas connu. Des dommages sont probables à tout stade à environ -4,0 °C."],
+    ["1104 growing degree days (base 5 C) since seeding on 2026-05-15.",
+      "1104 degrés-jours de croissance (base 5 °C) depuis le semis du 2026-05-15."],
+  ])("says %s in French", (english, french) => {
+    expect(stationWord("fr", english)).toBe(french);
+  });
+});
+
 describe("device status from the station's own names", () => {
   it("is never blank for a device the station knows about", () => {
     const rows = (recorded.live as { health: HealthRow[] }).health;

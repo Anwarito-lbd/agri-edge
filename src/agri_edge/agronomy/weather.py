@@ -4,7 +4,12 @@ Sources, in order of trust for any past day:
   1. the farm's weather station (ops store observations), when it has a full day;
   2. Open-Meteo (https://open-meteo.com), which serves Environment and Climate
      Change Canada's GEM model via `models=gem_seamless`. Free, no key, and the
-     only network call here. Past days come from the same API (`past_days`).
+     only service called here. The last 30 days come with the forecast
+     (`past_days`, which the API limits to about 90); days before that, back to
+     seeding, come from its Historical Forecast API, which serves the same model.
+
+Open-Meteo's free service is for non-commercial use only; commercial use needs a
+paid plan (https://open-meteo.com/en/terms).
 
 Future days are always the forecast. Each day records its source, so every
 recommendation built on it can say what it rests on.
@@ -23,6 +28,7 @@ from typing import Iterable
 from .et0 import DayInputs, et0_penman_monteith, wind_at_2m
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
+OPEN_METEO_HISTORY_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
 HOURLY_VARS = ("temperature_2m", "relative_humidity_2m", "precipitation",
                "wind_speed_10m", "shortwave_radiation")
 DAILY_VARS = ("temperature_2m_max", "temperature_2m_min", "precipitation_sum",
@@ -133,10 +139,29 @@ def open_meteo_url(lat: float, lon: float, past_days: int = 30, forecast_days: i
 
 def fetch_open_meteo(lat: float, lon: float, *, past_days: int = 30, forecast_days: int = 7,
                      timeout_s: float = 10.0) -> WeatherSeries:  # pragma: no cover - network
-    req = urllib.request.Request(open_meteo_url(lat, lon, past_days, forecast_days),
-                                 headers={"User-Agent": "agri-edge/0.1"})
+    return parse_open_meteo(_get_json(open_meteo_url(lat, lon, past_days, forecast_days), timeout_s))
+
+
+def open_meteo_history_url(lat: float, lon: float, start: date, end: date,
+                           model: str = "gem_seamless") -> str:
+    q = {
+        "latitude": f"{lat:.4f}", "longitude": f"{lon:.4f}", "daily": ",".join(DAILY_VARS),
+        "start_date": start.isoformat(), "end_date": end.isoformat(),
+        "wind_speed_unit": "ms", "timezone": "UTC", "models": model,
+    }
+    return OPEN_METEO_HISTORY_URL + "?" + urllib.parse.urlencode(q)
+
+
+def fetch_open_meteo_history(lat: float, lon: float, start: date, end: date, *,
+                             timeout_s: float = 10.0) -> list[Day]:  # pragma: no cover - network
+    """Past days `start` to `end`, both included. Daily values only."""
+    return parse_open_meteo(_get_json(open_meteo_history_url(lat, lon, start, end), timeout_s)).days
+
+
+def _get_json(url: str, timeout_s: float) -> dict:  # pragma: no cover - network
+    req = urllib.request.Request(url, headers={"User-Agent": "agri-edge/0.1"})
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-        return parse_open_meteo(json.loads(resp.read().decode("utf-8")))
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def station_days(observations: Iterable, lat: float, elevation_m: float,

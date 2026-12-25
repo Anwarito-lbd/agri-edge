@@ -46,14 +46,18 @@ class FrostRisk:
         return dict(self.__dict__)
 
 
-def threshold(crop_key: str, bbch: int) -> tuple[float | None, str]:
+def threshold(crop_key: str, bbch: int | None) -> tuple[float | None, str]:
+    """`bbch` None (stage not known) gives the temperature that damages every stage."""
+    if bbch is None:
+        return min((t for _, _, t, _ in SENSITIVITY.get(crop_key, [])), default=None), "stage not known"
     for lo, hi, t, note in SENSITIVITY.get(crop_key, []):
         if lo <= bbch <= hi:
             return t, note
     return None, "no sensitivity data for this crop/stage"
 
 
-def assess(crop_key: str, ws: WeatherSeries, today: date, bbch: int, horizon_days: int = 3) -> FrostRisk:
+def assess(crop_key: str, ws: WeatherSeries, today: date, bbch: int | None,
+           horizon_days: int = 3) -> FrostRisk:
     ahead = ws.ahead(today, horizon_days)
     t_dmg, note = threshold(crop_key, bbch)
     if not ahead:
@@ -69,7 +73,9 @@ def assess(crop_key: str, ws: WeatherSeries, today: date, bbch: int, horizon_day
     else:
         level = "none"
     why = [f"Forecast minimum {tmin:.1f} C on {coldest.date} (next {horizon_days} days)."]
-    if t_dmg is not None:
+    if bbch is None and t_dmg is not None:
+        why.append(f"The growth stage is not known. Damage is likely at any stage at about {t_dmg:.1f} C.")
+    elif t_dmg is not None:
         why.append(f"At this stage ({note}) damage is likely at about {t_dmg:.1f} C.")
     if level in ("watch", "frost"):
         why.append("Canopy can run 2-3 C colder than the forecast on a clear, calm night.")
@@ -81,4 +87,7 @@ def assess(crop_key: str, ws: WeatherSeries, today: date, bbch: int, horizon_day
         "watch": "Near-freezing night forecast. No action; watch the updated forecast.",
         "none": "",
     }[level]
+    if level == "frost" and bbch is None:
+        action = ("Frost is likely, but the growth stage is not known, so damage cannot be judged. "
+                  "Check the stage and the low spots of the field.")
     return FrostRisk(level, round(tmin, 1), coldest.date.isoformat(), t_dmg, note, why, action)
