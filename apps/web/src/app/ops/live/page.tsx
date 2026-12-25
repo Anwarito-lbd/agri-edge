@@ -18,6 +18,7 @@ import {
   type SeriesKey,
 } from "@/lib/ops-scenario";
 import { SEVERITY_LABEL, severityClass } from "@/lib/ops-severity";
+import { healthWord } from "@/lib/ops-sensors";
 import type { LiveResponse } from "@/lib/ops-types";
 
 const TELEMETRY: { key: SeriesKey; label: string; unit: string }[] = [
@@ -76,7 +77,7 @@ function OpsLiveInner() {
         <div style={{ marginBottom: 16 }}>
           <OpsEmptyState
             title={t("live.offline")}
-            detail={error ? t("live.offlineDetail", { error }) : undefined}
+            detail={error ? t("live.offlineDetail", { error: say(error) }) : undefined}
           />
         </div>
       ) : null}
@@ -237,7 +238,7 @@ function OpsLiveInner() {
                   </tr>
                 ) : (
                   health.map((h, i) => {
-                    const status = String(h.status ?? "—");
+                    const status = healthWord(h);
                     return (
                       <tr key={`${h.device_id}-${i}`}>
                         <td className="id">{h.device_id}</td>

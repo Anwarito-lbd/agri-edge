@@ -111,7 +111,7 @@ export default function OpsWeatherPage() {
         <div style={{ marginBottom: 16 }}>
           <OpsEmptyState
             title={t("wx.unavailable")}
-            detail={error ? t("wx.unavailableDetail", { error }) : t("wx.unreachable")}
+            detail={error ? t("wx.unavailableDetail", { error: say(error) }) : t("wx.unreachable")}
           />
         </div>
       ) : null}

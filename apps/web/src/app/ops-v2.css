@@ -170,7 +170,10 @@
 .opsx .ph h1{font-size:24px;line-height:32px}
 .opsx .bar-row{grid-template-columns:96px 1fr 48px}}
 @media (max-width:480px){.opsx .kpi .v{font-size:24px}
-.opsx .opsbar img{width:34px;object-fit:cover;object-position:left}}
+.opsx .opsbar img{width:34px;object-fit:cover;object-position:left}
+/* French is longer: two short lines beat a page that slides sideways. */
+.opsx .opsbar .sp{white-space:normal}
+.opsx .opsbar .sp .exit,.opsx .opsbar .sp .btn-sm{line-height:18px;text-align:center}}
 .opsx .kpis.k6{grid-template-columns:repeat(6,1fr)}
 @media (max-width:1100px){.opsx .kpis.k6{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:820px){.opsx .kpis.k6{grid-template-columns:1fr 1fr}}

@@ -108,7 +108,7 @@ export default function OpsAlertsPage() {
       {loading && alerts.length === 0 ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("common.loading")}</p> : null}
       {offline || error ? (
         <div style={{ marginBottom: 16 }}>
-          <OpsEmptyState title={t("alerts.title")} detail={error ? t("common.error", { error }) : t("shell.unreachable")} />
+          <OpsEmptyState title={t("alerts.title")} detail={error ? t("common.error", { error: say(error) }) : t("shell.unreachable")} />
         </div>
       ) : null}
       {msg ? (
@@ -190,7 +190,7 @@ export default function OpsAlertsPage() {
               })}
             </tbody>
           </table>
-          {alerts.length === 0 && !loading ? <div className="empty">{t("alerts.empty")}</div> : null}
+          {alerts.length === 0 && !loading && !error ? <div className="empty">{t("alerts.empty")}</div> : null}
           {alerts.length > 0 && rows.length === 0 ? <div className="empty">{t("d.k82296f97")}</div> : null}
         </div>
       </div>

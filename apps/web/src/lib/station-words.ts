@@ -15,13 +15,15 @@ const FR: Record<string, string> = {
   weather_station: "station météo", soil_probe: "sonde de sol",
   irrigation: "irrigation", scouting: "dépistage", data: "données", disease: "maladie", spray: "pulvérisation",
   low: "faible", medium: "moyenne", high: "élevée",
-  OK: "OK", LOW_BATTERY: "batterie faible", SAMPLE: "exemple",
+  OK: "OK", LOW_BATTERY: "batterie faible", OFFLINE: "hors ligne", SAMPLE: "exemple",
   // map descriptions (lib/map-layers.ts)
   detection: "détection", "Weaker growth": "Croissance plus faible",
   "Still there": "Toujours là", "Not seen before": "Pas vue avant",
   "There now, not photographed before": "Là maintenant, non photographiée avant",
   "Not seen again": "Pas revue", "Not photographed again": "Non rephotographiée",
   "Patch to check": "Zone à vérifier",
+  // lib/ops-api.ts
+  "the station sent an answer this page cannot read": "la station a envoyé une réponse que cette page ne peut pas lire",
   // demo data (lib/ops-demo.ts)
   "Demo field A (canola)": "Champ de démo A (canola)",
   "Demo field B (spring wheat)": "Champ de démo B (blé de printemps)",

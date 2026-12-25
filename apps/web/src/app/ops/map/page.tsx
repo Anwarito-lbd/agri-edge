@@ -62,6 +62,8 @@ function OpsMapInner() {
   const [spray, setSpray] = useState<{ field: string; report: SprayReport } | null>(null);
   const [dataDemo, setDataDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Layers whose answer did not come or made no sense. Their count is unknown, which is not the same as none.
+  const [failed, setFailed] = useState<ReadonlySet<LayerId>>(new Set());
   const [loading, setLoading] = useState(true);
 
   // The satellite layer needs a field with a boundary: the one asked for, else the first.
@@ -86,6 +88,14 @@ function OpsMapInner() {
       detections: det.ok ? asCollection(det.data) : null,
       prescription: presc?.ok ? (presc.data.geojson ?? null) : null,
     }));
+    setFailed((prev) => {
+      const next = new Set(prev);
+      for (const [id, answer] of [["farm", farm], ["detections", det], ["prescription", presc]] as const) {
+        if (answer && !answer.ok) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
     setLoading(false);
     refreshStatus();
   }, [rx, refreshStatus]);
@@ -97,6 +107,12 @@ function OpsMapInner() {
     }
     const sat = await opsGet<WithGeo>(`satellite?field=${encodeURIComponent(fieldId)}`);
     setSources((prev) => ({ ...prev, satellite: sat.ok ? (sat.data.geojson ?? null) : null }));
+    setFailed((prev) => {
+      const next = new Set(prev);
+      if (sat.ok) next.delete("satellite");
+      else next.add("satellite");
+      return next;
+    });
   }, [fieldId]);
 
   useEffect(() => {
@@ -152,7 +168,7 @@ function OpsMapInner() {
   // Fit the map to the whole farm. Fitting it to a close-up would pull the reader's view about.
   const whole = useMemo(() => (crowded ? mergeLayers(sources, visible).features : null), [crowded, sources, visible]);
   /** Every detection counts, also those that share a dot. */
-  const countOf = (id: LayerId) => (crowded && sources[id]?.total) || (shownSources[id]?.features?.length ?? 0);
+  const countOf = (id: LayerId) => failed.has(id) ? "?" : (crowded && sources[id]?.total) || (shownSources[id]?.features?.length ?? 0);
 
   const flight = useMemo(() => {
     const ring = (fields.find((f) => f.field_id === fieldId) ?? fields[0])?.boundary?.coordinates?.[0];
@@ -195,7 +211,7 @@ function OpsMapInner() {
       {loading ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("common.loading")}</p> : null}
       {(offline || error) && !hasAny ? (
         <div style={{ marginBottom: 16 }}>
-          <OpsEmptyState title={t("map.title")} detail={error ? t("common.error", { error }) : t("shell.unreachable")} />
+          <OpsEmptyState title={t("map.title")} detail={error ? t("common.error", { error: say(error) }) : t("shell.unreachable")} />
         </div>
       ) : null}
 
@@ -222,6 +238,11 @@ function OpsMapInner() {
           {visible.has("detections") && isGrouped(shownSources.detections?.features) ? (
             <p className="mapsay">
               {t("map.grouped")} {t("map.zoomIn")}
+            </p>
+          ) : null}
+          {failed.size && !(offline && !hasAny) ? (
+            <p className="mapsay" role="alert">
+              {t("map.failed", { layers: LAYER_IDS.filter((id) => failed.has(id)).map(label).join(", ") })}
             </p>
           ) : null}
           <div className="legend">

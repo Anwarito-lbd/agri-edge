@@ -55,10 +55,11 @@ export type DeviceRow = {
 
 export type HealthRow = {
   device_id: string;
-  status?: string;
+  ts?: string;
+  online?: boolean | null;
+  error_code?: string | null;
   battery_pct?: number | null;
   signal_rssi?: number | null;
-  last_seen?: string | null;
   [key: string]: unknown;
 };
 
@@ -113,12 +114,12 @@ export type DerivedWeather = OpsBanner & {
 };
 
 export type SoilRow = {
-  reading_id?: string;
-  device_id?: string;
-  zone_id?: string;
-  depth_cm?: number;
-  moisture_pct?: number;
-  temp?: { value_c: number; kind: string } | null;
+  obs_id?: string;
+  probe_id: string;
+  zone_id?: string | null;
+  depth_cm: number;
+  moisture_pct?: number | null;
+  soil_temp?: { value_c: number; kind?: string } | null;
   quality?: string;
   ts?: string;
   synthetic?: boolean;

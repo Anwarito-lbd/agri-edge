@@ -1,0 +1,985 @@
+{
+ "overview": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "live_messages": 0,
+  "device_count": 3,
+  "weather_count": 1,
+  "soil_count": 3,
+  "open_alerts": 1,
+  "map_layers_enabled": 5,
+  "tasks_open": 1,
+  "retention": {
+   "raw_days": 90,
+   "aggregate_days": 730,
+   "alert_days": 365,
+   "audit_days": 1095
+  },
+  "ts": "2026-12-25T21:51:49.885143+00:00"
+ },
+ "live": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "devices": [
+   {
+    "device_id": "wx1",
+    "device_type": "weather_station",
+    "name": "WX-1",
+    "farm_id": "demo_farm",
+    "zone_id": null,
+    "lat": 45.402,
+    "lon": -75.697,
+    "battery_pct": 88.0,
+    "signal_rssi": -70.0,
+    "last_seen": "2026-12-25T21:51:49.839943+00:00",
+    "synthetic": true,
+    "meta": {}
+   },
+   {
+    "device_id": "soil1",
+    "device_type": "soil_multi_depth",
+    "name": "SOIL-1",
+    "farm_id": "demo_farm",
+    "zone_id": null,
+    "lat": 45.403,
+    "lon": -75.696,
+    "battery_pct": 12.0,
+    "signal_rssi": -96.0,
+    "last_seen": "2026-12-25T21:51:49.839943+00:00",
+    "synthetic": true,
+    "meta": {}
+   },
+   {
+    "device_id": "gw1",
+    "device_type": "gateway",
+    "name": "Edge Gateway",
+    "farm_id": "demo_farm",
+    "zone_id": null,
+    "lat": null,
+    "lon": null,
+    "battery_pct": null,
+    "signal_rssi": null,
+    "last_seen": null,
+    "synthetic": true,
+    "meta": {}
+   }
+  ],
+  "health": [
+   {
+    "device_id": "wx1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "online": true,
+    "battery_pct": 88.0,
+    "signal_rssi": -70.0,
+    "uptime_s": null,
+    "firmware": "sim-1.0",
+    "error_code": null,
+    "pack_id": "pack_wx1",
+    "cycles": 29,
+    "soh": 88.0,
+    "synthetic": true
+   },
+   {
+    "device_id": "soil1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "online": true,
+    "battery_pct": 12.0,
+    "signal_rssi": -96.0,
+    "uptime_s": null,
+    "firmware": "sim-1.0",
+    "error_code": null,
+    "pack_id": "pack_soil1",
+    "cycles": 20,
+    "soh": 87.0,
+    "synthetic": true
+   },
+   {
+    "device_id": "gw1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "online": true,
+    "battery_pct": null,
+    "signal_rssi": null,
+    "uptime_s": null,
+    "firmware": "sim-1.0",
+    "error_code": null,
+    "pack_id": "pack_gw1",
+    "cycles": 19,
+    "soh": 88.0,
+    "synthetic": true
+   }
+  ],
+  "latest_weather": {
+   "obs_id": "wo_6f12d919f904",
+   "station_id": "wx1",
+   "ts": "2026-12-25T21:51:49.839943+00:00",
+   "rh_pct": 55.5,
+   "wind_ms": 1.46,
+   "wind_dir_deg": 80.4,
+   "precip_mm": 0.0,
+   "pressure_hpa": 1013.0,
+   "solar_wm2": 400.0,
+   "quality": "GOOD",
+   "origin": "SIMULATED",
+   "synthetic": true,
+   "farm_id": "demo_farm",
+   "air_temp": {
+    "value_c": 19.06,
+    "kind": "air",
+    "origin": "MEASURED",
+    "algorithm_version": null,
+    "quality": "GOOD"
+   }
+  },
+  "open_alerts": [
+   {
+    "alert_id": "al_7497b8ea092d",
+    "severity": "WARNING",
+    "category": "WEATHER",
+    "title": "Air frost watch",
+    "message": "Air temperature 1.5°C in frost watch band",
+    "state": "OPEN",
+    "source_key": "temp:air:frost_watch:wx1",
+    "device_id": "wx1",
+    "farm_id": "demo_farm",
+    "created_at": "2026-12-25T21:51:49.839943+00:00",
+    "updated_at": "2026-12-25T21:51:49.839943+00:00",
+    "ack_by": null,
+    "resolved_by": null,
+    "synthetic": true,
+    "meta": {}
+   }
+  ],
+  "ts": "2026-12-25T21:51:49.886647+00:00"
+ },
+ "weather": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "observations": [
+   {
+    "obs_id": "wo_6f12d919f904",
+    "station_id": "wx1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "rh_pct": 55.5,
+    "wind_ms": 1.46,
+    "wind_dir_deg": 80.4,
+    "precip_mm": 0.0,
+    "pressure_hpa": 1013.0,
+    "solar_wm2": 400.0,
+    "quality": "GOOD",
+    "origin": "SIMULATED",
+    "synthetic": true,
+    "farm_id": "demo_farm",
+    "air_temp": {
+     "value_c": 19.06,
+     "kind": "air",
+     "origin": "MEASURED",
+     "algorithm_version": null,
+     "quality": "GOOD"
+    }
+   }
+  ],
+  "aggregates": [
+   {
+    "agg_id": "wa_11026be62235",
+    "station_id": "wx1",
+    "period": "hour",
+    "start_ts": "2026-12-25T21:51:49.839943+00:00",
+    "end_ts": "2026-12-25T21:51:49.839943+00:00",
+    "air_temp_min_c": 18.057707193831536,
+    "air_temp_max_c": 20.057707193831536,
+    "air_temp_mean_c": 19.057707193831536,
+    "precip_sum_mm": 0.0,
+    "wind_max_ms": 1.46,
+    "sample_count": 1,
+    "synthetic": true
+   }
+  ],
+  "note": "Raw observations stored separately from aggregates"
+ },
+ "weather/derived": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "dewpoint": {
+   "value_c": 9.94,
+   "kind": "dewpoint",
+   "origin": "DERIVED",
+   "algorithm_version": "ops-derived-1.0.0",
+   "quality": "GOOD"
+  },
+  "vpd": {
+   "vpd_kpa": 0.9815,
+   "origin": "DERIVED",
+   "algorithm_version": "ops-derived-1.0.0"
+  },
+  "frost": {
+   "frost_level": "none",
+   "air_temp_c": 19.06,
+   "dewpoint_c": 9.94,
+   "recommendations": [],
+   "auto_irrigate": false,
+   "origin": "DERIVED",
+   "algorithm_version": "ops-derived-1.0.0"
+  },
+  "heat": {
+   "heat_level": "none",
+   "air_temp_c": 19.06,
+   "rh_pct": 55.5,
+   "recommendations": [],
+   "auto_irrigate": false,
+   "origin": "DERIVED",
+   "algorithm_version": "ops-derived-1.0.0"
+  },
+  "origin": "DERIVED",
+  "algorithm_version": "ops-derived-1.0.0",
+  "gdd_stub": {
+   "gdd": 9.058,
+   "base_c": 10.0,
+   "origin": "DERIVED",
+   "algorithm_version": "ops-derived-1.0.0",
+   "method": "avg_stub"
+  }
+ },
+ "sensors": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "soil": [
+   {
+    "obs_id": "so_1348b7af0414",
+    "probe_id": "soil1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "depth_cm": 10.0,
+    "moisture_pct": 29.7,
+    "soil_temp": {
+     "value_c": 12.5,
+     "kind": "soil",
+     "origin": "MEASURED",
+     "algorithm_version": null,
+     "quality": "GOOD"
+    },
+    "ec_ds_m": null,
+    "ph": null,
+    "quality": "CAL_OVERDUE",
+    "origin": "SIMULATED",
+    "synthetic": true,
+    "farm_id": "demo_farm",
+    "zone_id": "zone_a"
+   },
+   {
+    "obs_id": "so_83856d138c84",
+    "probe_id": "soil1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "depth_cm": 30.0,
+    "moisture_pct": 28.5,
+    "soil_temp": {
+     "value_c": 13.5,
+     "kind": "soil",
+     "origin": "MEASURED",
+     "algorithm_version": null,
+     "quality": "GOOD"
+    },
+    "ec_ds_m": null,
+    "ph": null,
+    "quality": "CAL_OVERDUE",
+    "origin": "SIMULATED",
+    "synthetic": true,
+    "farm_id": "demo_farm",
+    "zone_id": "zone_a"
+   },
+   {
+    "obs_id": "so_a423b70ce84a",
+    "probe_id": "soil1",
+    "ts": "2026-12-25T21:51:49.839943+00:00",
+    "depth_cm": 60.0,
+    "moisture_pct": 32.8,
+    "soil_temp": {
+     "value_c": 15.0,
+     "kind": "soil",
+     "origin": "MEASURED",
+     "algorithm_version": null,
+     "quality": "GOOD"
+    },
+    "ec_ds_m": null,
+    "ph": null,
+    "quality": "CAL_OVERDUE",
+    "origin": "SIMULATED",
+    "synthetic": true,
+    "farm_id": "demo_farm",
+    "zone_id": "zone_a"
+   }
+  ],
+  "readings": [],
+  "devices": [
+   {
+    "device_id": "wx1",
+    "device_type": "weather_station",
+    "name": "WX-1",
+    "farm_id": "demo_farm",
+    "zone_id": null,
+    "lat": 45.402,
+    "lon": -75.697,
+    "battery_pct": 88.0,
+    "signal_rssi": -70.0,
+    "last_seen": "2026-12-25T21:51:49.839943+00:00",
+    "synthetic": true,
+    "meta": {}
+   },
+   {
+    "device_id": "soil1",
+    "device_type": "soil_multi_depth",
+    "name": "SOIL-1",
+    "farm_id": "demo_farm",
+    "zone_id": null,
+    "lat": 45.403,
+    "lon": -75.696,
+    "battery_pct": 12.0,
+    "signal_rssi": -96.0,
+    "last_seen": "2026-12-25T21:51:49.839943+00:00",
+    "synthetic": true,
+    "meta": {}
+   },
+   {
+    "device_id": "gw1",
+    "device_type": "gateway",
+    "name": "Edge Gateway",
+    "farm_id": "demo_farm",
+    "zone_id": null,
+    "lat": null,
+    "lon": null,
+    "battery_pct": null,
+    "signal_rssi": null,
+    "last_seen": null,
+    "synthetic": true,
+    "meta": {}
+   }
+  ]
+ },
+ "alerts": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "alerts": [
+   {
+    "alert_id": "al_7497b8ea092d",
+    "severity": "WARNING",
+    "category": "WEATHER",
+    "title": "Air frost watch",
+    "message": "Air temperature 1.5°C in frost watch band",
+    "state": "OPEN",
+    "source_key": "temp:air:frost_watch:wx1",
+    "device_id": "wx1",
+    "farm_id": "demo_farm",
+    "created_at": "2026-12-25T21:51:49.839943+00:00",
+    "updated_at": "2026-12-25T21:51:49.839943+00:00",
+    "ack_by": null,
+    "resolved_by": null,
+    "synthetic": true,
+    "meta": {}
+   }
+  ]
+ },
+ "map/geojson": {
+  "simulation": true,
+  "banner": "SIMULATION",
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        -75.7,
+        45.4
+       ],
+       [
+        -75.69,
+        45.4
+       ],
+       [
+        -75.69,
+        45.41
+       ],
+       [
+        -75.7,
+        45.41
+       ],
+       [
+        -75.7,
+        45.4
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "name": "North Field",
+     "farm_id": "demo_farm",
+     "layer": "field",
+     "synthetic": true
+    },
+    "id": "field_north"
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        -75.7,
+        45.4
+       ],
+       [
+        -75.695,
+        45.4
+       ],
+       [
+        -75.695,
+        45.405
+       ],
+       [
+        -75.7,
+        45.405
+       ],
+       [
+        -75.7,
+        45.4
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "name": "Zone A",
+     "farm_id": "demo_farm",
+     "layer": "zone",
+     "synthetic": true
+    },
+    "id": "zone_a"
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -75.697,
+      45.402
+     ]
+    },
+    "properties": {
+     "name": "WX-1",
+     "layer": "weather_station",
+     "device_type": "weather_station",
+     "synthetic": true
+    },
+    "id": "wx1"
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -75.696,
+      45.403
+     ]
+    },
+    "properties": {
+     "name": "SOIL-1",
+     "layer": "soil_probe",
+     "device_type": "soil_probe",
+     "synthetic": true
+    },
+    "id": "soil1"
+   }
+  ]
+ },
+ "fields": {
+  "simulation": false,
+  "banner": null,
+  "fields": [
+   {
+    "field_id": "north",
+    "name": "North",
+    "crop": "canola",
+    "seeded": "2026-05-15",
+    "soil": "loam",
+    "lat": 52.001,
+    "lon": -105.9985,
+    "elevation_m": 500.0,
+    "irrigated": false,
+    "boundary": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        -106.0,
+        52.0
+       ],
+       [
+        -105.997,
+        52.0
+       ],
+       [
+        -105.997,
+        52.002
+       ],
+       [
+        -106.0,
+        52.002
+       ],
+       [
+        -106.0,
+        52.0
+       ]
+      ]
+     ]
+    }
+   }
+  ]
+ },
+ "map/detections": {
+  "simulation": false,
+  "banner": null,
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "scout1-2026-12-24T21:51:49.937264+00:00-1798149109.937264-0",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -105.9985,
+      52.001
+     ]
+    },
+    "properties": {
+     "label": "kochia",
+     "confidence": 0.9,
+     "ts": "2026-12-24T21:51:49.937264+00:00",
+     "vehicle_id": "scout1",
+     "position_error_m": 1.0,
+     "model_name": "m",
+     "synthetic": false
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "scout1-2026-12-20T21:51:49.937264+00:00-1797803509.937264-1",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -105.998,
+      52.001
+     ]
+    },
+    "properties": {
+     "label": "kochia",
+     "confidence": 0.9,
+     "ts": "2026-12-20T21:51:49.937264+00:00",
+     "vehicle_id": "scout1",
+     "position_error_m": 1.0,
+     "model_name": "m",
+     "synthetic": false
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "scout1-2026-12-20T21:51:49.937264+00:00-1797803509.937264-0",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -105.9985,
+      52.001
+     ]
+    },
+    "properties": {
+     "label": "kochia",
+     "confidence": 0.9,
+     "ts": "2026-12-20T21:51:49.937264+00:00",
+     "vehicle_id": "scout1",
+     "position_error_m": 1.0,
+     "model_name": "m",
+     "synthetic": false
+    }
+   }
+  ],
+  "total": 3,
+  "grouped": false
+ },
+ "recommendations": {
+  "simulation": false,
+  "banner": null,
+  "recommendations": [
+   {
+    "field_id": "north",
+    "kind": "data",
+    "priority": 3,
+    "title": "194 days of weather missing since seeding",
+    "action": "Thermal time is underestimated; the stage may be later than shown.",
+    "why": [
+     "Weather covers 30 of 224 days since seeding."
+    ],
+    "missing": [],
+    "confidence": "low",
+    "sources": [
+     "model"
+    ],
+    "data": {}
+   },
+   {
+    "field_id": "north",
+    "kind": "stage",
+    "priority": 3,
+    "title": "Canola: BBCH 14 (4-leaf)",
+    "action": "Next: bolting in about 50 GDD.",
+    "why": [
+     "330 growing degree days (base 5 C) since seeding on 2026-05-15."
+    ],
+    "missing": [
+     "stage thresholds are regional defaults; confirm stage in the field"
+    ],
+    "confidence": "medium",
+    "sources": [
+     "model"
+    ],
+    "data": {
+     "crop": "canola",
+     "seeded": "2026-05-15",
+     "through": "2026-12-24",
+     "gdd": 330.0,
+     "days": 30,
+     "stage_bbch": 14,
+     "stage_name": "4-leaf",
+     "next_stage": "bolting",
+     "gdd_to_next": 50.0,
+     "estimated": true
+    }
+   }
+  ]
+ },
+ "satellite?field=north": {
+  "simulation": false,
+  "banner": null,
+  "field_id": "north",
+  "series": [],
+  "change": {
+   "field_id": "north",
+   "status": "insufficient",
+   "latest_date": null,
+   "baseline_dates": [],
+   "field_shift": null,
+   "threshold": null,
+   "cells_compared": 0,
+   "flagged": [],
+   "patches": [],
+   "why": [
+    "0 clear scene(s) so far; change needs at least two."
+   ]
+  },
+  "geojson": {
+   "type": "FeatureCollection",
+   "features": []
+  },
+  "attribution": "Contains modified Copernicus Sentinel data",
+  "refresh": {
+   "running": false,
+   "last": null
+  }
+ },
+ "prescriptions": {
+  "simulation": false,
+  "banner": null,
+  "prescriptions": [
+   {
+    "prescription_id": "rx_810f1181b946",
+    "field_id": "north",
+    "product": "herbicide",
+    "unit": "L/ha",
+    "source": "detections",
+    "cell_m": 60.0,
+    "rows": 4,
+    "cols": 4,
+    "cells_on": 2,
+    "treated_ha": 0.72,
+    "applicable_ha": 1.44,
+    "total_product": 57.6,
+    "validated": false,
+    "issues": [
+     "detections from a model not validated on local imagery: m v1"
+    ],
+    "approved": false,
+    "approved_by": null,
+    "approved_at": null,
+    "created_at": "2026-12-25T21:51:50.008365+00:00",
+    "notes": []
+   }
+  ]
+ },
+ "prescriptions/one": {
+  "simulation": false,
+  "banner": null,
+  "prescription_id": "rx_810f1181b946",
+  "field_id": "north",
+  "product": "herbicide",
+  "unit": "L/ha",
+  "source": "detections",
+  "cell_m": 60.0,
+  "rows": 4,
+  "cols": 4,
+  "cells_on": 2,
+  "treated_ha": 0.72,
+  "applicable_ha": 1.44,
+  "total_product": 57.6,
+  "validated": false,
+  "issues": [
+   "detections from a model not validated on local imagery: m v1"
+  ],
+  "approved": false,
+  "approved_by": null,
+  "approved_at": null,
+  "created_at": "2026-12-25T21:51:50.008365+00:00",
+  "notes": [],
+  "geojson": {
+   "type": "FeatureCollection",
+   "features": [
+    {
+     "type": "Feature",
+     "id": "1_1",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         -105.9991245,
+         52.000539
+        ],
+        [
+         -105.9982491,
+         52.000539
+        ],
+        [
+         -105.9982491,
+         52.001078
+        ],
+        [
+         -105.9991245,
+         52.001078
+        ],
+        [
+         -105.9991245,
+         52.000539
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "rate": 80.0,
+      "unit": "L/ha"
+     }
+    },
+    {
+     "type": "Feature",
+     "id": "1_2",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         -105.9982491,
+         52.000539
+        ],
+        [
+         -105.9973736,
+         52.000539
+        ],
+        [
+         -105.9973736,
+         52.001078
+        ],
+        [
+         -105.9982491,
+         52.001078
+        ],
+        [
+         -105.9982491,
+         52.000539
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "rate": 80.0,
+      "unit": "L/ha"
+     }
+    },
+    {
+     "type": "Feature",
+     "id": "2_1",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         -105.9991245,
+         52.001078
+        ],
+        [
+         -105.9982491,
+         52.001078
+        ],
+        [
+         -105.9982491,
+         52.001617
+        ],
+        [
+         -105.9991245,
+         52.001617
+        ],
+        [
+         -105.9991245,
+         52.001078
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "rate": 0.0,
+      "unit": "L/ha"
+     }
+    },
+    {
+     "type": "Feature",
+     "id": "2_2",
+     "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         -105.9982491,
+         52.001078
+        ],
+        [
+         -105.9973736,
+         52.001078
+        ],
+        [
+         -105.9973736,
+         52.001617
+        ],
+        [
+         -105.9982491,
+         52.001617
+        ],
+        [
+         -105.9982491,
+         52.001078
+        ]
+       ]
+      ]
+     },
+     "properties": {
+      "rate": 0.0,
+      "unit": "L/ha"
+     }
+    }
+   ]
+  }
+ },
+ "prescriptions/one/approve": {
+  "approved": false,
+  "issues": [
+   "detections from a model not validated on local imagery: m v1"
+  ],
+  "prescription": {
+   "prescription_id": "rx_810f1181b946",
+   "field_id": "north",
+   "product": "herbicide",
+   "unit": "L/ha",
+   "source": "detections",
+   "cell_m": 60.0,
+   "rows": 4,
+   "cols": 4,
+   "cells_on": 2,
+   "treated_ha": 0.72,
+   "applicable_ha": 1.44,
+   "total_product": 57.6,
+   "validated": false,
+   "issues": [
+    "detections from a model not validated on local imagery: m v1"
+   ],
+   "approved": false,
+   "approved_by": null,
+   "approved_at": null,
+   "created_at": "2026-12-25T21:51:50.008365+00:00",
+   "notes": []
+  }
+ },
+ "patches/compare?field=north": {
+  "simulation": false,
+  "banner": null,
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "id": "place-1",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -105.9985,
+      52.001
+     ]
+    },
+    "properties": {
+     "status": "still_there",
+     "stop": 1,
+     "label": "kochia",
+     "other_labels": [],
+     "confidence": 0.9,
+     "plants_at_least": 1,
+     "search_radius_m": 1.0,
+     "synthetic": false
+    }
+   },
+   {
+    "type": "Feature",
+    "id": "place-2",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      -105.998,
+      52.001
+     ]
+    },
+    "properties": {
+     "status": "not_seen_again",
+     "stop": null,
+     "label": "kochia",
+     "other_labels": [],
+     "confidence": 0.9,
+     "plants_at_least": 1,
+     "search_radius_m": 1.0,
+     "synthetic": false
+    }
+   }
+  ],
+  "sprayed": "2026-12-22T21:51:49+00:00",
+  "before": {
+   "from": "2026-12-20T21:51:49.937264+00:00",
+   "to": "2026-12-20T21:51:49.937264+00:00",
+   "photos": 1,
+   "height_m": 17.0
+  },
+  "after": {
+   "from": "2026-12-24T21:51:49.937264+00:00",
+   "to": "2026-12-24T21:51:49.937264+00:00",
+   "photos": 1,
+   "height_m": 17.0
+  },
+  "warnings": [],
+  "counts": {
+   "still_there": 1,
+   "not_seen_again": 1,
+   "not_photographed": 0,
+   "new": 0,
+   "unknown_before": 0
+  }
+ }
+}

@@ -54,7 +54,7 @@ function RecCard({ r }: { r: Recommendation }) {
 }
 
 export default function RecommendationsPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { offline, refreshStatus } = useOpsStatus();
   const [recs, setRecs] = useState<Recommendation[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export default function RecommendationsPage() {
         </div>
         <RefreshButton onClick={() => void load()} />
       </div>
-      {error && !recs ? <OpsEmptyState title={t("rec.title")} detail={t("common.error", { error })} /> : null}
+      {error && !recs ? <OpsEmptyState title={t("rec.title")} detail={t("common.error", { error: say(error) })} /> : null}
       {recs === null && !error && !offline ? <p className="text-sm text-muted">{t("common.loading")}</p> : null}
       {recs && recs.length === 0 ? <p className="text-sm text-muted">{t("rec.empty")}</p> : null}
       {recs

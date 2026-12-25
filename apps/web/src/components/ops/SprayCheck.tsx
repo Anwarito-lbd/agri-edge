@@ -70,7 +70,7 @@ export function SprayCheck({ field, demo, asked, report, onReport }: {
           </button>
         </form>
         <div aria-live="polite">
-          {error ? <p className="spray-note">{t("common.error", { error })}</p> : null}
+          {error ? <p className="spray-note">{t("common.error", { error: say(error) })}</p> : null}
           {report && !error ? (
             !report.before || !report.after ? (
               <p className="spray-note">{t(report.before ? "spray.noAfter" : "spray.noBefore")}</p>

@@ -96,7 +96,7 @@ export default function OpsOverviewPage() {
       ) : offline || error ? (
         <OpsEmptyState
           title={t("ov.unreachable")}
-          detail={error ? t("ov.blank", { error }) : undefined}
+          detail={error ? t("ov.blank", { error: say(error) }) : undefined}
         />
       ) : null}
 

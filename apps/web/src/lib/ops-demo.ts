@@ -92,10 +92,11 @@ const PROBE_POINT: Record<string, [number, number]> = {
 function health() {
   return DEMO_DEVICES.map((d) => ({
     device_id: d.device_id,
-    status: (d.battery_pct ?? 100) < 25 ? "LOW_BATTERY" : "OK",
+    ts: DEMO_TS,
+    online: true,
+    error_code: null,
     battery_pct: d.battery_pct,
     signal_rssi: d.signal_rssi,
-    last_seen: d.last_seen,
     synthetic: true,
   }));
 }
@@ -158,12 +159,12 @@ function soilRows(): SoilRow[] {
   for (const dev of DEMO_DEVICES.filter((d) => d.device_type === "soil_probe")) {
     for (const [i, depth] of [10, 20, 40].entries()) {
       rows.push({
-        reading_id: `soil-${dev.device_id}-${depth}`,
-        device_id: dev.device_id,
+        obs_id: `soil-${dev.device_id}-${depth}`,
+        probe_id: dev.device_id,
         zone_id: dev.zone_id ?? undefined,
         depth_cm: depth,
         moisture_pct: base[dev.device_id] + i * 3,
-        temp: { value_c: round(13.5 - i * 0.9, 1), kind: "MEASURED" },
+        soil_temp: { value_c: round(13.5 - i * 0.9, 1), kind: "MEASURED" },
         quality: "SAMPLE",
         ts: DEMO_TS,
         synthetic: true,
@@ -429,7 +430,7 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       const soil = soilRows();
       return ok({
         soil,
-        readings: soil.map((s) => ({ device_id: s.device_id, depth_cm: s.depth_cm, moisture_pct: s.moisture_pct, ts: s.ts, synthetic: true })),
+        readings: soil.map((s) => ({ device_id: s.probe_id, depth_cm: s.depth_cm, moisture_pct: s.moisture_pct, ts: s.ts, synthetic: true })),
         devices: DEMO_DEVICES,
       });
     }

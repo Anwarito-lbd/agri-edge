@@ -1,0 +1,66 @@
+import type { Page } from "@playwright/test";
+
+import answers from "../tests/fixtures/station-answers.json";
+import { expect, open, test } from "./site";
+
+type Answers = Record<string, unknown>;
+
+/** Stand in for a station: its recorded answers, with some of them replaced. */
+async function station(page: Page, changed: Answers = {}) {
+  const all: Answers = {};
+  for (const [path, answer] of Object.entries({ ...(answers as Answers), ...changed })) all[path.split("?")[0]] = answer;
+  await page.route("**/api/ops/**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/ops/", "");
+    return path in all ? route.fulfill({ json: all[path] }) : route.fulfill({ status: 404, json: { error: "not found" } });
+  });
+}
+
+test("a real station's soil readings and device status are shown", async ({ page, faults }) => {
+  await station(page);
+  await open(page, "/ops/sensors");
+  const probe = page.getByRole("row").filter({ hasText: "soil1" }).first();
+  await expect(probe).toContainText("% · 10 cm");
+  await expect(page.getByRole("row").filter({ hasText: "12.5" }).first()).toBeVisible();
+  await expect(page.locator(".kpis time")).not.toContainText("T"); // a date to read, not a raw timestamp
+
+  await open(page, "/ops/live");
+  await expect(page.getByRole("row").filter({ hasText: "wx1" }).last()).toContainText("OK");
+  expect(faults).toEqual([]);
+});
+
+test("weeds that cannot be read are reported, never counted as none", async ({ page }) => {
+  const weeds = structuredClone(answers["map/detections"]);
+  (weeds.features[0].geometry as { coordinates: unknown[] }).coordinates = ["-105.9985", "52.001"];
+  await station(page, { "map/detections": weeds });
+  await open(page, "/ops/map");
+  await expect(page.getByText(/Detections: could not be loaded/)).toBeVisible();
+  await expect(page.getByText("Detections (?)")).toBeVisible();
+  await expect(page.getByText("Detections (0)")).toHaveCount(0);
+});
+
+test("a prescription is never shown as approved on a garbled answer", async ({ page }) => {
+  const list = structuredClone(answers.prescriptions) as { prescriptions: Record<string, unknown>[] };
+  list.prescriptions[0].approved = "false";
+  await station(page, { prescriptions: list });
+  await open(page, "/ops/prescriptions", "fr");
+  await expect(page.getByText(/la station a envoyé une réponse que cette page ne peut pas lire/)).toBeVisible();
+  await expect(page.getByText("ISOXML")).toHaveCount(0);
+  await expect(page.getByText("Aucune prescription")).toHaveCount(0);
+});
+
+test("a station that stops answering does not turn fields, weeds or alerts into none", async ({ page }) => {
+  await page.route("**/api/ops/**", (route) => route.fulfill({ status: 500, json: { error: "database is locked" } }));
+  await open(page, "/ops/fields");
+  await expect(page.getByRole("cell", { name: /database is locked/ })).toBeVisible();
+  await open(page, "/ops/alerts");
+  await expect(page.getByText(/database is locked/)).toBeVisible();
+  await expect(page.getByText("No alerts")).toHaveCount(0);
+});
+
+test("the bar fits the narrowest phone in French, also when logged in", async ({ page }) => {
+  await station(page);
+  await page.route("**/api/auth/me", (route) => route.fulfill({ json: { name: "Marie-Christine", role: "agronomist", kind: "user" } }));
+  await open(page, "/ops", "fr");
+  await expect(page.getByRole("button", { name: "Se déconnecter" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

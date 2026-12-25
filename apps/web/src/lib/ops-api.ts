@@ -1,5 +1,7 @@
 /** Same-origin client for Ops Station proxy at /api/ops/... */
 
+import { unreadable } from "@/lib/ops-schemas";
+
 export type OpsBannerFields = {
   /** The answer came from the built-in synthetic sample data, not a live station. */
   demo?: boolean;
@@ -22,6 +24,9 @@ export type OpsResult<T> =
       /** 403: logged in, but this role may not do it. */
       forbidden?: boolean;
     };
+
+/** The station answered, but not with something a page can show. `say` has the French. */
+export const UNREADABLE = "the station sent an answer this page cannot read";
 
 /** Header the service worker adds when it answers from its cache (public/sw.js). */
 export const CACHED_AT_HEADER = "x-ae-cached-at";
@@ -49,6 +54,16 @@ async function parseJson(res: Response): Promise<unknown> {
   }
 }
 
+/** An answer that arrived, held to the shape its page relies on (lib/ops-schemas.ts). */
+function checked<T>(path: string, data: T, res: Response): OpsResult<T> {
+  const fault = unreadable(path, data);
+  if (fault) {
+    console.error(`ops: ${path.split("?")[0]} not shown. ${fault}`);
+    return { ok: false, offline: false, error: UNREADABLE };
+  }
+  return { ok: true, data, offline: false, cachedAt: res.headers.get(CACHED_AT_HEADER) ?? undefined };
+}
+
 export async function opsGet<T extends OpsBannerFields>(
   path: string,
 ): Promise<OpsResult<T>> {
@@ -73,8 +88,7 @@ export async function opsGet<T extends OpsBannerFields>(
         forbidden: res.status === 403,
       };
     }
-    const cachedAt = res.headers.get(CACHED_AT_HEADER) ?? undefined;
-    return { ok: true, data, offline: false, cachedAt };
+    return checked(clean, data, res);
   } catch (err) {
     return {
       ok: false,
@@ -113,8 +127,7 @@ export async function opsPost<T extends OpsBannerFields>(
         forbidden: res.status === 403,
       };
     }
-    const cachedAt = res.headers.get(CACHED_AT_HEADER) ?? undefined;
-    return { ok: true, data, offline: false, cachedAt };
+    return checked(clean, data, res);
   } catch (err) {
     return {
       ok: false,
