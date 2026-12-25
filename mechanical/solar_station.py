@@ -18,6 +18,7 @@ does arithmetic. See docs/DOCK_INTERFACE.md for what the station may say.
 from __future__ import annotations
 
 import csv
+import json
 import math
 import sys
 from collections.abc import Iterable
@@ -32,6 +33,9 @@ DATA = Path(__file__).resolve().parent / "data" / "regina_daily_2001_2025.csv"
 LATITUDE_DEG = 50.45
 QUARTER_SECTION_HA = 64.75
 SEASON_MONTHS = (5, 6, 7, 8, 9)
+PANEL_SLOPE_M = 1.13     # length of each panel along its tilt
+TRAILER_GAP_M = 5.0      # least distance from the landing mat: satellite positions can be metres out
+FOLD_GUST_KMH = 60.0     # panels are folded flat before gusts this strong
 
 
 @dataclass(frozen=True)
@@ -353,7 +357,7 @@ def ballast_kg(
     area_m2: float,
     tilt_deg: float,
     base_depth_m: float = 1.5,
-    slope_length_m: float = 1.13,
+    slope_length_m: float = PANEL_SLOPE_M,
     safety: float = 1.5,
 ) -> float:
     """Total weight that stops a free-standing panel sliding or tipping.
@@ -461,6 +465,27 @@ PANELS_W = (200.0, 300.0, 430.0, 600.0, 860.0)
 BATTERIES_WH = (1280.0, 2560.0, 5120.0)
 
 
+def web_spec() -> dict:
+    """What the website shows. Written to apps/web/src/lib/station-spec.json by
+    `python mechanical/solar_station.py --json <path>`; a test compares the two,
+    so the page cannot quote an old number."""
+    station = Station()
+    return {
+        "panel_w": station.panel_w,
+        "panel_area_m2": round(station.panel_area_m2, 3),
+        "panel_slope_m": PANEL_SLOPE_M,
+        "tilt_deg": station.tilt_deg,
+        "battery_kwh": station.battery_wh / 1000.0,
+        "flights_wanted": station.flights_wanted,
+        "days_with_enough_sun": round(reliability(station, load_days())["met"], 4),
+        "hours_with_three_packs": round(flying_day(3, 2, 5.0, stop_after=4)[-1][1] / 60.0, 2),
+        "days_to_beat_yard_plug": round(compare(station)["days_to_repay_co2"]["yard_plug"]),
+        "swept_radius_m": round(pad_clearance()["swept_radius_m"], 3),
+        "trailer_gap_m": TRAILER_GAP_M,
+        "fold_gust_kmh": FOLD_GUST_KMH,
+    }
+
+
 def main() -> None:
     days, station, af = load_days(), Station(), Airframe()
     perf = af.performance()
@@ -503,4 +528,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    if "--json" in sys.argv:
+        with open(sys.argv[sys.argv.index("--json") + 1], "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(web_spec(), fh, indent=2)
+            fh.write("\n")
+    else:
+        main()

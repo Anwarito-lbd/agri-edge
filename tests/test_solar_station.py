@@ -255,3 +255,10 @@ class TestHonesty:
 
     def test_results_can_be_written_down(self):
         json.dumps(reliability(Station(), DAYS[:153]))
+
+
+def test_the_website_shows_the_current_design():
+    """If this fails, rerun
+    `python mechanical/solar_station.py --json apps/web/src/lib/station-spec.json`."""
+    path = Path(__file__).resolve().parents[1] / "apps/web/src/lib/station-spec.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == json.loads(json.dumps(ss.web_spec()))
