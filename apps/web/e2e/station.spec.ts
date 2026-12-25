@@ -89,3 +89,15 @@ test("Refresh brings every map layer back after a lost station", async ({ page }
   await expect(page.getByText("Detections (3)")).toBeVisible();
   await expect(page.getByText(/\(\?\)/)).toHaveCount(0);
 });
+
+for (const page_ of ["", "live", "alerts", "sensors", "weather"]) {
+  test(`a real station's dates can be read on ${page_ || "the overview"}`, async ({ page }) => {
+    // Recorded from a station with sample data in it, which hides dates. A real farm's answers are not marked so.
+    const real = JSON.parse(JSON.stringify(answers), (key, value) => (key === "synthetic" || key === "simulation" ? false : value)) as Answers;
+    await station(page, real);
+    await open(page, `/ops/${page_}`, "fr");
+    const tables = page.locator("#ops-main").locator("td, time, p, .v").filter({ hasNot: page.locator("code") });
+    await expect(page.locator("#ops-main")).toContainText(/ 20\d\d/);
+    expect((await tables.allInnerTexts()).filter((s) => /\d{4}-\d\d-\d\dT\d\d/.test(s) && !s.includes("{"))).toEqual([]);
+  });
+}

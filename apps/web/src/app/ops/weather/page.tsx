@@ -51,7 +51,7 @@ function Kpi({ label, value, unit, sub }: { label: string; value: string | null;
 }
 
 export default function OpsWeatherPage() {
-  const { t, say } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<WeatherResponse | null>(null);
   const [derived, setDerived] = useState<DerivedWeather | null>(null);
@@ -151,7 +151,7 @@ export default function OpsWeatherPage() {
                 ) : (
                   obs.map((o, i) => (
                     <tr key={o.obs_id}>
-                      <td className="id">{demo ? `#${i + 1}` : o.ts}</td>
+                      <td className="id">{demo ? `#${i + 1}` : when(o.ts)}</td>
                       <td className="id">{o.station_id}</td>
                       <td className="n">{o.air_temp?.value_c != null ? o.air_temp.value_c.toFixed(1) : "—"}</td>
                       <td className="n">{o.rh_pct ?? "—"}</td>

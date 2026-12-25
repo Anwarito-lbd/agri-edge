@@ -35,7 +35,7 @@ function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 export default function OpsSensorsPage() {
-  const { lang, t, say } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<SensorsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,9 +138,7 @@ export default function OpsSensorsPage() {
             </>
           ) : (
             <div className="v" style={{ fontSize: 16, lineHeight: "24px" }}>
-              <time dateTime={lastSeen}>
-                {new Date(lastSeen).toLocaleString(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short" })}
-              </time>
+              <time dateTime={lastSeen}>{when(lastSeen)}</time>
             </div>
           )}
         </div>

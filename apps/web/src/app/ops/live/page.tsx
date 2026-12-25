@@ -30,7 +30,7 @@ const TELEMETRY: { key: SeriesKey; label: string; unit: string }[] = [
 ];
 
 function OpsLiveInner() {
-  const { t, say } = useI18n();
+  const { t, say, when } = useI18n();
   const params = useSearchParams();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const clock = useScenarioClock(params.get("t"));
@@ -206,7 +206,7 @@ function OpsLiveInner() {
                       <td>{say(d.device_type)}</td>
                       <td className="n">{typeof d.battery_pct === "number" ? `${d.battery_pct}%` : "—"}</td>
                       <td>
-                        {demo ? <DemoTag label={t("live.demoData")} /> : (d.last_seen ?? "—")}
+                        {demo ? <DemoTag label={t("live.demoData")} /> : (d.last_seen ? when(d.last_seen) : "—")}
                       </td>
                     </tr>
                   ))
@@ -301,7 +301,7 @@ function OpsLiveInner() {
         </div>
       </div>
 
-      {data?.ts && !demo ? <p className="note cap">{t("live.snapshot", { ts: data.ts })}</p> : null}
+      {data?.ts && !demo ? <p className="note cap">{t("live.snapshot", { ts: when(data.ts) })}</p> : null}
       <p className="note">{t("d.k4ada8edb")}</p>
     </>
   );

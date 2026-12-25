@@ -301,3 +301,10 @@ export function translate(lang: Lang, key: Key, vars?: Record<string, string | n
 export function parseLang(value: string | undefined | null): Lang | undefined {
   return value === "fr" || value === "en" ? value : undefined;
 }
+
+/** A station's timestamp as a date to read, in the reader's own time zone. Anything else is shown as it came. */
+export function readableTime(lang: Lang, ts: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts;
+  return d.toLocaleString(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short" });
+}
