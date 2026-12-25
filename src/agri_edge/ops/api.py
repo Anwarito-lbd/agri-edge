@@ -9,6 +9,7 @@ import argparse
 import hmac
 import ipaddress
 import json
+import math
 import mimetypes
 import os
 import threading
@@ -98,6 +99,16 @@ def _optional_float(value: Any, name: str) -> Optional[float]:
         return float(value)
     except (TypeError, ValueError):
         raise BadRequest(f"{name} must be a number, got {value!r}") from None
+
+
+def _bbox(value: str) -> tuple[float, float, float, float]:
+    try:
+        west, south, east, north = (float(v) for v in value.split(","))
+    except ValueError:
+        west = south = east = north = math.nan
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):   # also refuses nan
+        raise BadRequest(f"bbox must be 'west,south,east,north' in degrees, got {value!r}")
+    return west, south, east, north
 
 
 def _latlon(value: str) -> tuple[float, float]:
@@ -332,7 +343,8 @@ class OpsHandler(BaseHTTPRequestHandler):
                     return _binary(self, data, "application/zip", f"{parts[0]}_{fmt}.zip")
                 return _json(self, 404, {"error": "not found", "path": path})
             if path == "/api/ops/map/detections":
-                return _json(self, 200, {**_banner(store), **detections_geojson(store)})
+                box = _bbox(qs["bbox"][0]) if "bbox" in qs else None
+                return _json(self, 200, {**_banner(store), **detections_geojson(store, bbox=box)})
             if path == "/api/ops/patches/compare":
                 q = {k: v[0] for k, v in qs.items()}
                 if "sprayed" not in q:

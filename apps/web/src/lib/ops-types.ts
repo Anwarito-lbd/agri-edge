@@ -27,7 +27,7 @@ export type Feature = {
 export type FeatureCollection = {
   type: "FeatureCollection";
   features: Feature[];
-  /** How many there are, when the API sent only the newest of them. */
+  /** How many detections there are on the whole farm: one feature may stand for several. */
   total?: number;
 };
 

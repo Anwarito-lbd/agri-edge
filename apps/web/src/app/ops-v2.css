@@ -108,6 +108,7 @@
 .opsx .lp input:checked::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .opsx .lp input:focus-visible{box-shadow:var(--ae-focus)}
 .opsx .legend{display:flex;gap:20px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--ae-border);background:#fff;font:12px/16px var(--ae-font);color:var(--ae-night)}
+.opsx .mapsay{padding:10px 16px;border-top:1px solid var(--ae-border);background:#fff;font:14px/20px var(--ae-font);color:var(--ae-night)}
 .opsx .legend span{display:inline-flex;gap:8px;align-items:center}
 .opsx .legend i{display:inline-block;width:22px;height:0;border-top:2px solid}
 .opsx .attrib{padding:6px 16px;background:#fff;border-top:1px solid var(--ae-border);font:11px/16px var(--ae-font);color:var(--ae-muted)}

@@ -81,10 +81,39 @@ export function colourFor(props: Record<string, unknown>): string {
   }
 }
 
+/** How many detections a dot stands for. On a crowded map the station puts close ones in one dot. */
+const countIn = (f: Feature) => Number(f.properties?.count ?? 1);
+
+export const isGrouped = (features: Feature[] | undefined): boolean => !!features?.some((f) => countIn(f) > 1);
+
+/** On a crowded map: bigger and stronger the more a dot holds, against the fullest dot in view. */
+export function dotLook(dots: Feature[]): { radius: number; opacity: number }[] {
+  const most = dots.reduce((max, f) => Math.max(max, countIn(f)), 1);
+  return dots.map((f) => {
+    const share = Math.sqrt(countIn(f) / most);
+    return { radius: 2.5 + 5 * share, opacity: 0.35 + 0.6 * share };
+  });
+}
+
+/** The view and a fifth more on each side, as the station's `bbox`: west,south,east,north. */
+export function boxAround(v: { west: number; south: number; east: number; north: number }): string {
+  const x = (v.east - v.west) / 5;
+  const y = (v.north - v.south) / 5;
+  return [
+    Math.max(-180, v.west - x),
+    Math.max(-90, v.south - y),
+    Math.min(180, v.east + x),
+    Math.min(90, v.north + y),
+  ].map((n) => n.toFixed(5)).join(",");
+}
+
 /** A one-line description of a feature, for popups and the list view. `say` puts its words in the reader's language. */
 export function describe(f: Feature, say: (text: string) => string = (text) => text): string {
   const p = (f.properties ?? {}) as Record<string, unknown>;
   const layer = String(p.source_layer ?? "");
+  if (layer === "detections" && countIn(f) > 1) {
+    return Object.entries((p.labels ?? {}) as Record<string, number>).map(([name, n]) => `${n} × ${say(name)}`).join(", ");
+  }
   if (layer === "detections") {
     const conf = typeof p.confidence === "number" ? ` ${Math.round(p.confidence * 100)}%` : "";
     return `${say(String(p.label ?? "detection"))}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;

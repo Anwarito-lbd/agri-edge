@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -395,17 +396,47 @@ def replay_ingest_log(store: OpsStore) -> int:
     return n
 
 
-def detections_geojson(store: OpsStore, limit: int = 2000) -> dict:
+def _map_dots(rows: list[dict], limit: int) -> list[list[dict]]:
+    """Rows sharing a square of ground, in squares just large enough to leave at most `limit`."""
+    lon_m = 111_320 * math.cos(math.radians(rows[0]["lat"]))
+    at = [(math.floor(r["lon"] * lon_m), math.floor(r["lat"] * 111_320)) for r in rows]   # 1 m squares
+    squares, doublings = set(at), 0
+    while len(squares) > max(1, limit) and doublings < 32:
+        squares = {(x >> 1, y >> 1) for x, y in squares}
+        doublings += 1
+    dots: dict[tuple[int, int], list[dict]] = {}
+    for (x, y), row in zip(at, rows):
+        dots.setdefault((x >> doublings, y >> doublings), []).append(row)
+    return list(dots.values())
+
+
+def _map_dot(rows: list[dict]) -> dict:
+    row = rows[0]   # the newest
+    lon, lat = row["lon"], row["lat"]
+    props = {k: row.get(k) for k in ("label", "confidence", "ts", "vehicle_id",
+                                     "position_error_m", "model_name", "synthetic")}
+    if len(rows) > 1:
+        lon, lat = (sum(r[k] for r in rows) / len(rows) for k in ("lon", "lat"))
+        props = {"count": len(rows), "ts": row.get("ts"),
+                 "labels": dict(Counter(str(r.get("label")) for r in rows).most_common()),
+                 "synthetic": any(r.get("synthetic") for r in rows)}
+    return {"type": "Feature", "id": row.get("detection_id"),
+            "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": props}
+
+
+def detections_geojson(store: OpsStore, limit: int = 2000,
+                       bbox: Optional[tuple[float, float, float, float]] = None) -> dict:
     """Georeferenced detections as a map layer, newest first.
 
-    `total` is how many there are, so that a map cut at `limit` can say so.
+    Every detection is in it. When there are more than `limit`, close ones share
+    a dot with a `count`, and asking for a smaller `bbox` (west, south, east,
+    north) separates them again. `total` counts the whole farm, not the box.
     """
-    placed = [r for r in store.detections if r.get("lat") is not None and r.get("lon") is not None]
-    feats = []
-    for row in reversed(placed[-limit:]):
-        props = {k: row.get(k) for k in ("label", "confidence", "ts", "vehicle_id",
-                                         "position_error_m", "model_name", "synthetic")}
-        feats.append({"type": "Feature", "id": row.get("detection_id"),
-                      "geometry": {"type": "Point", "coordinates": [row["lon"], row["lat"]]},
-                      "properties": props})
-    return {"type": "FeatureCollection", "features": feats, "total": len(placed)}
+    placed = [r for r in reversed(store.detections) if r.get("lat") is not None and r.get("lon") is not None]
+    rows = placed
+    if bbox:
+        west, south, east, north = bbox
+        rows = [r for r in placed if west <= r["lon"] <= east and south <= r["lat"] <= north]
+    dots = [[r] for r in rows] if len(rows) <= limit else _map_dots(rows, limit)
+    return {"type": "FeatureCollection", "features": [_map_dot(d) for d in dots],
+            "total": len(placed), "grouped": len(dots) < len(rows)}

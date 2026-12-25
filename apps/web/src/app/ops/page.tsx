@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
-import { mergeLayers } from "@/lib/map-layers";
+import { isGrouped, mergeLayers } from "@/lib/map-layers";
 import { opsGet } from "@/lib/ops-api";
 import { SEVERITY_LABEL, severityClass } from "@/lib/ops-severity";
 import type {
@@ -67,8 +67,6 @@ export default function OpsOverviewPage() {
     () => mergeLayers({ farm, detections: finds }, new Set(["farm", "detections"])),
     [farm, finds],
   );
-  const shown = finds?.features.length ?? 0;
-  const total = finds?.total ?? 0;
   const todo = recs ? [...recs].sort((a, b) => a.priority - b.priority).slice(0, SHOWN) : null;
   const open = alerts?.filter((a) => a.state !== "RESOLVED").slice(0, SHOWN) ?? null;
 
@@ -117,9 +115,9 @@ export default function OpsOverviewPage() {
           ) : (
             <p className="pb muted">{t("ov.partFailed")}</p>
           )}
-          {total > shown ? (
+          {isGrouped(finds?.features) ? (
             <p className="pb muted">
-              {t("map.detections")} ({t("map.newestOf", { shown, total })})
+              {t("map.detections")} ({finds?.total}). {t("map.grouped")}
             </p>
           ) : null}
         </section>

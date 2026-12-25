@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
@@ -14,6 +14,7 @@ import type { Key } from "@/lib/i18n";
 import {
   colourFor,
   describe,
+  isGrouped,
   LAYER_IDS,
   mergeLayers,
   SPRAY_LOOK,
@@ -51,6 +52,9 @@ function OpsMapInner() {
   const [fields, setFields] = useState<FieldProfile[]>([]);
   const [chosenField, setChosenField] = useState<string>(params.get("field") ?? "");
   const [sources, setSources] = useState<LayerSources>({});
+  // On a crowded farm, what the station sent for the part of the map on screen: smaller groups, or single weeds.
+  const [closeUp, setCloseUp] = useState<FeatureCollection | null>(null);
+  const viewAsked = useRef(0);
   const [visible, setVisible] = useState<Set<LayerId>>(
     () => new Set<LayerId>(rx ? ["farm", "prescription"] : ["farm", "detections", "satellite"]),
   );
@@ -65,6 +69,7 @@ function OpsMapInner() {
 
   const loadBase = useCallback(async () => {
     setLoading(true);
+    viewAsked.current += 1; // an answer still on its way is about the old data
     const [farm, det, fl, presc] = await Promise.all([
       opsGet<Features>("map/geojson"),
       opsGet<Features>("map/detections"),
@@ -74,6 +79,7 @@ function OpsMapInner() {
     setError(farm.ok ? null : farm.error);
     setDataDemo(farm.ok && isDemo(farm.data));
     setFields(fl.ok ? (fl.data.fields ?? []).filter((f) => f.boundary) : []);
+    setCloseUp(null);
     setSources((prev) => ({
       ...prev,
       farm: farm.ok ? asCollection(farm.data) : null,
@@ -109,8 +115,17 @@ function OpsMapInner() {
   const t0 = replayOn ? clock.t : SCENARIO_TOTAL;
   // An answer belongs to the field it was asked about.
   const report = spray?.field === fieldId ? spray.report : null;
+  const crowded = !replayOn && isGrouped(sources.detections?.features);
+  const loadView = useCallback(async (box: string) => {
+    const asked = ++viewAsked.current;
+    await new Promise((done) => setTimeout(done, 250)); // one request when the reader stops, not one per nudge
+    if (asked !== viewAsked.current) return;
+    const det = await opsGet<Features>(`map/detections?bbox=${box}`);
+    // The proxy can answer with sample data when the station drops out. That must not replace real weeds.
+    if (asked === viewAsked.current && det.ok && !isDemo(det.data)) setCloseUp(asCollection(det.data));
+  }, []);
   const shownSources = useMemo<LayerSources>(() => {
-    if (!replayOn) return { ...sources, spray: report };
+    if (!replayOn) return { ...sources, detections: closeUp ?? sources.detections, spray: report };
     const det = stripTimestamps(sources.detections);
     const n = det?.features.length ?? 0;
     return {
@@ -123,7 +138,7 @@ function OpsMapInner() {
         ? { ...det, features: det.features.filter((_, i) => detectionShowAt(i, n) <= t0) }
         : det,
     };
-  }, [sources, report, replayOn, t0]);
+  }, [sources, closeUp, report, replayOn, t0]);
 
   const places = visible.has("spray") && report?.features.length ? report.features : null;
   const merged = useMemo(() => {
@@ -134,12 +149,10 @@ function OpsMapInner() {
     return mergeLayers({ ...shownSources, farm }, visible);
   }, [shownSources, visible, places]);
   const hasAny = merged.features.length > 0;
-  /** The map draws the newest detections only. When some are left out, say how many there are. */
-  const countOf = (id: LayerId) => {
-    const shown = shownSources[id]?.features?.length ?? 0;
-    const total = sources[id]?.total ?? 0;
-    return !replayOn && total > shown ? t("map.newestOf", { shown, total }) : String(shown);
-  };
+  // Fit the map to the whole farm. Fitting it to a close-up would pull the reader's view about.
+  const whole = useMemo(() => (crowded ? mergeLayers(sources, visible).features : null), [crowded, sources, visible]);
+  /** Every detection counts, also those that share a dot. */
+  const countOf = (id: LayerId) => (crowded && sources[id]?.total) || (shownSources[id]?.features?.length ?? 0);
 
   const flight = useMemo(() => {
     const ring = (fields.find((f) => f.field_id === fieldId) ?? fields[0])?.boundary?.coordinates?.[0];
@@ -196,7 +209,8 @@ function OpsMapInner() {
             <div className="leaflet-wrap">
               <OpsMapLazy
                 geojson={merged}
-                focus={places}
+                focus={places ?? whole}
+                onView={crowded ? loadView : undefined}
                 className="h-full w-full"
                 flightLine={flight?.path}
                 flightProgress={flight?.upTo}
@@ -205,6 +219,11 @@ function OpsMapInner() {
             </div>
             {replayOn ? <div className="mapnote">{t("map.noteDemo")}</div> : null}
           </div>
+          {visible.has("detections") && isGrouped(shownSources.detections?.features) ? (
+            <p className="mapsay">
+              {t("map.grouped")} {t("map.zoomIn")}
+            </p>
+          ) : null}
           <div className="legend">
             {places ? SPRAY_ORDER.filter((s) => report?.counts[s]).map((s) => (
               <span key={s}>
@@ -318,6 +337,9 @@ function OpsMapInner() {
               </li>
             );
           })}
+          {merged.features.length > 500 ? (
+            <li className="muted" style={{ padding: "4px 0" }}>{t("map.listMore", { n: merged.features.length - 500 })}</li>
+          ) : null}
         </ul>
       </details>
     </>

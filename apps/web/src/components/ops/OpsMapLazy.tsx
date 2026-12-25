@@ -26,6 +26,7 @@ type LatLngTuple = [number, number];
 export function OpsMapLazy({
   geojson,
   focus = null,
+  onView,
   className = "",
   flightLine = null,
   flightProgress = null,
@@ -33,6 +34,7 @@ export function OpsMapLazy({
 }: {
   geojson: FeatureCollection | null;
   focus?: Feature[] | null;
+  onView?: (box: string) => void;
   className?: string;
   flightLine?: LatLngTuple[] | null;
   flightProgress?: LatLngTuple[] | null;
@@ -42,6 +44,7 @@ export function OpsMapLazy({
     <OpsMapInner
       geojson={geojson}
       focus={focus}
+      onView={onView}
       className={className}
       flightLine={flightLine}
       flightProgress={flightProgress}

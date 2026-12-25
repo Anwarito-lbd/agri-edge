@@ -36,7 +36,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
   const rows=(w.features||[]).map(f=>{const p=f.properties,c=f.geometry.coordinates;return `<tr><td>${esc(p.stop)}</td><td>${esc(p.label)}</td><td>${esc(p.plants_at_least)}</td><td>${esc(p.search_radius_m)} m</td><td>${esc(c[1])}, ${esc(c[0])}</td><td>${esc(p.leg_m)} m</td></tr>`;}).join('');
   const extra=w.count?`<p>Latest flight: ${esc(w.count)} places, ${esc(w.walk_m)} m walk in straight lines. <a style="color:#b6f5b6" href="/api/ops/patches?format=gpx">Download for a phone (GPX)</a></p>
   <table cellpadding="6"><thead><tr><th scope="col">Stop</th><th scope="col">Weed</th><th scope="col">Plants, at least</th><th scope="col">Look within</th><th scope="col">Lat, lon</th><th scope="col">From last stop</th></tr></thead><tbody>${rows}</tbody></table>`:'<p>No located weeds in the latest flight.</p>';
-  const shown=(d.features||[]).length, count=d.total>shown?'newest '+shown+' of '+d.total:shown;
+  const count=d.grouped?d.total+', close ones counted together':d.total;
   document.getElementById('content').innerHTML=`<h3>Weeds to walk to</h3>${extra}<h3>Detections (${esc(count)})</h3><pre>${esc(JSON.stringify(d,null,2))}</pre><h3>Layers</h3><pre>${esc(JSON.stringify(l,null,2))}</pre>
   <h3>GeoJSON</h3><pre>${esc(JSON.stringify(g,null,2))}</pre>`;
 })();
