@@ -419,8 +419,8 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       return ok({
         observations: weatherObs(),
         aggregates: [
-          { agg_id: "agg-demo-1", period: "2026-09-14", station_id: "WX-DEMO-01", temp_min_c: 8.2, temp_max_c: 17.9, precip_mm: 0, synthetic: true },
-          { agg_id: "agg-demo-2", period: "2026-09-13", station_id: "WX-DEMO-01", temp_min_c: 9.1, temp_max_c: 16.4, precip_mm: 1.2, synthetic: true },
+          { agg_id: "agg-demo-1", period: "day", start_ts: "2026-09-14T06:00:00Z", station_id: "WX-DEMO-01", air_temp_min_c: 8.2, air_temp_max_c: 17.9, precip_sum_mm: 0, wind_max_ms: 6.1, synthetic: true },
+          { agg_id: "agg-demo-2", period: "day", start_ts: "2026-09-13T06:00:00Z", station_id: "WX-DEMO-01", air_temp_min_c: 9.1, air_temp_max_c: 16.4, precip_sum_mm: 1.2, wind_max_ms: 7.4, synthetic: true },
         ],
         note: "Synthetic sample observations. Not a real station.",
       });

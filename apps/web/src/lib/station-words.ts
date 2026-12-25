@@ -22,6 +22,9 @@ const FR: Record<string, string> = {
   "There now, not photographed before": "Là maintenant, non photographiée avant",
   "Not seen again": "Pas revue", "Not photographed again": "Non rephotographiée",
   "Patch to check": "Zone à vérifier",
+  // weather page
+  hour: "heure", day: "jour",
+  "Raw observations stored separately from aggregates": "Les observations brutes sont conservées à part des résumés",
   // lib/ops-api.ts and the proxy
   "fetch failed": "la station n’a pas répondu",
   "the station sent an answer this page cannot read": "la station a envoyé une réponse que cette page ne peut pas lire",

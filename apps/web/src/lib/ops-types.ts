@@ -96,9 +96,22 @@ export type WeatherObs = {
   synthetic?: boolean;
 };
 
+/** One hour or day of the station's weather, summed up. */
+export type WeatherSummary = {
+  agg_id: string;
+  station_id: string;
+  period: string;
+  start_ts: string;
+  air_temp_min_c?: number | null;
+  air_temp_max_c?: number | null;
+  precip_sum_mm?: number | null;
+  wind_max_ms?: number | null;
+  synthetic?: boolean;
+};
+
 export type WeatherResponse = OpsBanner & {
   observations?: WeatherObs[];
-  aggregates?: Record<string, unknown>[];
+  aggregates?: WeatherSummary[];
   note?: string;
 };
 

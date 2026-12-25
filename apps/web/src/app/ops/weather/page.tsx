@@ -28,15 +28,6 @@ function latestOf(obs: WeatherObs[]): WeatherObs | undefined {
   return obs.reduce<WeatherObs | undefined>((best, o) => (!best || o.ts > best.ts ? o : best), undefined);
 }
 
-/** Demo rows carry fixed sample timestamps; drop them from raw payload dumps so nothing looks live. */
-function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
-  const { ts: _ts, period: _period, created_at: _created, ...rest } = row;
-  void _ts;
-  void _period;
-  void _created;
-  return rest;
-}
-
 function Kpi({ label, value, unit, sub }: { label: string; value: string | null; unit?: string; sub?: React.ReactNode }) {
   return (
     <div className="kpi">
@@ -225,38 +216,38 @@ export default function OpsWeatherPage() {
               <tr>
                 <th>{demo ? t("wx.sample") : t("wx.period")}</th>
                 <th>{t("wx.station")}</th>
-                <th>{t("wx.payload")}</th>
+                <th className="n">{t("wx.low")}</th>
+                <th className="n">{t("wx.high")}</th>
+                <th className="n">{t("wx.rain")}</th>
+                <th className="n">{t("wx.gust")}</th>
               </tr>
             </thead>
             <tbody>
               {aggs.length === 0 ? (
                 <tr>
-                  <td colSpan={3}>{t(error ? "ov.partFailed" : "wx.noAgg")}</td>
+                  <td colSpan={6}>{t(error ? "ov.partFailed" : "wx.noAgg")}</td>
                 </tr>
               ) : (
-                aggs.map((a, i) => {
-                  const row = demo ? withoutTime(a) : a;
-                  const json = JSON.stringify(row);
-                  return (
-                    <tr key={String((a as { agg_id?: string }).agg_id ?? i)}>
-                      <td className="id">{demo ? `#${i + 1}` : String((a as { period?: string }).period ?? "—")}</td>
-                      <td className="id">{String((a as { station_id?: string }).station_id ?? "—")}</td>
-                      <td>
-                        <code className="cap">
-                          {json.slice(0, 160)}
-                          {json.length > 160 ? "…" : ""}
-                        </code>
-                      </td>
-                    </tr>
-                  );
-                })
+                aggs.map((a, i) => (
+                  <tr key={a.agg_id ?? i}>
+                    <td>
+                      {demo ? `#${i + 1}` : when(a.start_ts)}
+                      <span className="sub">{say(a.period)}</span>
+                    </td>
+                    <td className="id">{a.station_id}</td>
+                    <td className="n">{num(a.air_temp_min_c) ?? "—"}</td>
+                    <td className="n">{num(a.air_temp_max_c) ?? "—"}</td>
+                    <td className="n">{num(a.precip_sum_mm) ?? "—"}</td>
+                    <td className="n">{num(a.wind_max_ms) ?? "—"}</td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {data?.note ? <p className="note cap">{data.note}</p> : null}
+      {data?.note ? <p className="note cap">{say(data.note)}</p> : null}
     </>
   );
 }

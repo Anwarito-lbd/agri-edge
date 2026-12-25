@@ -71,7 +71,15 @@ const flight = v.nullable(v.looseObject({ from: text, to: text, photos: number, 
 /** By path under /api/ops/, without its query. `*` is one part of the path. */
 const ANSWERS: Record<string, v.GenericSchema> = {
   live: v.looseObject({ devices: list(device), health: list(v.looseObject({ device_id: text, online: v.nullish(v.boolean()), error_code: maybeText })), open_alerts: v.nullish(list(alert)) }),
-  weather: v.looseObject({ observations: list(v.looseObject({ station_id: text, ts: text, wind_ms: maybeNumber, rh_pct: maybeNumber })) }),
+  weather: v.looseObject({
+    observations: list(v.looseObject({ station_id: text, ts: text, wind_ms: maybeNumber, rh_pct: maybeNumber })),
+    aggregates: list(
+      v.looseObject({
+        station_id: text, period: text, start_ts: text,
+        air_temp_min_c: maybeNumber, air_temp_max_c: maybeNumber, precip_sum_mm: maybeNumber, wind_max_ms: maybeNumber,
+      }),
+    ),
+  }),
   sensors: v.looseObject({
     devices: list(device),
     soil: list(

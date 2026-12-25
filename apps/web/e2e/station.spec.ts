@@ -28,6 +28,13 @@ test("a real station's soil readings and device status are shown", async ({ page
   expect(faults).toEqual([]);
 });
 
+test("the weather summary is a table to read, not raw data", async ({ page }) => {
+  await station(page);
+  await open(page, "/ops/weather", "fr");
+  const row = page.locator(".panel").last().getByRole("row").nth(1);
+  await expect(row.getByRole("cell")).toHaveText([/heure/, "wx1", "18.1", "20.1", "0.0", "1.5"]);
+});
+
 test("weeds that cannot be read are reported, never counted as none", async ({ page }) => {
   const weeds = structuredClone(answers["map/detections"]);
   (weeds.features[0].geometry as { coordinates: unknown[] }).coordinates = ["-105.9985", "52.001"];
