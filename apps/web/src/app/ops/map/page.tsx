@@ -94,6 +94,7 @@ function OpsMapInner() {
         if (answer && !answer.ok) next.add(id);
         else next.delete(id);
       }
+      if (!fl.ok) next.add("satellite"); // without the fields there is nothing to ask the satellite about
       return next;
     });
     setLoading(false);

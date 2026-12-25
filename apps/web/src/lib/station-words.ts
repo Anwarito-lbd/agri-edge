@@ -22,7 +22,8 @@ const FR: Record<string, string> = {
   "There now, not photographed before": "Là maintenant, non photographiée avant",
   "Not seen again": "Pas revue", "Not photographed again": "Non rephotographiée",
   "Patch to check": "Zone à vérifier",
-  // lib/ops-api.ts
+  // lib/ops-api.ts and the proxy
+  "fetch failed": "la station n’a pas répondu",
   "the station sent an answer this page cannot read": "la station a envoyé une réponse que cette page ne peut pas lire",
   // demo data (lib/ops-demo.ts)
   "Demo field A (canola)": "Champ de démo A (canola)",

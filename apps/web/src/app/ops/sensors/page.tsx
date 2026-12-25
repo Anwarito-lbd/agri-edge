@@ -102,7 +102,7 @@ export default function OpsSensorsPage() {
       <div className="kpis">
         <div className="kpi">
           <div className="l">{demo ? t("d.kd65e09b9") : t("sn.devices")}</div>
-          <div className="v">{counts.all}</div>
+          <div className="v">{error ? "—" : counts.all}</div>
           {demo ? (
             <div className="s">
               <DemoTag label={tag} />
@@ -119,7 +119,7 @@ export default function OpsSensorsPage() {
         ).map(([label, n]) => (
           <div className="kpi" key={label}>
             <div className="l">{t(label)}</div>
-            <div className="v">{n}</div>
+            <div className="v">{error ? "—" : n}</div>
             {demo ? (
               <div className="s">
                 <DemoTag label={tag} />
@@ -133,7 +133,7 @@ export default function OpsSensorsPage() {
             <>
               <div className="v dash">—</div>
               <div className="s">
-                <span>{t("d.ke89eded2")}</span>
+                {error ? null : <span>{t("d.ke89eded2")}</span>}
               </div>
             </>
           ) : (
@@ -156,7 +156,7 @@ export default function OpsSensorsPage() {
             onClick={() => setFilter(f.id)}
           >
             <span>{t(f.label)}</span>
-            <span className="n">{counts[f.id]}</span>
+            <span className="n">{error ? "—" : counts[f.id]}</span>
           </button>
         ))}
       </div>
@@ -230,7 +230,7 @@ export default function OpsSensorsPage() {
             <tbody>
               {soil.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>{t("sn.noSoil")}</td>
+                  <td colSpan={6}>{t(error ? "ov.partFailed" : "sn.noSoil")}</td>
                 </tr>
               ) : (
                 soil.map((s, i) => (
@@ -268,7 +268,7 @@ export default function OpsSensorsPage() {
             <tbody>
               {readings.length === 0 ? (
                 <tr>
-                  <td colSpan={2}>{t("sn.noReadings")}</td>
+                  <td colSpan={2}>{t(error ? "ov.partFailed" : "sn.noReadings")}</td>
                 </tr>
               ) : (
                 readings.slice(0, 40).map((r, i) => {

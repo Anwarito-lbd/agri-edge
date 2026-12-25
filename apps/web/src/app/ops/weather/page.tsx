@@ -146,7 +146,7 @@ export default function OpsWeatherPage() {
               <tbody>
                 {obs.length === 0 ? (
                   <tr>
-                    <td colSpan={6}>{t("wx.noObs")}</td>
+                    <td colSpan={6}>{t(error ? "ov.partFailed" : "wx.noObs")}</td>
                   </tr>
                 ) : (
                   obs.map((o, i) => (
@@ -173,7 +173,7 @@ export default function OpsWeatherPage() {
             </header>
             <div className="pb">
               {obs.length === 0 ? (
-                <div className="empty">{t("wx.noObs")}</div>
+                <div className="empty">{t(error ? "ov.partFailed" : "wx.noObs")}</div>
               ) : (
                 <div className="bars">
                   {obs.map((o, i) => (
@@ -231,7 +231,7 @@ export default function OpsWeatherPage() {
             <tbody>
               {aggs.length === 0 ? (
                 <tr>
-                  <td colSpan={3}>{t("wx.noAgg")}</td>
+                  <td colSpan={3}>{t(error ? "ov.partFailed" : "wx.noAgg")}</td>
                 </tr>
               ) : (
                 aggs.map((a, i) => {

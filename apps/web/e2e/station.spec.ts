@@ -64,3 +64,28 @@ test("the bar fits the narrowest phone in French, also when logged in", async ({
   await expect(page.getByRole("button", { name: "Se déconnecter" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
+
+for (const page_ of ["live", "map", "alerts", "fields", "prescriptions", "sensors", "weather"]) {
+  test(`${page_} makes no claim about the farm when the station is lost`, async ({ page }) => {
+    await page.route("**/api/ops/**", (route) =>
+      route.fulfill({ status: 503, json: { error: "ops_unreachable", offline: true, message: "fetch failed" } }),
+    );
+    await open(page, `/ops/${page_}`);
+    const main = page.locator("#ops-main");
+    await expect(main).toContainText("fetch failed");
+    await expect(main).not.toContainText(/\bNo (open )?(alerts|devices?|health|observations|aggregates|soil|readings|fields|prescriptions)\b/i);
+    if (page_ === "map") for (const layer of ["Fields", "Detections", "Satellite: declining patches"]) await expect(main).toContainText(`${layer} (?)`);
+    if (page_ === "sensors") await expect(main.locator(".kpi .v")).toHaveText(["—", "—", "—", "—", "—"]);
+  });
+}
+
+test("Refresh brings every map layer back after a lost station", async ({ page }) => {
+  await page.route("**/api/ops/**", (route) => route.fulfill({ status: 503, json: { error: "ops_unreachable", offline: true } }));
+  await open(page, "/ops/map");
+  await expect(page.getByText("Satellite: declining patches (?)")).toBeVisible();
+  await page.unroute("**/api/ops/**");
+  await station(page);
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.getByText("Detections (3)")).toBeVisible();
+  await expect(page.getByText(/\(\?\)/)).toHaveCount(0);
+});

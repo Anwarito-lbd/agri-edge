@@ -194,7 +194,7 @@ function OpsLiveInner() {
               <tbody>
                 {devices.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>{t("live.noDevices")}</td>
+                    <td colSpan={4}>{t(error ? "ov.partFailed" : "live.noDevices")}</td>
                   </tr>
                 ) : (
                   devices.map((d) => (
@@ -234,7 +234,7 @@ function OpsLiveInner() {
               <tbody>
                 {health.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>{t("live.noHealth")}</td>
+                    <td colSpan={4}>{t(error ? "ov.partFailed" : "live.noHealth")}</td>
                   </tr>
                 ) : (
                   health.map((h, i) => {
@@ -277,7 +277,7 @@ function OpsLiveInner() {
             <tbody>
               {alerts.length === 0 ? (
                 <tr>
-                  <td colSpan={4}>{t("live.noAlerts")}</td>
+                  <td colSpan={4}>{t(error ? "ov.partFailed" : "live.noAlerts")}</td>
                 </tr>
               ) : (
                 alerts.map((a) => {
