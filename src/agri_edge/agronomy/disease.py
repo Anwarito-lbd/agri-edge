@@ -18,19 +18,19 @@ it used, so an agronomist can see why it says what it says and overrule it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta, timezone
 
 from .weather import Hour, WeatherSeries
 
-LEVELS = ("none", "low", "moderate", "high")
+LEVELS = ("unknown", "none", "low", "moderate", "high")
 
 
 @dataclass
 class DiseaseRisk:
     disease: str
     crop: str
-    level: str                      # none | low | moderate | high
+    level: str                      # unknown | none | low | moderate | high
     in_window: bool
     why: list[str] = field(default_factory=list)
     missing: list[str] = field(default_factory=list)
@@ -116,10 +116,10 @@ def fhb_wheat(ws: WeatherSeries, today: date, bbch: int) -> DiseaseRisk:
 
 
 def late_blight_potato(ws: WeatherSeries, today: date, bbch: int) -> DiseaseRisk:
-    r = DiseaseRisk("late blight", "potato", "none", in_window=bbch >= 9,
+    r = DiseaseRisk("late blight", "potato", "none", in_window=9 <= bbch < 97,
                     missing=["local blight reports", "cull pile / volunteer management"])
     if not r.in_window:
-        r.why.append("Before emergence there is no foliage to infect.")
+        r.why.append(f"Crop at BBCH {bbch}: no green foliage to infect.")
         return r
 
     def hutton_day(d: date) -> tuple[bool, float | None, int]:
@@ -158,7 +158,11 @@ def late_blight_potato(ws: WeatherSeries, today: date, bbch: int) -> DiseaseRisk
     return r
 
 
-def assess(crop_key: str, ws: WeatherSeries, today: date, bbch: int) -> list[DiseaseRisk]:
+def assess(crop_key: str, ws: WeatherSeries, today: date, bbch: int | None) -> list[DiseaseRisk]:
+    if bbch is None:            # every index here applies to certain stages only
+        return [replace(r, level="unknown", missing=["growth stage", *r.missing],
+                        why=["The growth stage is not known, so the risk cannot be judged."])
+                for r in assess(crop_key, ws, today, 0)]
     if crop_key == "canola":
         return [sclerotinia_canola(ws, today, bbch)]
     if crop_key == "spring_wheat":

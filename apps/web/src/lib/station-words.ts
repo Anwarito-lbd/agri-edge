@@ -70,11 +70,42 @@ const FR: Record<string, string> = {
   "The simulated flight marked three weeds in this field.": "Le vol simulé a repéré trois mauvaises herbes dans ce champ.",
   "No wind reading taken at the field": "Aucune mesure du vent prise au champ",
   "stub, not computed in the demo": "ébauche, non calculée dans la démo",
+  // growth stage not known, or season over (agri_edge/agronomy)
+  "The growth stage is not known, so stage, irrigation and disease advice is held back. Check the stage in the field.":
+    "Le stade de croissance n’est pas connu : aucun conseil sur le stade, l’irrigation ou les maladies n’est donné. Vérifiez le stade au champ.",
+  "Frost is likely, but the growth stage is not known, so damage cannot be judged. Check the stage and the low spots of the field.":
+    "Du gel est probable, mais le stade de croissance n’est pas connu : les dommages ne peuvent pas être évalués. Vérifiez le stade et les creux du champ.",
+  "growth stage": "stade de croissance",
+  "No frost, disease or irrigation advice is given for a finished crop. After harvest, enter the next crop and its seeding date.":
+    "Aucun conseil sur le gel, les maladies ou l’irrigation n’est donné pour une culture terminée. Après la récolte, entrez la prochaine culture et sa date de semis.",
+  "harvest date; confirm in the field that the crop is ripe or harvested":
+    "date de récolte ; confirmez au champ que la culture est mûre ou récoltée",
 };
+
+/** Station sentences with a number or a crop name in them. */
+const FR_WITH_VALUES: [RegExp, (...found: string[]) => string][] = [
+  [/^(Canola|Spring wheat|Potato): season over$/, (crop) =>
+    `${{ Canola: "Canola", "Spring wheat": "Blé de printemps", Potato: "Pomme de terre" }[crop]} : saison terminée`],
+  [/^(\d+) days of weather missing since seeding$/, (n) => `${n} jours de météo manquants depuis le semis`],
+  [/^Weather covers (\d+) of (\d+) days since seeding\.$/, (n, all) =>
+    `La météo couvre ${n} des ${all} jours depuis le semis.`],
+  [/^Seeded (\d+) days ago, longer than this crop's season\.$/, (n) =>
+    `Semé il y a ${n} jours, soit plus que la saison de cette culture.`],
+  [/^(\d+) growing degree days \(base (\d+) C\) since seeding on ([\d-]+)\.$/, (n, base, day) =>
+    `${n} degrés-jours de croissance (base ${base} °C) depuis le semis du ${day}.`],
+  [/^The growth stage is not known\. Damage is likely at any stage at about (-?[\d.]+) C\.$/, (t) =>
+    `Le stade de croissance n’est pas connu. Des dommages sont probables à tout stade à environ ${t.replace(".", ",")} °C.`],
+];
 
 export function stationWord(lang: Lang, text: string): string {
   const demo = /^demo-field-([a-z])$/.exec(text); // the demo data's field ids
   if (demo) return `${lang === "fr" ? "Champ" : "Field"} ${demo[1].toUpperCase()}`;
   if (lang === "fr" && Object.hasOwn(FR, text)) return FR[text];
+  if (lang === "fr") {
+    for (const [pattern, french] of FR_WITH_VALUES) {
+      const found = pattern.exec(text);
+      if (found) return french(...found.slice(1));
+    }
+  }
   return /^[A-Za-z]+(_[A-Za-z]+)+$/.test(text) ? text.replace(/_/g, " ").toLowerCase() : text;
 }

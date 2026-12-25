@@ -11,7 +11,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from agri_edge.agronomy.weather import parse_open_meteo
+from agri_edge.agronomy.weather import WeatherSeries, fetch_open_meteo, parse_open_meteo
 from agri_edge.ops import agronomy_service as svc
 from agri_edge.ops.api import OpsHandler, create_app_store
 from agri_edge.ops.ingest import ingest
@@ -145,6 +145,123 @@ def test_station_days_are_used_when_offline(monkeypatch):
                    {"device_id": "wx", "ts": ts.isoformat(), "air_temp_c": 10 + h * 0.5, "rh_pct": 60})
     out = svc.assess(store, "north")
     assert out["weather_sources"] == ["station"]
+
+
+# -- weather back to seeding -------------------------------------------------------
+
+
+def _model_days(start, n):
+    return parse_open_meteo(_open_meteo_payload(start, n, tmax=22.0, tmin=10.0), TODAY).days
+
+
+@pytest.fixture
+def recent_only(monkeypatch):
+    """The forecast service as it is: 30 past days. Older days come from the history service."""
+    asked = {"recent": 0, "history": []}
+
+    def recent(lat, lon):
+        asked["recent"] += 1
+        return parse_open_meteo(_open_meteo_payload(TODAY - timedelta(days=30), 37, tmax=22.0, tmin=10.0),
+                                TODAY)
+
+    def history(lat, lon, start, end):
+        asked["history"].append((start, end))
+        return _model_days(start, (end - start).days + 1)
+
+    monkeypatch.setattr(svc, "weather_provider", recent)
+    monkeypatch.setattr(svc, "history_provider", history)
+    return asked
+
+
+def _canola(store, days_ago, field_id="north"):
+    svc.upsert_field(store, {**FIELD, "crop": "canola", "field_id": field_id,
+                             "seeded": (TODAY - timedelta(days=days_ago)).isoformat()})
+
+
+def test_the_stage_uses_all_the_weather_since_seeding(recent_only):
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    season = svc.assess(store, "north")["season"]
+    assert season["days"] == 60 and season["gdd"] == pytest.approx(660)     # 11 GDD a day
+    assert season["stage_name"] == "full bloom", "30 days alone would say 4-leaf"
+    assert recent_only["history"] == [(TODAY - timedelta(days=60), TODAY - timedelta(days=31))]
+
+
+def test_the_season_is_downloaded_once_and_then_only_grows(recent_only):
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    svc.assess(store, "north")
+    for ws in svc._cache.values():
+        ws.fetched_at -= svc.WEATHER_TTL_S + 1
+    svc.assess(store, "north")
+    assert recent_only["recent"] == 2 and len(recent_only["history"]) == 1
+    _canola(store, 70, "earlier")       # same place, seeded earlier: only the extra days
+    assert svc.assess(store, "earlier")["season"]["days"] == 70
+    assert recent_only["history"][1:] == [(TODAY - timedelta(days=70), TODAY - timedelta(days=61))]
+
+
+def test_a_failed_history_request_says_the_stage_is_unknown_and_is_not_repeated(recent_only, monkeypatch):
+    tries = []
+
+    def refused(lat, lon, start, end):
+        tries.append(start)
+        raise OSError("refused")
+
+    monkeypatch.setattr(svc, "history_provider", refused)
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    out = svc.assess(store, "north")
+    assert out["season"]["status"] == "unknown"
+    svc.assess(store, "north")
+    assert len(tries) == 1, "one try an hour, not one per page view"
+
+
+def test_a_refused_key_is_not_logged_and_does_not_fall_back_to_the_free_service(monkeypatch, caplog):
+    asked = []
+
+    def refuse(req, timeout):
+        asked.append(req.full_url)
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", None, None)
+
+    monkeypatch.setenv("OPEN_METEO_API_KEY", "test-key-1")
+    monkeypatch.setattr(svc, "weather_provider", fetch_open_meteo)
+    monkeypatch.setattr("agri_edge.agronomy.weather.urllib.request.urlopen", refuse)
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    out = svc.assess(store, "north")
+    assert out["season"]["status"] == "unknown"
+    assert asked and all(u.startswith("https://customer-") for u in asked)
+    assert "401" in caplog.text and "test-key-1" not in caplog.text + json.dumps(out)
+
+
+@pytest.mark.parametrize("days_ago", [20, 224])
+def test_no_history_is_requested_when_it_cannot_help(recent_only, days_ago):
+    store = create_app_store(seed=False)
+    _canola(store, days_ago)
+    svc.assess(store, "north")
+    assert recent_only["history"] == []
+
+
+def test_an_offline_station_does_not_wait_for_history_too(recent_only, monkeypatch):
+    monkeypatch.setattr(svc, "weather_provider", lambda lat, lon: (_ for _ in ()).throw(OSError()))
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    assert svc.assess(store, "north")["season"]["status"] == "unknown"
+    assert recent_only["history"] == []
+
+
+def test_the_farms_own_days_still_win_in_the_older_part_of_the_season(recent_only):
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    day = TODAY - timedelta(days=45)
+    for h in range(24):
+        ts = datetime.combine(day, datetime.min.time(), tzinfo=timezone.utc) + timedelta(hours=h)
+        ingest(store, "agriedge/farm/f1/zone/z1/weather",
+               {"device_id": "wx", "ts": ts.isoformat(), "air_temp_c": 20.0, "rh_pct": 60})
+    ws = svc.weather_for(store, FIELD["lat"], FIELD["lon"], 577.0, since=TODAY - timedelta(days=60))
+    assert isinstance(ws, WeatherSeries)
+    assert [d.date for d in ws.days] == sorted({d.date for d in ws.days}), "each day once, in order"
+    assert next(d for d in ws.days if d.date == day).source == "station"
 
 
 def test_seeded_demo_weather_is_not_agronomy_input():
