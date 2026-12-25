@@ -1,4 +1,5 @@
 import type { Key } from "@/lib/i18n";
+import { isDemo, type OpsBannerFields, type OpsResult } from "@/lib/ops-api";
 
 /**
  * The ops screens show ONE persistent banner (design v2): amber and headed SIMULATION for made-up
@@ -26,6 +27,11 @@ export const OPS_BANNER_HEADLINES = {
 /** Made-up data, or not yet known to be anything else. */
 export function isMadeUp(s: Pick<OpsBannerState, "demo" | "simulation" | "known">): boolean {
   return s.demo || s.simulation || !s.known;
+}
+
+/** With a station's own data on the screen: does this answer show that the station is out of reach? */
+export function stationLost(answer: OpsResult<OpsBannerFields>): boolean {
+  return answer.ok ? isDemo(answer.data) || !!answer.cachedAt : answer.offline;
 }
 
 export function opsBannerHeadline(s: OpsBannerState): Key {

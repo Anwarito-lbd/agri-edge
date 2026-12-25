@@ -18,7 +18,7 @@ import { useI18n } from "@/components/I18nProvider";
 import { LangSwitch } from "@/components/LangSwitch";
 import { clearOfflineData } from "@/components/ServiceWorkerRegistration";
 import type { Key } from "@/lib/i18n";
-import { isMadeUp, OPS_BANNER_DETAIL, opsBannerHeadline, opsBannerMode } from "@/lib/ops-banner";
+import { isMadeUp, OPS_BANNER_DETAIL, opsBannerHeadline, opsBannerMode, stationLost } from "@/lib/ops-banner";
 import { isDemo, isSimulation, opsGet, type OpsBannerFields } from "@/lib/ops-api";
 
 /** 24px stroke icons from the design (no icon font, no emoji). */
@@ -54,6 +54,8 @@ const OPS_NAV: { href: string; key: Key; icon: keyof typeof ICONS; exact?: boole
   { href: "/ops/fields", key: "nav.fields", icon: "target" },
   { href: "/ops/prescriptions", key: "nav.prescriptions", icon: "doc" },
 ];
+
+const CHECK_MS = 15_000;
 
 type Me = { name: string; role: string; kind: string; auth_enabled?: boolean };
 
@@ -118,6 +120,22 @@ export function OpsShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     refreshStatus();
   }, [refreshStatus]);
+
+  // A page left open must not go on saying CONNECTED after the station is gone. This only changes whether the
+  // station answers, never what the data on the screen is: that is still what the page loaded.
+  useEffect(() => {
+    if (!known || demo) return;
+    let gone = false;
+    const id = setInterval(async () => {
+      if (document.hidden) return;
+      const lost = stationLost(await opsGet<OpsBannerFields>("overview"));
+      if (!gone) setOffline(lost);
+    }, CHECK_MS);
+    return () => {
+      gone = true;
+      clearInterval(id);
+    };
+  }, [known, demo, pathname]);
 
   useEffect(() => {
     void fetch("/api/auth/me", { cache: "no-store" })

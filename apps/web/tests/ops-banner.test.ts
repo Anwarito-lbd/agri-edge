@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { en, fr } from "@/lib/i18n";
 import { isSimulation } from "@/lib/ops-api";
-import { OPS_BANNER_DETAIL, OPS_BANNER_HEADLINES, opsBannerHeadline, opsBannerMode } from "@/lib/ops-banner";
+import { OPS_BANNER_DETAIL, OPS_BANNER_HEADLINES, opsBannerHeadline, opsBannerMode, stationLost } from "@/lib/ops-banner";
 
 const base = { cachedAt: null, offline: false, demo: false, simulation: false, known: true };
 const says = (s: Partial<Parameters<typeof opsBannerHeadline>[0]>) => en[opsBannerHeadline({ ...base, ...s })];
@@ -53,6 +53,17 @@ describe("ops banner: one persistent bar that says what the data is", () => {
     expect(isSimulation({ simulation: false, banner: "SIMULATION" })).toBe(true);
     expect(isSimulation({})).toBe(true);
     expect(isSimulation(null)).toBe(true);
+  });
+
+  it("notices a station that stops answering while its data is on the screen", () => {
+    const real = { simulation: false };
+    expect(stationLost({ ok: true, data: real, offline: false })).toBe(false);
+    expect(stationLost({ ok: false, error: "timeout", offline: true })).toBe(true);
+    // The proxy answers with sample data when the station is gone; an old saved answer means the same.
+    expect(stationLost({ ok: true, data: { demo: true }, offline: false })).toBe(true);
+    expect(stationLost({ ok: true, data: real, offline: false, cachedAt: "2026-01-01T00:00:00Z" })).toBe(true);
+    // Logged out, or a fault in one answer: the station is still there.
+    expect(stationLost({ ok: false, error: "login", offline: false, authRequired: true })).toBe(false);
   });
 
   it("every headline and detail line exists in EN and FR", () => {
