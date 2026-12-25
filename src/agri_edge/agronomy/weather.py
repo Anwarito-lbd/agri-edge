@@ -9,7 +9,7 @@ Sources, in order of trust for any past day:
      seeding, come from its Historical Forecast API, which serves the same model.
 
 Open-Meteo's free service is for non-commercial use only; commercial use needs a
-paid plan (https://open-meteo.com/en/terms).
+paid plan (https://open-meteo.com/en/terms), whose key goes in OPEN_METEO_API_KEY.
 
 Future days are always the forecast. Each day records its source, so every
 recommendation built on it can say what it rests on.
@@ -18,6 +18,7 @@ recommendation built on it can say what it rests on.
 from __future__ import annotations
 
 import json
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -126,6 +127,16 @@ def _at(block: dict, key: str, i: int) -> float | None:
     return float(vals[i])
 
 
+def _open_meteo(base: str, q: dict[str, str]) -> str:
+    """The request URL: with a paid key, the same API on its `customer-` host. The key is
+    then part of the URL, so never log one."""
+    key = os.environ.get("OPEN_METEO_API_KEY", "").strip()
+    if key:
+        base = base.replace("https://", "https://customer-", 1)
+        q = {**q, "apikey": key}
+    return base + "?" + urllib.parse.urlencode(q)
+
+
 def open_meteo_url(lat: float, lon: float, past_days: int = 30, forecast_days: int = 7,
                    model: str = "gem_seamless") -> str:
     q = {
@@ -134,7 +145,7 @@ def open_meteo_url(lat: float, lon: float, past_days: int = 30, forecast_days: i
         "past_days": str(past_days), "forecast_days": str(forecast_days),
         "wind_speed_unit": "ms", "timezone": "UTC", "models": model,
     }
-    return OPEN_METEO_URL + "?" + urllib.parse.urlencode(q)
+    return _open_meteo(OPEN_METEO_URL, q)
 
 
 def fetch_open_meteo(lat: float, lon: float, *, past_days: int = 30, forecast_days: int = 7,
@@ -149,7 +160,7 @@ def open_meteo_history_url(lat: float, lon: float, start: date, end: date,
         "start_date": start.isoformat(), "end_date": end.isoformat(),
         "wind_speed_unit": "ms", "timezone": "UTC", "models": model,
     }
-    return OPEN_METEO_HISTORY_URL + "?" + urllib.parse.urlencode(q)
+    return _open_meteo(OPEN_METEO_HISTORY_URL, q)
 
 
 def fetch_open_meteo_history(lat: float, lon: float, start: date, end: date, *,

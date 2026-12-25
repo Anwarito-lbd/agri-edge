@@ -142,11 +142,32 @@ def test_open_meteo_url_asks_for_the_canadian_model():
     assert "models=gem_seamless" in url and "wind_speed_unit=ms" in url
 
 
-def test_history_url_asks_the_same_model_for_a_date_range():
+def test_history_url_asks_the_same_model_for_a_date_range(monkeypatch):
+    monkeypatch.delenv("OPEN_METEO_API_KEY", raising=False)
     url = open_meteo_history_url(50.45, -104.6, date(2026, 5, 10), date(2026, 8, 1))
     assert url.startswith("https://historical-forecast-api.open-meteo.com/")
     assert "start_date=2026-05-10" in url and "end_date=2026-08-01" in url
     assert "models=gem_seamless" in url and "hourly" not in url
+
+
+DAY = date(2026, 5, 10)
+
+
+def test_without_a_key_the_free_open_meteo_hosts_are_used(monkeypatch):
+    for unset in (None, "", "  "):
+        monkeypatch.delenv("OPEN_METEO_API_KEY", raising=False)
+        if unset is not None:
+            monkeypatch.setenv("OPEN_METEO_API_KEY", unset)
+        for url in (open_meteo_url(50.45, -104.6), open_meteo_history_url(50.45, -104.6, DAY, DAY)):
+            assert "customer-" not in url and "apikey" not in url
+
+
+def test_a_paid_key_uses_the_customer_hosts(monkeypatch):
+    monkeypatch.setenv("OPEN_METEO_API_KEY", " test&key\n")
+    recent, history = open_meteo_url(50.45, -104.6), open_meteo_history_url(50.45, -104.6, DAY, DAY)
+    assert recent.startswith("https://customer-api.open-meteo.com/v1/forecast?")
+    assert history.startswith("https://customer-historical-forecast-api.open-meteo.com/v1/forecast?")
+    assert recent.endswith("&apikey=test%26key") and history.endswith("&apikey=test%26key")
 
 
 class _Obs:

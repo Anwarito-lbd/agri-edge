@@ -11,7 +11,7 @@ from http.server import ThreadingHTTPServer
 
 import pytest
 
-from agri_edge.agronomy.weather import WeatherSeries, parse_open_meteo
+from agri_edge.agronomy.weather import WeatherSeries, fetch_open_meteo, parse_open_meteo
 from agri_edge.ops import agronomy_service as svc
 from agri_edge.ops.api import OpsHandler, create_app_store
 from agri_edge.ops.ingest import ingest
@@ -214,6 +214,24 @@ def test_a_failed_history_request_says_the_stage_is_unknown_and_is_not_repeated(
     assert out["season"]["status"] == "unknown"
     svc.assess(store, "north")
     assert len(tries) == 1, "one try an hour, not one per page view"
+
+
+def test_a_refused_key_is_not_logged_and_does_not_fall_back_to_the_free_service(monkeypatch, caplog):
+    asked = []
+
+    def refuse(req, timeout):
+        asked.append(req.full_url)
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", None, None)
+
+    monkeypatch.setenv("OPEN_METEO_API_KEY", "test-key-1")
+    monkeypatch.setattr(svc, "weather_provider", fetch_open_meteo)
+    monkeypatch.setattr("agri_edge.agronomy.weather.urllib.request.urlopen", refuse)
+    store = create_app_store(seed=False)
+    _canola(store, 60)
+    out = svc.assess(store, "north")
+    assert out["season"]["status"] == "unknown"
+    assert asked and all(u.startswith("https://customer-") for u in asked)
+    assert "401" in caplog.text and "test-key-1" not in caplog.text + json.dumps(out)
 
 
 @pytest.mark.parametrize("days_ago", [20, 224])
