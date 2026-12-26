@@ -4,10 +4,10 @@ Prefer regenerating from airframe_spec via blender_airframe.py (keeps STLs
 aligned with the numeric source of truth). Falls back to an existing .blend
 if --blend is given and --no-regen is set.
 
-`--web PATH` also writes the website's model, grouped into named nodes:
+`--web PATH` also writes the website's model, grouped into named nodes (then run shrink_web_model.mjs on it):
 
   blender -b -P mechanical/handoff/scripts/export_airframe.py -- \\
-      --web apps/web/public/models/airframe.glb
+      --web raw.glb
 
 Usage (headless):
   blender -b -P mechanical/handoff/scripts/export_airframe.py -- \\
