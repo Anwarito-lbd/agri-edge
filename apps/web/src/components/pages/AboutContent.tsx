@@ -8,7 +8,7 @@ const HOW = [1, 2, 3] as const;
 
 export function AboutContent() {
   const { t } = useI18n();
-  const mailto = contactHref("agri-edge");
+  const mailto = contactHref("Arpent");
   return (
     <div className="v2">
       <PageTop title={t("pg.about.title")} lede={t("about.team")} picture="dusk" alt={t("pg.about.alt")} />
@@ -16,6 +16,10 @@ export function AboutContent() {
         <div className="wrap why">
           <h2 id="why-h">{t("pg.about.why")}</h2>
           <p>{t("pg.about.why.p")}</p>
+        </div>
+        <div className="wrap why about-name">
+          <h2>{t("pg.about.name")}</h2>
+          <p>{t("about.name")}</p>
         </div>
       </section>
       <section className="section navy" aria-labelledby="how-h">

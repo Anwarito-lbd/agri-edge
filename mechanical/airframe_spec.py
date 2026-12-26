@@ -785,6 +785,8 @@ def web_spec() -> dict:
     s = summary(af)
     lens_z = -af.plate_gap_m - af.payload_drop_m - af.lens_drop_from_payload_m
     rounded = {k: round(v, 3) for k, v in s["performance"].items()}
+    # What the battery really delivers through a survey: hover power plus the cruise allowance.
+    rounded["cruise_power_w"] = round(af.battery.usable_wh * 60.0 / s["performance"]["endurance_min"], 3)
     return {
         "generated_by": "mechanical/airframe_spec.py",
         "wheelbase_mm": round(s["rotors"]["wheelbase_mm"]),

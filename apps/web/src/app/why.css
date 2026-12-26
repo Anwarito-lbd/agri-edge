@@ -1,0 +1,62 @@
+/* The page on what the drone is for (/why), and its short version on the homepage. */
+.v2 .live{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,96px);align-items:start}
+.v2 .live>div p{margin-top:20px;color:var(--ae-night)}
+.v2 .live figcaption{font:600 20px/28px var(--ae-font);color:var(--ae-navy);max-width:26ch}
+.v2 .live dl{margin-top:24px}
+.v2 .live dl div+div{margin-top:20px}
+.v2 .live dt{font:var(--ae-body-sm);color:var(--ae-night)}
+.v2 .live dd{position:relative;margin-top:4px;height:56px;background:var(--ae-haze);border-radius:4px;overflow:hidden}
+.v2 .live dd i{position:absolute;inset:0 auto 0 0;background:var(--ae-kochia)}
+.v2 .live dd b{position:absolute;left:16px;top:10px;font:700 30px/36px var(--ae-font);font-stretch:var(--ae-wide);color:#fff;font-variant-numeric:tabular-nums}
+
+.v2 .sight{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,72px);align-items:center}
+.v2 .sight-view{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;display:grid;place-items:center}
+.v2 .sight-view canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.v2 .sight-view i{position:relative;border:4px solid var(--ae-canola)}
+.v2 .sight-view p{position:absolute;left:12px;bottom:12px;padding:6px 12px;border-radius:4px;background:rgba(12,22,34,.84);color:#fff;font:600 14px/20px var(--ae-font)}
+.v2 .sight-cases,.v2 .plan-for{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.v2 .sight-cases{margin-bottom:28px}
+.v2 .sight-cases button{min-height:52px;padding:8px 14px;border:1.5px solid #8FA3B6;border-radius:8px;color:#fff;font:600 16px/22px var(--ae-font);text-align:left}
+.v2 .sight-cases button[aria-pressed=true]{background:var(--ae-canola);border-color:var(--ae-canola);color:var(--ae-navy)}
+.v2 .sight-controls label{display:flex;justify-content:space-between;font:600 17px/24px var(--ae-font)}
+.v2 .sight-controls input{width:100%;height:44px;margin-bottom:12px;accent-color:var(--ae-canola);cursor:pointer}
+.v2 .sight-verdict{margin-top:12px;min-height:72px;font:700 28px/36px var(--ae-font);text-wrap:balance}
+.v2 .dark .sight :focus-visible{box-shadow:0 0 0 2px var(--ae-night),0 0 0 4px #fff}
+
+.v2 .tools{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed}
+.v2 .tools :is(th,td){padding:20px 24px;vertical-align:top;border-top:1px solid var(--ae-border)}
+.v2 .tools thead :is(th,td){border-top:0;font:600 20px/28px var(--ae-font);color:var(--ae-navy)}
+.v2 .tools tbody th{padding-left:0;font:600 16px/24px var(--ae-font);color:#44525F}
+.v2 .tools :is(th,td):last-child{background:var(--ae-haze)}
+.v2 .tools tbody td:last-child{font-weight:600;color:var(--ae-navy)}
+.v2 .tools thead th:last-child{border-radius:8px 8px 0 0}
+.v2 .tools tbody tr:last-child td:last-child{border-radius:0 0 8px 8px}
+
+.v2 .why-page .ledger li{border-color:#BFD0DF;color:var(--ae-night)}
+.v2 .sources-h{margin-top:48px}
+.v2 .sources{margin-top:12px}
+.v2 .sources a{display:block;padding:10px 0;font:var(--ae-body-sm);text-decoration:underline;text-underline-offset:3px}
+
+.v2 .plan-for{margin-top:14px}
+.v2 .plan-for button{padding:10px 12px;border:1.5px solid var(--ae-border);border-radius:8px;text-align:left;font:var(--ae-caption);color:var(--ae-night)}
+.v2 .plan-for b{display:block;font:600 16px/22px var(--ae-font);color:var(--ae-navy)}
+.v2 .plan-for button[aria-pressed=true]{border-color:var(--ae-navy);background:var(--ae-haze)}
+
+@media (max-width:900px){.v2 :is(.live,.sight){grid-template-columns:minmax(0,1fr)}
+.v2 .tools,.v2 .tools :is(tbody,tr,th,td){display:block}
+.v2 .tools thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.v2 .tools tbody th{padding:28px 0 8px;font:600 20px/28px var(--ae-font);color:var(--ae-navy);border:0}
+.v2 .tools tbody td{padding:12px 16px}
+.v2 .tools tbody tr:last-child td:last-child{border-radius:0}
+.v2 .tools td[data-tool]::before{content:attr(data-tool);display:block;font:var(--ae-caption);font-weight:400;color:#44525F}}
+
+.v2 .home-after .why{grid-template-columns:1.2fr 1.4fr}
+@media (max-width:900px){.v2 .home-after .why{grid-template-columns:minmax(0,1fr)}}
+
+/* Eight menu entries: the French ones are longer, so the gaps give way before the words wrap. */
+@media (min-width:1181px){.v2 .nav ul{gap:clamp(14px,1.6vw,26px)}
+.v2 .nav li a{white-space:nowrap}}
+
+/* The signature under the logo, and the name on the About page. */
+.v2 .footer .fsign{margin:-8px 0 16px;color:#fff;font:600 19px/28px var(--ae-font)}
+.v2 .about-name{margin-top:clamp(48px,6vw,80px)}

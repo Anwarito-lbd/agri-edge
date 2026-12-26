@@ -32,7 +32,7 @@ export function ProductContent() {
                 <p>{t(`pg.product.${s.id}.d`)}</p>
                 <Link href={s.href} className="link-cta">{t(`pg.product.${s.id}.link`)}</Link>
               </div>
-              <Image src={`/shots/${s.id}-${lang}.webp`} width={s.width} height={s.height} alt={t(`pg.product.${s.id}.alt`)} sizes="(max-width: 900px) 100vw, 60vw" />
+              <Image src={`/screens/${s.id}-${lang}.webp`} width={s.width} height={s.height} alt={t(`pg.product.${s.id}.alt`)} sizes="(max-width: 900px) 100vw, 60vw" />
             </div>
           ))}
           <p className="note">{t("pg.product.shots")}</p>

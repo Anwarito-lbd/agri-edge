@@ -9,13 +9,13 @@ import { LangSwitch } from "@/components/LangSwitch";
 import { useI18n } from "@/components/I18nProvider";
 import type { Key } from "@/lib/i18n";
 
-/** Primary nav. Pricing and Companion live in the footer. */
+/** Primary nav. Vision, Pricing and Companion live in the footer. */
 const NAV: { href: string; label: Key; match: (p: string) => boolean }[] = [
+  { href: "/why", label: "nav.site.why", match: (p) => p.startsWith("/why") },
   { href: "/product", label: "d.k616d2d03", match: (p) => p.startsWith("/product") },
   { href: "/plan", label: "nav.site.plan", match: (p) => p.startsWith("/plan") },
   { href: "/hardware", label: "nav.site.aircraft", match: (p) => p.startsWith("/hardware") },
   { href: "/proof", label: "nav.site.evidence", match: (p) => p.startsWith("/proof") },
-  { href: "/vision", label: "d.kc464de0c", match: (p) => p.startsWith("/vision") },
   { href: "/about", label: "d.k5f39f8e2", match: (p) => p.startsWith("/about") },
   { href: "/ops", label: "d.k97217927", match: (p) => p.startsWith("/ops") },
 ];
@@ -44,10 +44,10 @@ export function Header() {
       <a className="skip" href="#main">
         {t("d.k9a0a553d")}
       </a>
-      <header className={`nav${open ? " open" : ""}${pathname === "/" && top ? " over" : ""}`}>
+      <header className={`nav${open ? " menu-open" : ""}${pathname === "/" && top ? " over" : ""}`}>
         <div className="wrap">
           <Link className="logo" href="/" aria-label={t("d.kba5fd0cd")} onClick={() => setOpen(false)}>
-            <Image src="/brand/logo-horizontal.svg" alt="agri-edge" width={166} height={40} priority unoptimized />
+            <Image src="/brand/logo-horizontal.svg" alt="Arpent" width={150} height={40} priority unoptimized />
           </Link>
           <button
             className="burger"

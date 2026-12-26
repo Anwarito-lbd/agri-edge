@@ -17,6 +17,7 @@ import { designEn, designFr } from "@/lib/i18n-design";
 import { opsEn, opsFr } from "@/lib/i18n-ops";
 import { pagesEn, pagesFr } from "@/lib/i18n-pages";
 import { planEn, planFr } from "@/lib/i18n-plan";
+import { whyEn, whyFr } from "@/lib/i18n-why";
 import { siteEn, siteFr } from "@/lib/i18n-site";
 
 export type Lang = "en" | "fr";
@@ -149,7 +150,7 @@ const coreEn = {
 } as const;
 
 /** Every English string: the screens people work in, the ops pages, and the public site. */
-export const en = { ...coreEn, ...opsEn, ...siteEn, ...pagesEn, ...planEn, ...designEn } as const;
+export const en = { ...coreEn, ...opsEn, ...siteEn, ...pagesEn, ...planEn, ...whyEn, ...designEn } as const;
 
 export type Key = keyof typeof en;
 
@@ -278,7 +279,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "offline.body": "Les dernières données enregistrées sur cet appareil sont affichées. Rien de ce que vous modifiez n’est envoyé avant le retour de la connexion.",
 };
 
-export const fr: Record<Key, string> = { ...coreFr, ...opsFr, ...siteFr, ...pagesFr, ...planFr, ...designFr };
+export const fr: Record<Key, string> = { ...coreFr, ...opsFr, ...siteFr, ...pagesFr, ...planFr, ...whyFr, ...designFr };
 
 const DICTS: Record<Lang, Record<Key, string>> = { en, fr };
 

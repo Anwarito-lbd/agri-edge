@@ -1,5 +1,5 @@
 /*
- * agri-edge service worker: the ops screens keep working in a field with no
+ * Arpent service worker: the ops screens keep working in a field with no
  * signal, showing the last data this device saw.
  *
  * Rules:
@@ -15,7 +15,7 @@
  *  - On logout the page posts {type: "logout"} and the API cache is dropped.
  */
 
-const VERSION = "v4"; // bump when this file or the policy it was installed under changes
+const VERSION = "v5"; // bump when this file or the policy it was installed under changes
 const SHELL_CACHE = `ae-shell-${VERSION}`;
 const API_CACHE = `ae-api-${VERSION}`;
 const TILE_CACHE = `ae-tiles-${VERSION}`;

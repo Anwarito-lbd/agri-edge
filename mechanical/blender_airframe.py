@@ -468,7 +468,7 @@ def build(af: spec.Airframe, mass: spec.MassBudget) -> dict:
             box(col, f"Enclosure.Vent.{sx}.{k}", "rubber", (0.0012, 0.040, 0.0030),
                 (sx * (ex / 2 + 0.0001), 0, pz - 0.014 - 0.0068 * k), bevel=0.0005)
     for sy in (-1, 1):
-        label(col, f"Enclosure.Name.{sy}", "navy", "agri-edge", 0.0205, (0, sy * (ey / 2 + 0.0001), pz - 0.027),
+        label(col, f"Enclosure.Name.{sy}", "navy", "arpent", 0.0205, (0, sy * (ey / 2 + 0.0001), pz - 0.027),
               (math.pi / 2, 0, 0 if sy < 0 else math.pi))
 
     # Pi 5 with its cooler up, the Hailo HAT below it.

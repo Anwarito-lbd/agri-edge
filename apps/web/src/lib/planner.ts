@@ -18,7 +18,8 @@ const RAD = Math.PI / 180;
 const TURN_S = 4;
 /** Pixels a weed must span before the detector has a fair chance (docs/EDGE_PIPELINE.md). */
 export const PIXELS_NEEDED = 20;
-export const HEIGHT = { min: 15, max: 60, normal: airframe.survey.agl_m };
+/** `after` is for grown plants left standing: over 50 m, where a review of 17 studies saw no sign of disturbing nesting birds. */
+export const HEIGHT = { min: 15, max: 60, normal: airframe.survey.agl_m, after: 55 };
 /** One section, 640 acres. Beyond it a small aircraft is the wrong tool, and out of its pilot's sight. */
 export const MAX_HA = 262;
 export const HA_TO_ACRES = 2.47105;
@@ -104,6 +105,12 @@ export function secondsFor(lines: Line[], speed: number): number {
   return distanceOf(lines) / speed + Math.max(0, lines.length - 1) * TURN_S;
 }
 
+/** Battery energy for a flight, in watt-hours. Charging loses some more. */
+export const wattHours = (seconds: number) => (seconds / 3600) * airframe.performance.cruise_power_w;
+
+/** Width of one camera pixel on the ground, in cm. */
+export const pixelAt = (height: number) => (airframe.performance.gsd_cm_px * height) / airframe.survey.agl_m;
+
 export type Plan = {
   origin: LatLng;
   field: XY[];
@@ -160,7 +167,7 @@ export function planField(ring: LatLng[], height: number): Plan | Problem {
     return n;
   });
 
-  const pixelCm = airframe.performance.gsd_cm_px * scale;
+  const pixelCm = pixelAt(height);
   return {
     origin, field, lines, battery, height, speed, swath, along,
     areaHa: ha,

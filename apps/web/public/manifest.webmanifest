@@ -1,6 +1,6 @@
 {
-  "name": "agri-edge Operations Station",
-  "short_name": "agri-edge",
+  "name": "Arpent Operations Station",
+  "short_name": "Arpent",
   "description": "Recommendations, alerts, fields and maps for the farm — works offline with the last data seen.",
   "start_url": "/ops/recommendations",
   "scope": "/",

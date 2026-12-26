@@ -23,7 +23,8 @@
     "max_exposure_ms": 1.772,
     "gsd_cm_px": 0.886,
     "swath_m": 40.823,
-    "estimated_fraction": 1.0
+    "estimated_fraction": 1.0,
+    "cruise_power_w": 452.467
   },
   "footprint_m": [
     40.82,

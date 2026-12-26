@@ -174,7 +174,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
             <div className="opsbar">
               <div className="in">
                 <Link href="/" aria-label={t("d.kba5fd0cd")}>
-                  <Image src="/brand/logo-horizontal.svg" alt="agri-edge" width={130} height={32} unoptimized />
+                  <Image src="/brand/logo-horizontal.svg" alt="Arpent" width={120} height={32} unoptimized />
                 </Link>
                 <div className="site">
                   <b>{t("shell.title")}</b> · <span>{t("d.k52ff664a")}</span>

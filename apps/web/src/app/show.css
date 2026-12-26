@@ -20,7 +20,7 @@
 /* The home page. Two films move with the scroll bar; between them, real results on dark ground. */
 .v2.home h2{font:700 clamp(34px,4.4vw,64px)/1.04 var(--ae-font);font-stretch:var(--ae-wide);letter-spacing:-.022em}
 .v2 .nav{transition:background var(--ae-dur-base) var(--ae-ease),border-color var(--ae-dur-base) var(--ae-ease)}
-@media (min-width:1025px){.v2 .nav.over{background:transparent;border-color:transparent}
+@media (min-width:1181px){.v2 .nav.over{background:transparent;border-color:transparent}
 .v2 .nav.over li a.login{border-color:var(--ae-night)}
 .v2 .nav.over li a:hover{color:var(--ae-navy);border-bottom-color:var(--ae-navy)}}
 

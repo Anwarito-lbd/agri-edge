@@ -1,6 +1,8 @@
-# agri-edge-web
+# Arpent website
 
-Web product showcase, Operations Station UI, and read-only companion telemetry shell for **agri-edge** — a Canadian under-25 kg agricultural RPAS companion computer prototype (Raspberry Pi 5 + Hailo AI HAT + Pixhawk/Cube).
+Arpent is the product name. The code repository and the Python package are still called `agri-edge`.
+
+Web product showcase, Operations Station UI, and read-only companion telemetry shell for **Arpent** — a Canadian under-25 kg agricultural RPAS companion computer prototype (Raspberry Pi 5 + Hailo AI HAT + Pixhawk/Cube).
 
 > **Honesty & Safety by Construction:** When `OPS_API_URL` is unset, `/ops` and `/app` run in a clearly labeled **DEMO / SIMULATED** mode using deterministic synthetic data (`src/lib/ops-demo.ts`, `src/lib/ops-scenario.ts`, `src/lib/mock-pi/state.ts`). No route in this application can arm, disarm, or command an aircraft — the companion boundary is strictly **read-only MAVLink**, and the proxy allowlist in `src/lib/ops-proxy-policy.ts` blocks vehicle-action paths at the edge.
 
@@ -40,7 +42,7 @@ All screenshots below were captured from a live local production server (`next s
 
 The homepage has two films that move with the scroll bar. Both are Blender renders of the aircraft design (`mechanical/blender_film.py`, `mechanical/blender_open.py`), not footage, and the page says so. `mechanical/pack_film.py` turns the rendered frames into `public/film/` and `src/lib/film.json`; `src/lib/frames.ts` plays them. Readers who ask for less motion or less data get a few stills instead. English and French throughout.
 
-![agri-edge home hero](docs/images/home-hero.png)
+![Arpent home page](docs/images/home-hero.png)
 
 ### 2. Operations Map & Synthetic Survey Replay (`/ops/map?t=450`)
 

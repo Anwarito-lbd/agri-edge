@@ -132,7 +132,7 @@ export function PlanContent() {
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([kml], { type: "application/vnd.google-earth.kml+xml" }));
-    a.download = "agri-edge-field.kml";
+    a.download = "arpent-field.kml";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -238,6 +238,13 @@ export function PlanContent() {
                 <input id="plan-h" type="range" min={HEIGHT.min} max={HEIGHT.max} step={1} value={height}
                   aria-valuetext={t("plan.height.v", { n: height })} onChange={(e) => { setHeight(Number(e.target.value)); setCopied(""); }} />
                 <p aria-hidden="true"><span>{t("plan.height.low")}</span><span>{t("plan.height.high")}</span></p>
+                <div className="plan-for">
+                  {([["small", HEIGHT.normal], ["after", HEIGHT.after]] as const).map(([k, m]) => (
+                    <button key={k} type="button" aria-pressed={height === m} onClick={() => { setHeight(m); setCopied(""); }}>
+                      {t(`plan.for.${k}`)} <b>{t("plan.height.v", { n: m })}</b>
+                    </button>
+                  ))}
+                </div>
               </div>
               {plan && (
                 <>
