@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import { opsGet } from "@/lib/ops-api";
 import type { DerivedWeather, WeatherObs, WeatherResponse } from "@/lib/ops-types";
@@ -28,15 +28,6 @@ function latestOf(obs: WeatherObs[]): WeatherObs | undefined {
   return obs.reduce<WeatherObs | undefined>((best, o) => (!best || o.ts > best.ts ? o : best), undefined);
 }
 
-/** Demo rows carry fixed sample timestamps; drop them from raw payload dumps so nothing looks live. */
-function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
-  const { ts: _ts, period: _period, created_at: _created, ...rest } = row;
-  void _ts;
-  void _period;
-  void _created;
-  return rest;
-}
-
 function Kpi({ label, value, unit, sub }: { label: string; value: string | null; unit?: string; sub?: React.ReactNode }) {
   return (
     <div className="kpi">
@@ -51,7 +42,7 @@ function Kpi({ label, value, unit, sub }: { label: string; value: string | null;
 }
 
 export default function OpsWeatherPage() {
-  const { t } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<WeatherResponse | null>(null);
   const [derived, setDerived] = useState<DerivedWeather | null>(null);
@@ -103,9 +94,7 @@ export default function OpsWeatherPage() {
     <>
       <OpsPageHead title={t("nav.weather")} sub={demo ? t("d.k363aa053") : t("wx.title")}>
         <span className="chip">{t("d.k4c6ca02e")}</span>
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && !data ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("wx.loading")}</p> : null}
@@ -113,7 +102,7 @@ export default function OpsWeatherPage() {
         <div style={{ marginBottom: 16 }}>
           <OpsEmptyState
             title={t("wx.unavailable")}
-            detail={error ? t("wx.unavailableDetail", { error }) : t("wx.unreachable")}
+            detail={error ? t("wx.unavailableDetail", { error: say(error) }) : t("wx.unreachable")}
           />
         </div>
       ) : null}
@@ -148,12 +137,12 @@ export default function OpsWeatherPage() {
               <tbody>
                 {obs.length === 0 ? (
                   <tr>
-                    <td colSpan={6}>{t("wx.noObs")}</td>
+                    <td colSpan={6}>{t(error ? "ov.partFailed" : "wx.noObs")}</td>
                   </tr>
                 ) : (
                   obs.map((o, i) => (
                     <tr key={o.obs_id}>
-                      <td className="id">{demo ? `#${i + 1}` : o.ts}</td>
+                      <td className="id">{demo ? `#${i + 1}` : when(o.ts)}</td>
                       <td className="id">{o.station_id}</td>
                       <td className="n">{o.air_temp?.value_c != null ? o.air_temp.value_c.toFixed(1) : "—"}</td>
                       <td className="n">{o.rh_pct ?? "—"}</td>
@@ -175,7 +164,7 @@ export default function OpsWeatherPage() {
             </header>
             <div className="pb">
               {obs.length === 0 ? (
-                <div className="empty">{t("wx.noObs")}</div>
+                <div className="empty">{t(error ? "ov.partFailed" : "wx.noObs")}</div>
               ) : (
                 <div className="bars">
                   {obs.map((o, i) => (
@@ -209,7 +198,7 @@ export default function OpsWeatherPage() {
                 <div>{demo ? t("d.k6eb5b357") : t("wx.station")}</div>
                 <div>{demo ? t("d.k4f305c0a") : stations || "—"}</div>
                 <div>{t("wx.gdd")}</div>
-                <div>{gddNote ?? "—"}</div>
+                <div>{say(gddNote ?? "—")}</div>
               </div>
             </div>
           </div>
@@ -227,38 +216,38 @@ export default function OpsWeatherPage() {
               <tr>
                 <th>{demo ? t("wx.sample") : t("wx.period")}</th>
                 <th>{t("wx.station")}</th>
-                <th>{t("wx.payload")}</th>
+                <th className="n">{t("wx.low")}</th>
+                <th className="n">{t("wx.high")}</th>
+                <th className="n">{t("wx.rain")}</th>
+                <th className="n">{t("wx.gust")}</th>
               </tr>
             </thead>
             <tbody>
               {aggs.length === 0 ? (
                 <tr>
-                  <td colSpan={3}>{t("wx.noAgg")}</td>
+                  <td colSpan={6}>{t(error ? "ov.partFailed" : "wx.noAgg")}</td>
                 </tr>
               ) : (
-                aggs.map((a, i) => {
-                  const row = demo ? withoutTime(a) : a;
-                  const json = JSON.stringify(row);
-                  return (
-                    <tr key={String((a as { agg_id?: string }).agg_id ?? i)}>
-                      <td className="id">{demo ? `#${i + 1}` : String((a as { period?: string }).period ?? "—")}</td>
-                      <td className="id">{String((a as { station_id?: string }).station_id ?? "—")}</td>
-                      <td>
-                        <code className="cap">
-                          {json.slice(0, 160)}
-                          {json.length > 160 ? "…" : ""}
-                        </code>
-                      </td>
-                    </tr>
-                  );
-                })
+                aggs.map((a, i) => (
+                  <tr key={a.agg_id ?? i}>
+                    <td>
+                      {demo ? `#${i + 1}` : when(a.start_ts)}
+                      <span className="sub">{say(a.period)}</span>
+                    </td>
+                    <td className="id">{a.station_id}</td>
+                    <td className="n">{num(a.air_temp_min_c) ?? "—"}</td>
+                    <td className="n">{num(a.air_temp_max_c) ?? "—"}</td>
+                    <td className="n">{num(a.precip_sum_mm) ?? "—"}</td>
+                    <td className="n">{num(a.wind_max_ms) ?? "—"}</td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {data?.note ? <p className="note cap">{data.note}</p> : null}
+      {data?.note ? <p className="note cap">{say(data.note)}</p> : null}
     </>
   );
 }

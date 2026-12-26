@@ -29,14 +29,14 @@ Executed after integrating `apps/web/`, hardening Windows path/encoding test fil
 Generated directly from repository classes into `docs/proof/physics_sim_summary.json` and mirrored plots in `docs/proof/` & `apps/web/public/proof/`:
 
 ### Tier 1 — Parametric 650 mm Scouting X-Quad (`mechanical/airframe_spec.py`)
-- **All-Up Weight (`total_mass_g`):** `3,432 g` (`1,100 g` airframe, `600 g` propulsion, `145 g` avionics, `1,250 g` 6S 10Ah battery, `337 g` payload; `100%` estimated weights)
-- **Propulsion & Power:** `2,200 g` max thrust per motor -> **`2.564:1` TWR**, **`0.39` hover throttle**, **`411.33 W` total hover power** (including `30 W` avionics), **`+950 g` max extra payload** at `TWR >= 2.0`
-- **Endurance & Area Coverage:** **`23.55 min` hover** (`37.68 min` on 6S 16Ah), **`20.55 min` survey flight**, **`46.84 m` swath** at `30 m` AGL, **`67.44 ha/h` raw coverage rate**, **`23.10 ha/battery`**
-- **Vibration & Gear Clearance:** `35.0 Hz` payload isolator (`k = 3.87 N/mm` per mount, `0.203 mm` static sag) vs `153.33 Hz` hover blade-pass (`4.38x` isolation ratio) and `226.67 Hz` full throttle; `260 mm` landing leg radius leaves **`0.135 m` optical clearance margin** (`in_frame = False`)
+- **All-Up Weight (`total_mass_g`):** `3,542 g` (`1,100 g` airframe, `600 g` propulsion, `145 g` avionics, `1,360 g` 6S 10Ah battery, `337 g` payload; `100%` estimated weights)
+- **Propulsion & Power:** `1,880 g` max thrust per motor (maker's table, T-Motor MN3508 KV380 with P15x5 at 22.2 V) -> **`2.12:1` TWR** (about `1.88:1` at Regina at 30 C), **`0.47` hover throttle**, **`386 W` total hover power** (including `30 W` avionics), **`+200 g` max extra payload** at `TWR >= 2.0`
+- **Endurance & Area Coverage:** **`25.1 min` in the air**, **`22.1 min` survey flight**, **`40.82 m` swath** at `30 m` AGL, **`58.78 ha/h` raw coverage rate**, **`21.6 ha/battery`**
+- **Vibration & Gear Clearance:** `35.0 Hz` payload isolator (`k = 3.87 N/mm` per mount, `0.203 mm` static sag) vs `135 Hz` hover blade-pass (`3.9x` isolation ratio) and `197 Hz` full throttle; `260 mm` landing leg radius leaves **`0.151 m` optical clearance margin** (`in_frame = False`)
 - **Plot:** [`docs/proof/airframe_endurance_physics.png`](proof/airframe_endurance_physics.png)
 
 ### Tier 2 — Coverage Planning & 3D Ray-Plane Georeferencing (`geo/coverage.py`, `geo/georeference.py`)
-- **Boustrophedon Survey (`9.12 ha` notched polygon):** `0.0°` optimal heading, `7` passes at `37.47 m` effective swath (`20%` overlap of `46.84 m`), `2,490 m` line + `225 m` turn = `2,715 m` total, **`0.000` unvisited gap** on outer contour under `46.84 m` swath
+- **Boustrophedon Survey (`9.12 ha` notched polygon):** `0.0°` optimal heading, `8` passes at `32.66 m` effective swath (`20%` overlap of `40.82 m`), `2,760 m` line + `229 m` turn = `2,989 m` total, **`0.006` unvisited gap** on outer contour under `40.82 m` swath
 - **Attitude Sensitivity:** At `30 m` AGL, a `10°` aircraft roll shifts the camera principal point on the ground plane by **`5.29 m`**
 - **Geofence Interlock (`TreatmentGeofence` with exclusion hole):** `2` inside-zone points permitted (`may_treat = True`), `2` outer/hole points refused (`may_treat = False`)
 - **Plot:** [`docs/proof/georef_3d_trajectory.png`](proof/georef_3d_trajectory.png)
@@ -47,10 +47,10 @@ Generated directly from repository classes into `docs/proof/physics_sim_summary.
 - **Plot:** [`docs/proof/spray_drift_envelope.png`](proof/spray_drift_envelope.png)
 
 ### ML Model Cards & IMX708 Pinhole Optics (`models/*_CARD.md`, `training/gsd_calculator.py`, `training/motion_budget.py`)
-- `aerial_sheep_yolox_s`: **AP@.50 `0.9049`**, **AP@.50:.95 `0.4664`** (`5,603` test GT boxes, Public Domain)
-- `imageweeds_yolox_s`: **AP@.50 `0.4570` / `0.673` binary**, **AP@.50:.95 `0.2590` / `0.375`** (`306` test GT boxes, CC BY 4.0)
+- `aerial_sheep_farms_yolox_s`: tested on three farms hidden from training, AP@.50 `0.968`, `0.448` and `0.295` (`16,937` test GT boxes, Public Domain). Marks 97 to 100% of sheep standing apart, `28%` in packed flocks
+- `imageweeds_tiles_yolox_s`: **AP@.50 `0.634` which weed / `0.749` weed or not**, on ground kept out of training (`445` test GT boxes on potted weeds, CC BY 4.0)
 - `weed_crop_yolox_s`: **AP@.50 `0.6893`**, **AP@.50:.95 `0.3924`** (`781` test GT boxes, CC BY 4.0, indoor propagation tray caveat)
-- `IMX708` (`6.45 mm`, `4.74 mm`, `4608 px`) -> `640 px` input = **`7.2x` linear downscale**; native GSD at `30 m` = **`0.886 cm/px`** (`1.77 ms` max exposure @ `5 m/s`, or `2.309 ms` at `Airframe.performance()`'s `1.155 cm/px` survey model)
+- `IMX708` (`6.45 mm`, `4.74 mm`, `4608 px`) -> `640 px` input = **`7.2x` linear downscale**; native GSD at `30 m` = **`0.886 cm/px`** (`1.77 ms` max exposure @ `5 m/s`)
 - **Plot:** [`docs/proof/ml_models_optics_envelope.png`](proof/ml_models_optics_envelope.png)
 
 ---

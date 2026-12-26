@@ -1,5 +1,10 @@
 # Model card — `imageweeds_yolox_s`
 
+> **Do not quote the scores below.** Found 2026-12-23: 29 of the 70 test photos
+> show ground that was also in training, and the scoring code fed the model
+> photos with red and blue swapped. Use
+> [`imageweeds_tiles_yolox_s`](imageweeds_tiles_yolox_s_CARD.md) instead.
+
 **Species-level weed detection from nadir aerial imagery.** This is the model that
 matches the product decision of 14 Sept 2026: identify mature weeds *by species*,
 because which species it is determines which chemical you reach for.

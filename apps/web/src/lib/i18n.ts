@@ -6,14 +6,18 @@
  * have a French one; tests/i18n.test.ts fails otherwise. `{name}` placeholders
  * are filled by `translate`.
  *
- * The dictionary is split across four files to keep each readable: this one
+ * The dictionary is split across six files to keep each readable: this one
  * (login, recommendations, alerts, fields, prescriptions, map), i18n-ops.ts
  * (overview, live, weather, sensors), i18n-site.ts (header, footer, shared site strings)
- * and i18n-design.ts (the design v2 strings, keys "d.k…").
+ * i18n-pages.ts (product, vision, about, pricing, evidence, phone, test flight), i18n-plan.ts (field planner) and
+ * i18n-design.ts (the design v2 strings, keys "d.k…").
  */
 
 import { designEn, designFr } from "@/lib/i18n-design";
 import { opsEn, opsFr } from "@/lib/i18n-ops";
+import { pagesEn, pagesFr } from "@/lib/i18n-pages";
+import { planEn, planFr } from "@/lib/i18n-plan";
+import { whyEn, whyFr } from "@/lib/i18n-why";
 import { siteEn, siteFr } from "@/lib/i18n-site";
 
 export type Lang = "en" | "fr";
@@ -38,7 +42,12 @@ const coreEn = {
   "shell.subtitle": "weather · soil · alerts · recommendations · map",
   "shell.simulation": "SIMULATION — synthetic demo data. Not live farm telemetry.",
   "shell.demo": "DEMO MODE — simulated sample data, no live farm connected.",
-  "shell.live": "A connected ops station is answering. This prototype is not field-validated.",
+  "shell.live": "This prototype has not been checked on a real farm.",
+  "shell.head.live": "CONNECTED: showing what your station received",
+  "shell.head.cached": "SAVED DATA: not up to date",
+  "shell.head.offline": "NO CONNECTION to your station",
+  "shell.exit": "Leave the station",
+  "shell.noControl": "This station cannot control an aircraft.",
   "shell.unreachable": "Ops station unreachable — nothing shown here is invented.",
   "shell.offlineCached": "Offline — showing data saved at {time}. Changes cannot be sent until the connection is back.",
   "shell.loggedInAs": "{name} · {role}",
@@ -97,7 +106,7 @@ const coreEn = {
   "fields.lat": "Latitude",
   "fields.lon": "Longitude",
   "fields.irrigated": "Irrigated",
-  "fields.boundary": "GeoJSON Polygon",
+  "fields.boundary": "Field planner link or GeoJSON polygon",
   "fields.boundaryTitle": "Field boundary (optional)",
   "fields.boundaryWhy": "Satellite images and prescriptions need it.",
   "fields.file": "Boundary file",
@@ -112,8 +121,7 @@ const coreEn = {
   "fields.noPrj": "The shapefile has no .prj file, so its coordinates were read as WGS84 degrees. Check the position on the map.",
   "fields.skipped": "Outlines that cannot be used: {n}",
   "fields.removeOutline": "Remove this outline",
-  "fields.paste": "Paste GeoJSON instead",
-  "fields.pasteInvalid": "The pasted boundary is not valid JSON.",
+  "fields.paste": "Paste a planner link or GeoJSON instead",
   "fields.err.type": "Use a .kml, .zip (shapefile) or .geojson file. Save a .kmz as .kml, and zip a .shp together with its .shx, .dbf and .prj files.",
   "fields.err.tooLarge": "This file is larger than 3 MB. Export only the fields you need.",
   "fields.err.zipTooBig": "This zip unpacks to more than 20 MB. Zip only the shapefile.",
@@ -131,6 +139,8 @@ const coreEn = {
   "fields.err.tooSmall": "The outline is smaller than 0.05 ha.",
   "fields.err.tooLargeArea": "The outline is larger than 2,000 ha.",
   "fields.err.demo": "Demo mode is read-only: files cannot be read here and nothing is saved.",
+  "fields.badBoundary": "That outline is not a planner link or valid GeoJSON.",
+  "fields.openPlanner": "Draw it in the field planner",
   "fields.add": "Add or update field",
   "fields.saved": "Saved {id}.",
   "fields.empty": "No fields yet.",
@@ -149,12 +159,12 @@ const coreEn = {
   "rx.product": "Product",
   "rx.unit": "Unit",
   "rx.field": "Field",
-  "rx.cellsOn": "Cells on",
-  "rx.treated": "Treated ha",
+  "rx.cellsOn": "Squares to spray",
+  "rx.treated": "Area (ha)",
   "rx.total": "Total product",
   "rx.status": "Status",
-  "rx.validated": "Validated",
-  "rx.notValidated": "Not approvable",
+  "rx.validated": "Ready to approve",
+  "rx.notValidated": "Cannot be approved yet",
   "rx.approved": "Approved by {name}",
   "rx.wind": "Measured wind now (m/s)",
   "rx.approve": "Approve",
@@ -177,7 +187,7 @@ const coreEn = {
 } as const;
 
 /** Every English string: the screens people work in, the ops pages, and the public site. */
-export const en = { ...coreEn, ...opsEn, ...siteEn, ...designEn } as const;
+export const en = { ...coreEn, ...opsEn, ...siteEn, ...pagesEn, ...planEn, ...whyEn, ...designEn } as const;
 
 export type Key = keyof typeof en;
 
@@ -199,7 +209,12 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "shell.subtitle": "météo · sol · alertes · recommandations · carte",
   "shell.simulation": "SIMULATION — données de démonstration synthétiques. Pas la télémétrie réelle de la ferme.",
   "shell.demo": "MODE DÉMO — données d’exemple simulées, aucune ferme réelle n’est connectée.",
-  "shell.live": "Un poste d’exploitation connecté répond. Ce prototype n’est pas validé sur le terrain.",
+  "shell.live": "Ce prototype n’a pas été vérifié dans une vraie ferme.",
+  "shell.head.live": "CONNECTÉ : voici ce que votre poste a reçu",
+  "shell.head.cached": "DONNÉES ENREGISTRÉES : pas à jour",
+  "shell.head.offline": "AUCUNE CONNEXION avec votre poste",
+  "shell.exit": "Quitter le poste",
+  "shell.noControl": "Ce poste ne peut pas commander un aéronef.",
   "shell.unreachable": "Poste d’exploitation injoignable — rien de ce qui est affiché n’est inventé.",
   "shell.offlineCached": "Hors ligne — données enregistrées à {time}. Les modifications ne peuvent pas être envoyées avant le retour de la connexion.",
   "shell.loggedInAs": "{name} · {role}",
@@ -258,7 +273,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "fields.lat": "Latitude",
   "fields.lon": "Longitude",
   "fields.irrigated": "Irrigué",
-  "fields.boundary": "Polygone GeoJSON",
+  "fields.boundary": "Lien du planificateur ou polygone GeoJSON",
   "fields.boundaryTitle": "Limite du champ (facultatif)",
   "fields.boundaryWhy": "Requise pour les images satellite et les prescriptions.",
   "fields.file": "Fichier de limite",
@@ -273,8 +288,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "fields.noPrj": "Le shapefile n’a pas de fichier .prj; ses coordonnées ont été lues comme des degrés WGS84. Vérifiez la position sur la carte.",
   "fields.skipped": "Contours inutilisables : {n}",
   "fields.removeOutline": "Retirer ce contour",
-  "fields.paste": "Coller du GeoJSON à la place",
-  "fields.pasteInvalid": "La limite collée n’est pas du JSON valide.",
+  "fields.paste": "Coller un lien du planificateur ou du GeoJSON à la place",
   "fields.err.type": "Utilisez un fichier .kml, .zip (shapefile) ou .geojson. Enregistrez un .kmz en .kml, et compressez un .shp avec ses fichiers .shx, .dbf et .prj.",
   "fields.err.tooLarge": "Ce fichier dépasse 3 Mo. Exportez seulement les champs nécessaires.",
   "fields.err.zipTooBig": "Ce zip dépasse 20 Mo une fois décompressé. Compressez seulement le shapefile.",
@@ -292,6 +306,8 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "fields.err.tooSmall": "Le contour fait moins de 0,05 ha.",
   "fields.err.tooLargeArea": "Le contour fait plus de 2 000 ha.",
   "fields.err.demo": "Le mode démo est en lecture seule : aucun fichier ne peut être lu ici et rien n’est enregistré.",
+  "fields.badBoundary": "Ce contour n’est ni un lien du planificateur ni du GeoJSON valide.",
+  "fields.openPlanner": "Le tracer dans le planificateur",
   "fields.add": "Ajouter ou modifier le champ",
   "fields.saved": "{id} enregistré.",
   "fields.empty": "Aucun champ pour l’instant.",
@@ -310,12 +326,12 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "rx.product": "Produit",
   "rx.unit": "Unité",
   "rx.field": "Champ",
-  "rx.cellsOn": "Cellules actives",
-  "rx.treated": "ha traités",
+  "rx.cellsOn": "Carrés à pulvériser",
+  "rx.treated": "Surface (ha)",
   "rx.total": "Produit total",
   "rx.status": "Statut",
-  "rx.validated": "Validée",
-  "rx.notValidated": "Non approuvable",
+  "rx.validated": "Prête à approuver",
+  "rx.notValidated": "Ne peut pas encore être approuvée",
   "rx.approved": "Approuvée par {name}",
   "rx.wind": "Vent mesuré maintenant (m/s)",
   "rx.approve": "Approuver",
@@ -337,7 +353,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "offline.body": "Les dernières données enregistrées sur cet appareil sont affichées. Rien de ce que vous modifiez n’est envoyé avant le retour de la connexion.",
 };
 
-export const fr: Record<Key, string> = { ...coreFr, ...opsFr, ...siteFr, ...designFr };
+export const fr: Record<Key, string> = { ...coreFr, ...opsFr, ...siteFr, ...pagesFr, ...planFr, ...whyFr, ...designFr };
 
 const DICTS: Record<Lang, Record<Key, string>> = { en, fr };
 
@@ -348,4 +364,11 @@ export function translate(lang: Lang, key: Key, vars?: Record<string, string | n
 
 export function parseLang(value: string | undefined | null): Lang | undefined {
   return value === "fr" || value === "en" ? value : undefined;
+}
+
+/** A station's timestamp as a date to read, in the reader's own time zone. Anything else is shown as it came. */
+export function readableTime(lang: Lang, ts: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts;
+  return d.toLocaleString(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short" });
 }

@@ -7,14 +7,14 @@ import {
   detectionShowAt,
   fmtT,
   parseT,
-  pathAt,
   SCENARIO_EVENTS,
   SCENARIO_TOTAL,
   seriesAt,
   seriesText,
-  surveyPath,
+  surveyAt,
   tracePoints,
 } from "@/lib/ops-scenario";
+import { DEMO_FIELDS, demoGet } from "@/lib/ops-demo";
 
 describe("synthetic time", () => {
   it("formats t+mm:ss and never looks like a clock time", () => {
@@ -36,14 +36,15 @@ describe("synthetic time", () => {
 });
 
 describe("synthetic series", () => {
-  it("matches the design's closed-form functions at known points", () => {
+  it("flies the survey the aircraft is designed for", () => {
     expect(seriesAt("alt", 0)).toBe(0);
-    expect(seriesAt("alt", 20)).toBe(40);
-    expect(seriesAt("spd", 0)).toBe(3);
+    expect(seriesAt("alt", 15)).toBe(30); // the designed survey height
+    expect(seriesAt("spd", 0)).toBe(0);
+    expect(seriesAt("spd", 15)).toBe(5); // the designed survey speed
     expect(seriesAt("bat", 0)).toBe(100);
-    expect(seriesAt("bat", 900)).toBe(71);
+    expect(seriesAt("bat", 900)).toBe(40); // 15 of 25.1 minutes
     expect(seriesAt("sat", 0)).toBe(14);
-    expect(seriesText("alt", 20)).toBe("40.0");
+    expect(seriesText("alt", 15)).toBe("30.0");
     expect(seriesText("hdg", 0)).toMatch(/^\d+$/);
   });
 
@@ -64,30 +65,55 @@ describe("synthetic series", () => {
   });
 });
 
-describe("simulated flight path", () => {
-  const box: [number, number, number, number] = [45.0, -75.0, 45.01, -74.99];
+describe("simulated flight", () => {
+  const field = DEMO_FIELDS[0].boundary!.coordinates[0].slice(0, -1).map(([lng, lat]) => [lat, lng] as [number, number]);
+  const box = [Math.min(...field.map((p) => p[0])), Math.min(...field.map((p) => p[1])), Math.max(...field.map((p) => p[0])), Math.max(...field.map((p) => p[1]))];
 
-  it("stays inside the box and starts empty", () => {
-    const path = surveyPath(box);
-    for (const [lat, lng] of path) {
-      expect(lat).toBeGreaterThanOrEqual(box[0]);
-      expect(lat).toBeLessThanOrEqual(box[2]);
-      expect(lng).toBeGreaterThanOrEqual(box[1]);
-      expect(lng).toBeLessThanOrEqual(box[3]);
+  it("follows the planned passes and stays inside the field", () => {
+    for (let t = 0; t <= SCENARIO_TOTAL; t += 5) {
+      const { point: [lat, lng], upTo } = surveyAt(field, t)!;
+      expect(lat).toBeGreaterThanOrEqual(box[0] - 1e-6);
+      expect(lat).toBeLessThanOrEqual(box[2] + 1e-6);
+      expect(lng).toBeGreaterThanOrEqual(box[1] - 1e-6);
+      expect(lng).toBeLessThanOrEqual(box[3] + 1e-6);
+      expect(upTo[upTo.length - 1]).toEqual([lat, lng]);
     }
-    expect(pathAt(path, 0).point).toEqual(path[0]);
-    expect(pathAt(path, 1).point).toEqual(path[path.length - 1]);
-    expect(pathAt([], 0.5).point).toBeNull();
   });
 
-  it("moves forward as time advances", () => {
-    const path = surveyPath(box);
-    expect(pathAt(path, 0.5).upTo.length).toBeGreaterThan(pathAt(path, 0.1).upTo.length);
+  it("starts at the first pass, waits for the climb, then moves on", () => {
+    const start = surveyAt(field, 0)!;
+    expect(start.point).toEqual(start.path[0]);
+    expect(surveyAt(field, 15)!.point).toEqual(start.path[0]);
+    expect(surveyAt(field, 600)!.upTo.length).toBeGreaterThan(surveyAt(field, 100)!.upTo.length);
+  });
+
+  it("agrees with the live screen: same heading, and passes that start when the log says", () => {
+    for (const t of [60, 200, 400, 600, 700, 880]) {
+      const off = Math.abs(surveyAt(field, t)!.heading - seriesAt("hdg", t)) % 360;
+      expect(Math.min(off, 360 - off)).toBeLessThanOrEqual(3);
+    }
+    for (const at of [342, 669]) {
+      expect(SCENARIO_EVENTS.some((e) => e.at === at)).toBe(true);
+      expect(surveyAt(field, at + 3)!.upTo.length).toBe(surveyAt(field, at - 20)!.upTo.length + 2);
+    }
+  });
+
+  it("has no answer for an outline that cannot be planned", () => {
+    expect(surveyAt([[52, -106], [52, -106.01]], 0)).toBeNull();
+  });
+
+  it("reveals each demo weed as the aircraft passes it", () => {
+    const weeds = (demoGet(["map", "detections"], new URLSearchParams()).body as { features: { geometry: { coordinates: number[] } }[] }).features;
+    weeds.forEach((w, i) => {
+      const [lat, lng] = surveyAt(field, detectionShowAt(i, weeds.length))!.point;
+      expect(w.geometry.coordinates[0]).toBeCloseTo(lng, 5);
+      expect(w.geometry.coordinates[1]).toBeCloseTo(lat, 5);
+    });
   });
 
   it("reveals demo detections spread across the scenario", () => {
     const times = [0, 1, 2].map((i) => detectionShowAt(i, 3));
-    expect(times).toEqual([225, 450, 675]);
+    expect(times).toEqual([150, 450, 750]);
   });
 });
 

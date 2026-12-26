@@ -3,7 +3,8 @@
 Glue between the store (fields, station weather, soil probes) and the pure
 models in `agri_edge.agronomy`. Weather comes from Open-Meteo (cached an hour;
 a stale cache beats nothing when the farm's link drops) merged with the farm's
-own station days, which win wherever they are complete.
+own station days, which win wherever they are complete. Days older than the
+forecast service gives, back to seeding, are fetched once and kept.
 """
 
 from __future__ import annotations
@@ -13,13 +14,20 @@ import logging
 import sqlite3
 import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Callable, Optional
 
 from ..agronomy.crops import get_crop
 from ..agronomy.engine import FieldProfile, assess_field
-from ..agronomy.gdd import accumulate
-from ..agronomy.weather import WeatherSeries, fetch_open_meteo, merge_station, station_days
+from ..agronomy.gdd import SEASON_MAX_DAYS, accumulate
+from ..agronomy.weather import (
+    Day,
+    WeatherSeries,
+    fetch_open_meteo,
+    fetch_open_meteo_history,
+    merge_station,
+    station_days,
+)
 from .boundary_import import validate_polygon
 from .store import OpsStore
 
@@ -27,9 +35,15 @@ log = logging.getLogger(__name__)
 
 WEATHER_TTL_S = 3600.0
 _cache: dict[tuple[float, float], WeatherSeries] = {}
+# Every past day fetched so far, so a season is downloaded once and then only grows.
+_past: dict[tuple[float, float], dict[date, Day]] = {}
+# The last request for older days: (earliest day asked for, when). At most one per TTL.
+_past_asked: dict[tuple[float, float], tuple[date, float]] = {}
 _cache_lock = threading.Lock()
 # Replaceable for tests and for an offline station: (lat, lon) -> WeatherSeries.
 weather_provider: Callable[[float, float], WeatherSeries] = fetch_open_meteo
+# The same for older days: (lat, lon, first day, last day) -> days.
+history_provider: Callable[[float, float, date, date], list[Day]] = fetch_open_meteo_history
 
 
 # -- fields ------------------------------------------------------------------------
@@ -86,7 +100,9 @@ def upsert_field(store: OpsStore, data: dict) -> FieldProfile:
 # -- weather -----------------------------------------------------------------------
 
 
-def weather_for(store: OpsStore, lat: float, lon: float, elevation_m: float) -> WeatherSeries:
+def weather_for(store: OpsStore, lat: float, lon: float, elevation_m: float,
+                since: Optional[date] = None) -> WeatherSeries:
+    """Forecast and recent past, plus the days back to `since` when it is given."""
     key = (round(lat, 2), round(lon, 2))
     with _cache_lock:
         cached = _cache.get(key)
@@ -95,14 +111,45 @@ def weather_for(store: OpsStore, lat: float, lon: float, elevation_m: float) -> 
             fresh = weather_provider(lat, lon)
             with _cache_lock:
                 _cache[key] = fresh
+                _past.setdefault(key, {}).update(
+                    {d.date: d for d in fresh.days if d.source == "model"})
             cached = fresh
         except Exception as exc:  # noqa: BLE001 - offline is normal on a farm
             log.warning("weather fetch failed (%s); using %s", exc,
                         "stale cache" if cached else "station data only")
     series = cached or WeatherSeries(lat, lon, elevation_m, provider="station-only")
+    if cached and since:
+        series = _back_to(since, cached, key, lat, lon)
     measured = [o for o in store.weather if not o.synthetic]
     if measured:
         series = merge_station(_copy(series), station_days(measured, lat, elevation_m))
+    return series
+
+
+def _back_to(since: date, recent: WeatherSeries, key: tuple[float, float],
+             lat: float, lon: float) -> WeatherSeries:
+    """`recent` with the days from `since` up to it, asking only for days not already held."""
+    held = {d.date for d in recent.days}
+    today = datetime.now(timezone.utc).date()
+    older = [d for d in (since + timedelta(days=i) for i in range((today - since).days))
+             if d not in held]
+    with _cache_lock:
+        past = _past.setdefault(key, {})
+        missing = [d for d in older if d not in past]
+        asked_from, asked_at = _past_asked.get(key, (date.max, 0.0))
+    now = time.time()
+    online = now - recent.fetched_at <= WEATHER_TTL_S
+    if missing and online and (missing[0] < asked_from or now - asked_at > WEATHER_TTL_S):
+        fetched: list[Day] = []
+        try:
+            fetched = history_provider(lat, lon, missing[0], missing[-1])
+        except Exception as exc:  # noqa: BLE001 - the stage is then reported as unknown
+            log.warning("weather history fetch failed (%s)", exc)
+        with _cache_lock:
+            past.update({d.date: d for d in fetched})
+            _past_asked[key] = (missing[0], now)
+    series = _copy(recent)
+    series.days = sorted([past[d] for d in older if d in past] + recent.days, key=lambda d: d.date)
     return series
 
 
@@ -114,6 +161,8 @@ def _copy(ws: WeatherSeries) -> WeatherSeries:
 def clear_weather_cache() -> None:
     with _cache_lock:
         _cache.clear()
+        _past.clear()
+        _past_asked.clear()
 
 
 # -- soil probes -----------------------------------------------------------------
@@ -150,6 +199,12 @@ def probe_vwc(store: OpsStore, zone_ids: Optional[list[str]] = None) -> dict[dat
 # -- assessment ------------------------------------------------------------------
 
 
+def _season_start(prof: FieldProfile, today: date) -> Optional[date]:
+    """The seeding date, or None when the season is over by the calendar and needs no weather."""
+    seeded = date.fromisoformat(prof.seeded)
+    return seeded if (today - seeded).days <= SEASON_MAX_DAYS else None
+
+
 def assess(store: OpsStore, field_id: str, today: Optional[date] = None,
            zone_ids: Optional[list[str]] = None) -> dict:
     _init(store)
@@ -157,7 +212,7 @@ def assess(store: OpsStore, field_id: str, today: Optional[date] = None,
     if prof is None:
         raise KeyError(f"unknown field {field_id}")
     today = today or datetime.now(timezone.utc).date()
-    ws = weather_for(store, prof.lat, prof.lon, prof.elevation_m)
+    ws = weather_for(store, prof.lat, prof.lon, prof.elevation_m, _season_start(prof, today))
     return assess_field(prof, ws, today, probe_vwc=probe_vwc(store, zone_ids) or None)
 
 
@@ -178,7 +233,7 @@ def season_summary(store: OpsStore, field_id: str, today: Optional[date] = None)
     _init(store)
     prof = store.fields[field_id]  # type: ignore[attr-defined]
     today = today or datetime.now(timezone.utc).date()
-    ws = weather_for(store, prof.lat, prof.lon, prof.elevation_m)
+    ws = weather_for(store, prof.lat, prof.lon, prof.elevation_m, _season_start(prof, today))
     s = accumulate(get_crop(prof.crop), date.fromisoformat(prof.seeded),
-                   [(d.date, d.t_max, d.t_min) for d in ws.days if d.date < today])
+                   [(d.date, d.t_max, d.t_min) for d in ws.days if d.date < today], today)
     return s.to_dict()

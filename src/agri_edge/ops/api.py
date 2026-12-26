@@ -10,9 +10,11 @@ import base64
 import hmac
 import ipaddress
 import json
+import math
 import mimetypes
 import os
 import threading
+from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Optional
@@ -20,7 +22,7 @@ from urllib.parse import parse_qs, urlparse
 
 from .store import get_store, reset_store, OpsStore
 from .simulate import seed_demo
-from .geo import demo_farm_geojson, TIME_RANGES, filter_by_time_range
+from .geo import demo_farm_geojson, farm_geojson, TIME_RANGES, filter_by_time_range
 from .derived import derive_from_weather, gdd_stub
 from .irrigation import irrigation_dashboard, rule_based_irrigation
 from .vra import make_demo_prescription, validate_prescription, feedback_map_stub, approve_prescription, list_cells
@@ -36,6 +38,8 @@ from .alerts import InvalidTransition
 from . import agronomy_service, auth, prescription_service, satellite_service
 from .boundary_import import MAX_FILE_BYTES, BoundaryError, parse_boundary_file
 from .ingest import detections_geojson, ingest, replay_ingest_log
+from .patches import patches_gpx, scouting_list
+from .spray_check import compare_flights
 from .types import AlertState, utcnow, new_id
 
 UI_DIR = Path(__file__).parent / "ui"
@@ -100,6 +104,26 @@ def _optional_float(value: Any, name: str) -> Optional[float]:
         return float(value)
     except (TypeError, ValueError):
         raise BadRequest(f"{name} must be a number, got {value!r}") from None
+
+
+def _bbox(value: str) -> tuple[float, float, float, float]:
+    try:
+        west, south, east, north = (float(v) for v in value.split(","))
+    except ValueError:
+        west = south = east = north = math.nan
+    if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):   # also refuses nan
+        raise BadRequest(f"bbox must be 'west,south,east,north' in degrees, got {value!r}")
+    return west, south, east, north
+
+
+def _latlon(value: str) -> tuple[float, float]:
+    try:
+        lat, lon = (float(v) for v in value.split(","))
+    except ValueError:
+        raise BadRequest(f"from must be 'lat,lon', got {value!r}") from None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        raise BadRequest(f"from is not a place on Earth: {value!r}")
+    return lat, lon
 
 
 def _write_refusal(handler: BaseHTTPRequestHandler, check_token: bool = True) -> Optional[tuple[int, str]]:
@@ -271,7 +295,9 @@ class OpsHandler(BaseHTTPRequestHandler):
                     "alerts": [a.to_dict() for a in store.alerts.list_alerts()],
                 })
             if path == "/api/ops/map" or path == "/api/ops/map/geojson":
-                return _json(self, 200, {**_banner(store), **demo_farm_geojson()})
+                farm = (demo_farm_geojson() if store.simulation_mode else
+                        farm_geojson(agronomy_service.list_fields(store), store.devices.values()))
+                return _json(self, 200, {**_banner(store), **farm})
             if path == "/api/ops/fields":
                 return _json(self, 200, {**_banner(store), "fields": [
                     f.to_dict() for f in agronomy_service.list_fields(store)]})
@@ -322,7 +348,39 @@ class OpsHandler(BaseHTTPRequestHandler):
                     return _binary(self, data, "application/zip", f"{parts[0]}_{fmt}.zip")
                 return _json(self, 404, {"error": "not found", "path": path})
             if path == "/api/ops/map/detections":
-                return _json(self, 200, {**_banner(store), **detections_geojson(store)})
+                box = _bbox(qs["bbox"][0]) if "bbox" in qs else None
+                return _json(self, 200, {**_banner(store), **detections_geojson(store, bbox=box)})
+            if path == "/api/ops/patches/compare":
+                q = {k: v[0] for k, v in qs.items()}
+                if "sprayed" not in q:
+                    raise BadRequest("sprayed is required: the date or time the field was sprayed")
+                labels = {x for v in qs.get("label", []) for x in v.split(",") if x}
+                try:
+                    report = compare_flights(
+                        store.detections, list(store.photos.values()), sprayed=q["sprayed"],
+                        field_id=q.get("field"), labels=labels or None,
+                        min_confidence=_optional_float(q.get("min_confidence"), "min_confidence") or 0.0)
+                except ValueError as exc:
+                    raise BadRequest(str(exc)) from None
+                return _json(self, 200, {**_banner(store), **report})
+            if path == "/api/ops/patches":
+                # Overlapping detections merged into places to walk to, in order.
+                q = {k: v[0] for k, v in qs.items()}
+                fmt = q.get("format", "geojson")
+                if fmt not in ("geojson", "gpx"):
+                    raise BadRequest(f"format must be geojson or gpx, got {fmt!r}")
+                labels = {x for v in qs.get("label", []) for x in v.split(",") if x}
+                try:
+                    listing = scouting_list(
+                        store.detections, field_id=q.get("field"), since=q.get("since"),
+                        labels=labels or None,
+                        min_confidence=_optional_float(q.get("min_confidence"), "min_confidence") or 0.0,
+                        start=_latlon(q["from"]) if "from" in q else None)
+                except ValueError as exc:
+                    raise BadRequest(str(exc)) from None
+                if fmt == "gpx":
+                    return _binary(self, patches_gpx(listing), "application/gpx+xml", "weeds_to_check.gpx")
+                return _json(self, 200, {**_banner(store), **listing})
             if path == "/api/ops/map/layers":
                 layers = [m.to_dict() for m in store.map_assets.values()]
                 return _json(self, 200, {**_banner(store), "layers": layers, "time_ranges": list(TIME_RANGES)})
@@ -473,15 +531,44 @@ class OpsHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001
             return _json(self, 500, {"error": str(exc)})
 
+    def _discard_body(self) -> None:
+        """Read what the client is still sending before refusing it.
+
+        Closing with unread data makes Windows reset the connection, and the
+        client then sees a dropped line instead of the reason. Bounded in size
+        and time: this runs for callers who have not been authorised.
+        """
+        self.close_connection = True
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return
+        path = urlparse(self.path).path.rstrip("/")
+        if 0 < length <= BODY_LIMITS.get(path, MAX_BODY_BYTES):
+            self.connection.settimeout(2.0)
+            try:
+                self.rfile.read(length)
+            except OSError:
+                pass
+
+    def send_error(self, code, message=None, explain=None) -> None:
+        # PUT, PATCH and DELETE have no handler; the base class refuses them
+        # without reading the body.
+        if code == HTTPStatus.NOT_IMPLEMENTED:
+            self._discard_body()
+        super().send_error(code, message, explain)
+
     def do_POST(self) -> None:  # noqa: N802
         store = get_store()
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
         refusal = _write_refusal(self, check_token=not auth.auth_enabled(store))
         if refusal is not None:
+            self._discard_body()
             return _json(self, refusal[0], {"error": refusal[1]})
         denied = self._authorize(store, "POST", path)
         if denied is not None:
+            self._discard_body()
             return _json(self, denied[0], {"error": denied[1], "auth_required": True})
         try:
             length = int(self.headers.get("Content-Length") or 0)

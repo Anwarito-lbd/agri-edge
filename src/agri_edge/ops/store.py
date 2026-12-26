@@ -53,6 +53,8 @@ class OpsStore:
         self.sensors: dict[str, SensorReading] = {}
         self.sensor_readings: list[SensorReading] = []
         self.detections: list[dict] = []
+        # What each photo covered, by photo. Rebuilt from the ingest log on restart.
+        self.photos: dict[str, dict] = {}
         self.health: dict[str, DeviceHealth] = {}
         self.water_sources: dict[str, WaterSource] = {}
         self.tanks: dict[str, Tank] = {}

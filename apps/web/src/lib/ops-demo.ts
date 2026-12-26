@@ -22,37 +22,44 @@ import type {
   PrescriptionSummary,
   Recommendation,
   SoilRow,
+  SprayReport,
+  SprayStatus,
   WeatherObs,
 } from "@/lib/ops-types";
+import { detectionShowAt, surveyAt } from "@/lib/ops-scenario";
+import { areaHa, centreOf, toLatLng, toLocal, type LatLng } from "@/lib/planner";
 
 export const DEMO_TS = "2026-09-15T12:00:00Z";
 
 const FLAGS = { demo: true, simulation: true, synthetic: true, banner: "SIMULATION" } as const;
 
-type Ring = number[][];
-
-/** Closed rectangle ring in [lon, lat] order. */
-function rect(lat: number, lon: number, dLat: number, dLon: number): Ring {
-  return [
-    [lon - dLon, lat - dLat],
-    [lon + dLon, lat - dLat],
-    [lon + dLon, lat + dLat],
-    [lon - dLon, lat + dLat],
-    [lon - dLon, lat - dLat],
-  ];
+/** Rough ellipse, `rx` by `ry` metres, as a closed [lon, lat] ring. Real patches are not square. */
+function patch([lat, lon]: LatLng, rx: number, ry: number): number[][] {
+  const ring = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * 2 * Math.PI;
+    const r = 1 + 0.1 * Math.sin(3 * a + 1);
+    return toLatLng([rx * r * Math.cos(a), ry * r * Math.sin(a)], [lat, lon]);
+  });
+  return closed(ring);
 }
+const closed = (ring: LatLng[]) => [...ring, ring[0]].map(([lat, lon]) => [round(lon, 6), round(lat, 6)]);
 
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 // --- Fields ---------------------------------------------------------------
+// Three outlines traced over the satellite picture of open prairie in Saskatchewan, so the
+// map looks like farmland. Everything said about them is made up; they stand for no real farm.
 
 const FIELD_SPECS = [
-  { id: "demo-field-a", name: "Demo field A (canola)", crop: "canola", seeded: "2026-05-12", soil: "loam", lat: 45.4075, lon: -75.7, irrigated: false },
-  { id: "demo-field-b", name: "Demo field B (spring wheat)", crop: "spring_wheat", seeded: "2026-05-06", soil: "silt_loam", lat: 45.4035, lon: -75.689, irrigated: false },
-  { id: "demo-field-c", name: "Demo field C (potato)", crop: "potato", seeded: "2026-05-20", soil: "sandy_loam", lat: 45.401, lon: -75.699, irrigated: true },
+  { id: "demo-field-a", name: "Demo field A (canola)", crop: "canola", seeded: "2026-05-12", soil: "loam", irrigated: false, box: [52.3326, -106.0819, 52.3468, -106.0762], weak: [52.339, -106.0801], size: [115, 130] },
+  { id: "demo-field-b", name: "Demo field B (spring wheat)", crop: "spring_wheat", seeded: "2026-05-06", soil: "silt_loam", irrigated: false, box: [52.3327, -106.088, 52.3396, -106.0821], weak: [52.3336, -106.0866], size: [70, 80] },
+  { id: "demo-field-c", name: "Demo field C (potato)", crop: "potato", seeded: "2026-05-20", soil: "sandy_loam", irrigated: true, box: [52.3254, -106.0879, 52.3324, -106.0763], weak: [52.331, -106.0859], size: [120, 110] },
 ] as const;
 
-const FIELD_HALF = { dLat: 0.0014, dLon: 0.002 };
+type Spec = (typeof FIELD_SPECS)[number];
+
+/** Corners as [lat, lng], from the box [south, west, north, east]. */
+const ringOf = ({ box: [s, w, n, e] }: Spec): LatLng[] => [[s, w], [s, e], [n, e], [n, w]];
 
 export const DEMO_FIELDS: FieldProfile[] = FIELD_SPECS.map((f) => ({
   field_id: f.id,
@@ -60,10 +67,10 @@ export const DEMO_FIELDS: FieldProfile[] = FIELD_SPECS.map((f) => ({
   crop: f.crop,
   seeded: f.seeded,
   soil: f.soil,
-  lat: f.lat,
-  lon: f.lon,
+  lat: round(centreOf(ringOf(f))[0], 5),
+  lon: round(centreOf(ringOf(f))[1], 5),
   irrigated: f.irrigated,
-  boundary: { type: "Polygon", coordinates: [rect(f.lat, f.lon, FIELD_HALF.dLat, FIELD_HALF.dLon)] },
+  boundary: { type: "Polygon", coordinates: [closed(ringOf(f))] },
 }));
 
 // --- Devices --------------------------------------------------------------
@@ -76,19 +83,20 @@ export const DEMO_DEVICES: DeviceRow[] = [
 ];
 
 const PROBE_POINT: Record<string, [number, number]> = {
-  "WX-DEMO-01": [-75.7015, 45.4083],
-  "SP-DEMO-01": [-75.6992, 45.4071],
-  "SP-DEMO-02": [-75.6882, 45.4031],
-  "SP-DEMO-03": [-75.6987, 45.4006],
+  "WX-DEMO-01": [-106.0765, 52.3465],
+  "SP-DEMO-01": [-106.0785, 52.3425],
+  "SP-DEMO-02": [-106.085, 52.337],
+  "SP-DEMO-03": [-106.0815, 52.329],
 };
 
 function health() {
   return DEMO_DEVICES.map((d) => ({
     device_id: d.device_id,
-    status: (d.battery_pct ?? 100) < 25 ? "LOW_BATTERY" : "OK",
+    ts: DEMO_TS,
+    online: true,
+    error_code: null,
     battery_pct: d.battery_pct,
     signal_rssi: d.signal_rssi,
-    last_seen: d.last_seen,
     synthetic: true,
   }));
 }
@@ -151,12 +159,12 @@ function soilRows(): SoilRow[] {
   for (const dev of DEMO_DEVICES.filter((d) => d.device_type === "soil_probe")) {
     for (const [i, depth] of [10, 20, 40].entries()) {
       rows.push({
-        reading_id: `soil-${dev.device_id}-${depth}`,
-        device_id: dev.device_id,
+        obs_id: `soil-${dev.device_id}-${depth}`,
+        probe_id: dev.device_id,
         zone_id: dev.zone_id ?? undefined,
         depth_cm: depth,
         moisture_pct: base[dev.device_id] + i * 3,
-        temp: { value_c: round(13.5 - i * 0.9, 1), kind: "MEASURED" },
+        soil_temp: { value_c: round(13.5 - i * 0.9, 1), kind: "MEASURED" },
         quality: "SAMPLE",
         ts: DEMO_TS,
         synthetic: true,
@@ -179,11 +187,10 @@ function farmGeo(): FeatureCollection {
     });
   }
   // One management zone inside field A.
-  const a = FIELD_SPECS[0];
   features.push({
     type: "Feature",
     id: "zone-demo-a1",
-    geometry: { type: "Polygon", coordinates: [rect(a.lat + 0.0006, a.lon - 0.0008, 0.0006, 0.0009)] },
+    geometry: { type: "Polygon", coordinates: [patch([52.334, -106.0778], 90, 110)] },
     properties: { layer: "zone", name: "Demo zone A1", synthetic: true },
   });
   for (const d of DEMO_DEVICES) {
@@ -197,65 +204,109 @@ function farmGeo(): FeatureCollection {
   return { type: "FeatureCollection", features };
 }
 
+/** Three weeds, each where the simulated aircraft is when the replay reveals it (lib/ops-scenario.ts). */
+const WEEDS: { id: string; label: string; at: LatLng }[] = ["weed cluster (sample)", "weed cluster (sample)", "weed candidate (sample)"].map(
+  (label, i, all) => ({ id: `det-demo-${i + 1}`, label, at: surveyAt(ringOf(FIELD_SPECS[0]), detectionShowAt(i, all.length))!.point }),
+);
+
 function detectionsGeo(): FeatureCollection {
-  const pts: [string, string, number, number][] = [
-    ["det-demo-1", "weed cluster (sample)", -75.7012, 45.4079],
-    ["det-demo-2", "weed cluster (sample)", -75.6988, 45.4069],
-    ["det-demo-3", "weed candidate (sample)", -75.6891, 45.4039],
-  ];
   return {
     type: "FeatureCollection",
-    features: pts.map(([id, label, lon, lat]) => ({
+    features: WEEDS.map(({ id, label, at }) => ({
       type: "Feature" as const,
       id,
-      geometry: { type: "Point" as const, coordinates: [lon, lat] as [number, number] },
+      geometry: { type: "Point" as const, coordinates: [round(at[1], 6), round(at[0], 6)] as [number, number] },
       properties: { label, ts: DEMO_TS, synthetic: true },
     })),
   };
 }
 
+/** Made-up places in a field: how far across and up it (0 to 1), and what the second flight found there. */
+const SPRAY_PLACES: [number, number, SprayStatus][] = [
+  [0.22, 0.12, "not_seen_again"], [0.55, 0.16, "not_seen_again"], [0.8, 0.22, "not_seen_again"],
+  [0.35, 0.3, "still_there"], [0.44, 0.33, "still_there"], [0.4, 0.38, "still_there"],
+  [0.72, 0.42, "not_seen_again"], [0.18, 0.5, "not_seen_again"], [0.6, 0.55, "not_seen_again"],
+  [0.85, 0.6, "new"], [0.3, 0.68, "not_seen_again"], [0.66, 0.74, "not_seen_again"],
+  [0.93, 0.9, "not_photographed"], [0.95, 0.95, "not_photographed"],
+];
+
+function sprayReport(fieldId: string): SprayReport {
+  const { id, box: [s, w, n, e] } = FIELD_SPECS.find((f) => f.id === fieldId) ?? FIELD_SPECS[0];
+  const counts = { still_there: 0, new: 0, unknown_before: 0, not_seen_again: 0, not_photographed: 0 };
+  let stop = 0;
+  const features = SPRAY_PLACES.map(([x, y, status], i) => {
+    counts[status] += 1;
+    return {
+      type: "Feature" as const,
+      id: `${id}-place-${i + 1}`,
+      geometry: { type: "Point" as const, coordinates: [round(w + x * (e - w), 6), round(s + y * (n - s), 6)] as [number, number] },
+      properties: {
+        status,
+        stop: status === "still_there" || status === "new" ? ++stop : null,
+        label: "weed cluster (sample)",
+        search_radius_m: 3,
+        synthetic: true,
+      },
+    };
+  });
+  const flight = (day: string) => ({ from: `${day}T15:00:00Z`, to: `${day}T15:40:00Z`, photos: 640, height_m: 17 });
+  return {
+    type: "FeatureCollection", features, counts, warnings: [],
+    sprayed: "2026-06-20T14:00:00Z", before: flight("2026-06-19"), after: flight("2026-07-04"),
+  };
+}
+
 function satelliteGeo(fieldId: string): FeatureCollection {
-  const spec = FIELD_SPECS.find((f) => f.id === fieldId) ?? FIELD_SPECS[0];
+  const { id, weak, size } = FIELD_SPECS.find((f) => f.id === fieldId) ?? FIELD_SPECS[0];
+  const at: LatLng = [weak[0], weak[1]];
+  const walk = patch(at, size[0] * 1.25, size[1] * 1.25);
+  const ha = areaHa(walk.map(([lon, lat]) => toLocal([lat, lon], at)));
   return {
     type: "FeatureCollection",
     features: [
       {
         type: "Feature",
-        id: `${spec.id}-ndvi-1`,
-        geometry: { type: "Polygon", coordinates: [rect(spec.lat - 0.0005, spec.lon + 0.0009, 0.0004, 0.0006)] },
+        id: `${id}-ndvi-1`,
+        geometry: { type: "Polygon", coordinates: [patch(at, size[0], size[1])] },
         properties: { kind: "ndvi_decline", baseline: 0.72, latest: 0.58, residual: -0.09, synthetic: true },
       },
       {
         type: "Feature",
-        id: `${spec.id}-scout-1`,
-        geometry: { type: "Polygon", coordinates: [rect(spec.lat - 0.0005, spec.lon + 0.0009, 0.0006, 0.0008)] },
-        properties: { kind: "scout_patch", area_ha: 0.4, synthetic: true },
+        id: `${id}-scout-1`,
+        geometry: { type: "Polygon", coordinates: [walk] },
+        properties: { kind: "scout_patch", area_ha: round(ha), synthetic: true },
       },
     ],
   };
 }
 
+/** Field A in cells of about 40 m; only those next to a weed are sprayed. */
+const SPRAY_RATE = 1.5;
+const CELLS = (() => {
+  const [s, w, n, e] = FIELD_SPECS[0].box;
+  const [cols, rows] = [10, 40];
+  const [dLon, dLat] = [(e - w) / cols, (n - s) / rows];
+  return Array.from({ length: cols * rows }, (_, i) => {
+    const lat = s + Math.floor(i / cols) * dLat;
+    const lon = w + (i % cols) * dLon;
+    const ring: LatLng[] = [[lat, lon], [lat, lon + dLon], [lat + dLat, lon + dLon], [lat + dLat, lon]];
+    const mid = centreOf(ring);
+    return { ring, ha: areaHa(ring.map((p) => toLocal(p, mid))), on: WEEDS.some((x) => Math.hypot(...toLocal(x.at, mid)) < 40) };
+  });
+})();
+const SPRAYED = CELLS.filter((c) => c.on);
+const SPRAYED_HA = SPRAYED.reduce((sum, c) => sum + c.ha, 0);
+
 function prescriptionGeo(): FeatureCollection {
-  const a = FIELD_SPECS[0];
-  const features: Feature[] = [];
-  const cols = 4;
-  const rows = 3;
-  const w = (FIELD_HALF.dLon * 2) / cols;
-  const h = (FIELD_HALF.dLat * 2) / rows;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const lon0 = a.lon - FIELD_HALF.dLon + c * w;
-      const lat0 = a.lat - FIELD_HALF.dLat + r * h;
-      const on = (r + c) % 3 === 0;
-      features.push({
-        type: "Feature",
-        id: `cell-${r}-${c}`,
-        geometry: { type: "Polygon", coordinates: [[[lon0, lat0], [lon0 + w, lat0], [lon0 + w, lat0 + h], [lon0, lat0 + h], [lon0, lat0]]] },
-        properties: { rate: on ? 1.5 : 0, unit: "L/ha", synthetic: true },
-      });
-    }
-  }
-  return { type: "FeatureCollection", features };
+  return {
+    type: "FeatureCollection",
+    features: CELLS.map((c, i) => ({
+      type: "Feature" as const,
+      id: `cell-${i}`,
+      geometry: { type: "Polygon" as const, coordinates: [closed(c.ring)] },
+      properties: { rate: c.on ? SPRAY_RATE : 0, unit: "L/ha", synthetic: true },
+    })),
+  };
 }
 
 // --- Prescriptions / recommendations --------------------------------------
@@ -267,9 +318,9 @@ const PRESCRIPTIONS: PrescriptionSummary[] = [
     product: "herbicide (sample)",
     unit: "L/ha",
     source: "detections",
-    cells_on: 4,
-    treated_ha: 0.5,
-    total_product: 0.8,
+    cells_on: SPRAYED.length,
+    treated_ha: round(SPRAYED_HA),
+    total_product: round(SPRAYED_HA * SPRAY_RATE),
     validated: true,
     issues: [],
     approved: false,
@@ -305,7 +356,7 @@ const RECOMMENDATIONS: Recommendation[] = [
     why: ["The simulated probe shows lower moisture at 20 cm than the other fields."],
     missing: ["No rainfall forecast in the demo", "No irrigation records"],
     confidence: "low",
-    sources: ["synthetic demo fixture"],
+    sources: ["made-up demo data"],
     data: { synthetic: true },
   },
   {
@@ -317,19 +368,19 @@ const RECOMMENDATIONS: Recommendation[] = [
     why: ["A simulated satellite layer flags a declining patch."],
     missing: ["No ground truth", "No imagery of the patch from the aircraft"],
     confidence: "low",
-    sources: ["synthetic demo fixture"],
+    sources: ["made-up demo data"],
     data: { synthetic: true },
   },
   {
     field_id: "demo-field-a",
-    kind: "data",
+    kind: "spray",
     priority: 3,
-    title: "Add a boundary for more layers (sample)",
-    action: "Draw or paste a field boundary to unlock satellite and prescription layers.",
-    why: ["Layers that need a boundary are limited without one."],
-    missing: [],
+    title: "Check the spot-spray map (sample)",
+    action: "Have an agronomist check the marked squares before anything is approved.",
+    why: ["The simulated flight marked three weeds in this field."],
+    missing: ["No wind reading taken at the field"],
     confidence: "medium",
-    sources: ["synthetic demo fixture"],
+    sources: ["made-up demo data"],
     data: { synthetic: true },
   },
 ];
@@ -368,8 +419,8 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       return ok({
         observations: weatherObs(),
         aggregates: [
-          { agg_id: "agg-demo-1", period: "2026-09-14", station_id: "WX-DEMO-01", temp_min_c: 8.2, temp_max_c: 17.9, precip_mm: 0, synthetic: true },
-          { agg_id: "agg-demo-2", period: "2026-09-13", station_id: "WX-DEMO-01", temp_min_c: 9.1, temp_max_c: 16.4, precip_mm: 1.2, synthetic: true },
+          { agg_id: "agg-demo-1", period: "day", start_ts: "2026-09-14T06:00:00Z", station_id: "WX-DEMO-01", air_temp_min_c: 8.2, air_temp_max_c: 17.9, precip_sum_mm: 0, wind_max_ms: 6.1, synthetic: true },
+          { agg_id: "agg-demo-2", period: "day", start_ts: "2026-09-13T06:00:00Z", station_id: "WX-DEMO-01", air_temp_min_c: 9.1, air_temp_max_c: 16.4, precip_sum_mm: 1.2, wind_max_ms: 7.4, synthetic: true },
         ],
         note: "Synthetic sample observations. Not a real station.",
       });
@@ -379,7 +430,7 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       const soil = soilRows();
       return ok({
         soil,
-        readings: soil.map((s) => ({ device_id: s.device_id, depth_cm: s.depth_cm, moisture_pct: s.moisture_pct, ts: s.ts, synthetic: true })),
+        readings: soil.map((s) => ({ device_id: s.probe_id, depth_cm: s.depth_cm, moisture_pct: s.moisture_pct, ts: s.ts, synthetic: true })),
         devices: DEMO_DEVICES,
       });
     }
@@ -389,6 +440,8 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       return { status: 200, body: { ...FLAGS, ...farmGeo() } };
     case "map/detections":
       return { status: 200, body: { ...FLAGS, ...detectionsGeo() } };
+    case "patches/compare":
+      return ok(sprayReport(search.get("field") ?? ""));
     case "map/layers":
       return ok({
         layers: [

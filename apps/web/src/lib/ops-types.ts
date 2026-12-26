@@ -27,6 +27,8 @@ export type Feature = {
 export type FeatureCollection = {
   type: "FeatureCollection";
   features: Feature[];
+  /** How many detections there are on the whole farm: one feature may stand for several. */
+  total?: number;
 };
 
 export type OverviewResponse = OpsBanner & {
@@ -53,10 +55,11 @@ export type DeviceRow = {
 
 export type HealthRow = {
   device_id: string;
-  status?: string;
+  ts?: string;
+  online?: boolean | null;
+  error_code?: string | null;
   battery_pct?: number | null;
   signal_rssi?: number | null;
-  last_seen?: string | null;
   [key: string]: unknown;
 };
 
@@ -93,9 +96,22 @@ export type WeatherObs = {
   synthetic?: boolean;
 };
 
+/** One hour or day of the station's weather, summed up. */
+export type WeatherSummary = {
+  agg_id: string;
+  station_id: string;
+  period: string;
+  start_ts: string;
+  air_temp_min_c?: number | null;
+  air_temp_max_c?: number | null;
+  precip_sum_mm?: number | null;
+  wind_max_ms?: number | null;
+  synthetic?: boolean;
+};
+
 export type WeatherResponse = OpsBanner & {
   observations?: WeatherObs[];
-  aggregates?: Record<string, unknown>[];
+  aggregates?: WeatherSummary[];
   note?: string;
 };
 
@@ -111,12 +127,12 @@ export type DerivedWeather = OpsBanner & {
 };
 
 export type SoilRow = {
-  reading_id?: string;
-  device_id?: string;
-  zone_id?: string;
-  depth_cm?: number;
-  moisture_pct?: number;
-  temp?: { value_c: number; kind: string } | null;
+  obs_id?: string;
+  probe_id: string;
+  zone_id?: string | null;
+  depth_cm: number;
+  moisture_pct?: number | null;
+  soil_temp?: { value_c: number; kind?: string } | null;
   quality?: string;
   ts?: string;
   synthetic?: boolean;
@@ -180,6 +196,21 @@ export type FieldProfile = {
   elevation_m?: number;
   irrigated?: boolean;
   boundary?: { type: "Polygon"; coordinates: number[][][] } | null;
+};
+
+/** One place, before and after spraying (src/agri_edge/ops/spray_check.py). */
+export type SprayStatus = "still_there" | "not_seen_again" | "not_photographed" | "new" | "unknown_before";
+
+type SprayFlight = { from: string; to: string; photos: number; height_m: number | null };
+
+export type SprayReport = FeatureCollection & {
+  sprayed: string;
+  before: SprayFlight | null;
+  after: SprayFlight | null;
+  warnings: string[];
+  counts: Record<SprayStatus, number>;
+  demo?: boolean;
+  simulation?: boolean;
 };
 
 export type PrescriptionSummary = {

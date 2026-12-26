@@ -8,20 +8,25 @@ import { opsGet, opsPost } from "@/lib/ops-api";
 import type { FieldProfile, PrescriptionSummary } from "@/lib/ops-types";
 
 export default function PrescriptionsPage() {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const { refreshStatus } = useOpsStatus();
   const [rxs, setRxs] = useState<PrescriptionSummary[]>([]);
   const [fields, setFields] = useState<FieldProfile[]>([]);
   const [source, setSource] = useState<"detections" | "satellite">("detections");
   const [msg, setMsg] = useState<string | null>(null);
+  // A list that failed to load must not read as "no prescriptions".
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const [r, f] = await Promise.all([
       opsGet<{ prescriptions?: PrescriptionSummary[]; simulation?: boolean }>("prescriptions"),
       opsGet<{ fields?: FieldProfile[]; simulation?: boolean }>("fields"),
     ]);
-    if (r.ok) setRxs(r.data.prescriptions ?? []);
-    if (f.ok) setFields((f.data.fields ?? []).filter((x) => x.boundary));
+    setRxs(r.ok ? (r.data.prescriptions ?? []) : []);
+    setFields(f.ok ? (f.data.fields ?? []).filter((x) => x.boundary) : []);
+    setError(!r.ok ? r.error : !f.ok ? f.error : null);
+    setLoading(false);
     refreshStatus();
   }, [refreshStatus]);
 
@@ -31,7 +36,7 @@ export default function PrescriptionsPage() {
   }, [load]);
 
   function explain(res: { error: string; forbidden?: boolean }) {
-    return res.forbidden ? t("common.forbidden", { error: res.error }) : t("common.error", { error: res.error });
+    return res.forbidden ? t("common.forbidden", { error: res.error }) : t("common.error", { error: say(res.error) });
   }
 
   async function build(e: FormEvent<HTMLFormElement>) {
@@ -72,7 +77,7 @@ export default function PrescriptionsPage() {
         <h3 className="font-semibold sm:col-span-3">{t("rx.build")}</h3>
         <label className="text-sm">{t("rx.field")}
           <select name="field_id" required className={input}>
-            {fields.map((f) => <option key={f.field_id} value={f.field_id}>{f.name}</option>)}
+            {fields.map((f) => <option key={f.field_id} value={f.field_id}>{say(f.name)}</option>)}
           </select>
         </label>
         <label className="text-sm">{t("rx.source")}
@@ -96,7 +101,8 @@ export default function PrescriptionsPage() {
       </form>
 
       <section className="space-y-3">
-        {rxs.length === 0 ? <p className="text-sm text-muted">{t("rx.empty")}</p> : null}
+        {error ? <p role="alert" className="text-sm font-medium">{t("common.error", { error: say(error) })}</p> : null}
+        {rxs.length === 0 && !error ? <p className="text-sm text-muted">{t(loading ? "common.loading" : "rx.empty")}</p> : null}
         {rxs.map((r) => (
           <RxRow key={r.prescription_id} r={r} onApprove={approve} />
         ))}
@@ -106,27 +112,27 @@ export default function PrescriptionsPage() {
 }
 
 function RxRow({ r, onApprove }: { r: PrescriptionSummary; onApprove: (id: string, wind: string) => void }) {
-  const { t } = useI18n();
+  const { t, say } = useI18n();
   const [wind, setWind] = useState("");
   const base = `/api/ops/prescriptions/${encodeURIComponent(r.prescription_id)}/export?format=`;
   return (
     <article className="card border border-border bg-white p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{r.prescription_id} · {r.field_id} · {r.product} ({r.unit})</h3>
+        <h3 className="font-semibold">{say(r.field_id)} · {say(r.product)}</h3>
         <span className="text-xs font-semibold uppercase">
           {r.approved ? t("rx.approved", { name: r.approved_by ?? "?" }) : r.validated ? t("rx.validated") : t("rx.notValidated")}
         </span>
       </div>
       <p className="mt-1 text-muted">
-        {t("rx.cellsOn")}: {r.cells_on} · {t("rx.treated")}: {r.treated_ha} · {t("rx.total")}: {r.total_product}
+        {t("rx.cellsOn")}: {r.cells_on} · {t("rx.treated")}: {r.treated_ha} · {t("rx.total")}: {r.total_product} {r.unit.split("/")[0]}
       </p>
       {r.issues.length ? (
         <div className="mt-2">
           <p className="font-medium">{t("rx.issues")}</p>
-          <ul className="list-disc pl-5">{r.issues.map((i, k) => <li key={k}>{i}</li>)}</ul>
+          <ul className="list-disc pl-5">{r.issues.map((i, k) => <li key={k}>{say(i)}</li>)}</ul>
         </div>
       ) : null}
-      {r.notes.length ? <p className="mt-1 text-xs text-muted">{r.notes.join(" · ")}</p> : null}
+      <p className="mt-1 text-xs text-muted">{[r.prescription_id, ...r.notes.map(say)].join(" · ")}</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!r.approved && r.validated ? (
           <>

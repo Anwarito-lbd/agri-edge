@@ -1,0 +1,87 @@
+/* The field planner (/plan). Tokens: ../styles/tokens.css; shared parts: v2.css and show.css. */
+.v2 .plan-top{background:linear-gradient(var(--ae-ground) 420px,#fff);padding:32px 0 56px}
+.v2 .plan-head .lede{max-width:none;margin-top:6px}
+.v2 .plan-head h1{font-size:clamp(30px,3.4vw,48px)}
+.v2 .plan-head .lede{color:var(--ae-night)}
+.v2 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.v2 .plan-find{margin:18px 0 20px}
+.v2 .plan-find label{display:block;font:600 15px/20px var(--ae-font);color:var(--ae-navy);margin-bottom:6px}
+.v2 .plan-find form>div{display:flex;flex-wrap:wrap;gap:8px}
+.v2 .plan-find input{flex:1 1 260px;max-width:420px;min-width:0;height:48px;padding:0 16px;border:1.5px solid var(--ae-navy);border-radius:6px;background:#fff;font:400 17px/24px var(--ae-font);color:var(--ae-text)}
+.v2 .plan-find form p,.v2 .plan-said{font:var(--ae-caption);color:var(--ae-night);margin-top:6px}
+.v2 .plan-said:empty{display:none}
+.v2 .plan-said{font-weight:600}
+.v2 .plan-find ul{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.v2 .plan-find li button{min-height:44px;padding:0 14px;border-radius:6px;background:#fff;font:15px/20px var(--ae-font);color:var(--ae-night)}
+.v2 .plan-find li button:hover{background:var(--ae-canola)}
+
+.v2 .plan-tool{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.v2 .plan-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px}
+.v2 .plan-tabs,.v2 .plan-acts,.v2 .flight3d-bar div{display:flex;flex-wrap:wrap;gap:8px}
+.v2 .plan-bar button,.v2 .flight3d-bar div button{min-height:44px;padding:0 16px;border-radius:6px;background:#fff;color:var(--ae-navy);font:600 15px/20px var(--ae-font);transition:background var(--ae-dur-fast) var(--ae-ease)}
+.v2 .plan-bar button:hover:enabled,.v2 .flight3d-bar div button:hover:enabled{background:var(--ae-ground-line)}
+.v2 .plan-bar button:is([aria-pressed=true],.main):enabled,.v2 .flight3d-bar div button[aria-pressed=true]{background:var(--ae-navy);color:#fff}
+.v2.plan button:disabled{opacity:.5;cursor:default}
+.v2 .plan-map,.v2 .plan-wait,.v2 .flight3d-stage{position:relative;height:clamp(420px,66svh,720px);border-radius:8px;overflow:hidden;isolation:isolate}
+.v2 .plan-wait{background:#D9E3CF}
+.v2 .plan-map .demo-map{min-height:0}
+.v2 .plan-map .leaflet-container :focus-visible{border-radius:50%}
+.v2 .fade-in{animation:fade-in 240ms linear}
+@keyframes fade-in{from{opacity:0}}
+.v2 .plan-map .drawing{cursor:crosshair}
+.v2 .plan-map .leaflet-control-attribution a{color:var(--ae-primary-dark)}
+.v2.plan .note{margin-top:10px;font:var(--ae-caption);color:var(--ae-night)}
+.v2 .plan-cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;z-index:500;pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000)}
+.v2 .corner{display:grid;place-items:center;cursor:grab}
+.v2 .corner::before{content:"";width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--ae-navy);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.v2 .corner.middle::before{width:9px;height:9px;border-width:2px;opacity:.85}
+.v2 .corner.first::before{background:var(--ae-canola);width:20px;height:20px}
+.v2 .move-all{display:grid;place-items:center;border-radius:50%;background:var(--ae-navy);box-shadow:0 1px 6px rgba(0,0,0,.5);cursor:move}
+.v2 .move-all svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v2 .battery-no{display:grid;place-items:center;border-radius:50%;background:var(--ae-canola);color:var(--ae-navy);border:2px solid var(--ae-navy);font:700 13px/1 var(--ae-font)}
+.v2 .battery-no.odd{background:#fff}
+
+.v2 .plan-panel{background:#fff;border-radius:8px;padding:24px;box-shadow:0 18px 40px -26px rgba(12,26,40,.55)}
+.v2 .plan-acres b{display:block;font:700 44px/46px var(--ae-font);font-stretch:var(--ae-wide);letter-spacing:-.02em;color:var(--ae-navy);font-variant-numeric:tabular-nums}
+.v2 .plan-acres span{font:var(--ae-body-sm);color:#44525F}
+.v2 .plan-panel dl{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:12px}
+.v2 .plan-panel dl div{padding:10px 0;border-top:1px solid var(--ae-border)}
+.v2 .plan-panel dt{font:var(--ae-caption);color:#44525F}
+.v2 .plan-panel dd{font:700 22px/28px var(--ae-font);color:var(--ae-navy);font-variant-numeric:tabular-nums}
+.v2 .plan-problem{font:600 17px/25px var(--ae-font);color:var(--ae-navy)}
+.v2 .plan-height{border-top:1px solid var(--ae-border);padding-top:14px;margin-top:6px}
+.v2 .plan-height label{display:flex;justify-content:space-between;font:600 16px/24px var(--ae-font);color:var(--ae-navy)}
+.v2 .plan-height input{width:100%;height:44px;accent-color:var(--ae-navy);cursor:pointer}
+.v2 .plan-height p{display:flex;justify-content:space-between;font:var(--ae-caption);color:#44525F;margin-top:-4px}
+.v2 .plan-weed{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:start;margin-top:18px}
+.v2 .plan-weed canvas{width:96px;height:96px;border-radius:6px;image-rendering:pixelated}
+.v2 .plan-weed h3{font:600 16px/22px var(--ae-font)}
+.v2 .plan-weed p{font:var(--ae-caption);color:var(--ae-night);margin-top:4px}
+.v2 .plan-save{display:grid;gap:8px;margin-top:20px}
+.v2 .plan-save .btn{padding:0 16px}
+
+.v2 .flight3d{position:relative}
+.v2 .flight3d-stage{background:linear-gradient(#A9CDEB,var(--ae-haze) 70%);cursor:grab}
+.v2 .flight3d-stage:active{cursor:grabbing}
+.v2 .flight3d-stage canvas{position:absolute;inset:0}
+.v2 .flight3d-wait{position:absolute;left:0;right:0;top:min(33svh,300px);text-align:center;font:600 17px/24px var(--ae-font);color:var(--ae-navy);padding:0 24px}
+.v2 .flight3d-land{position:absolute;left:12px;top:12px;max-width:min(360px,calc(100% - 24px));padding:10px 14px;border-radius:6px;background:rgba(255,255,255,.92);font:var(--ae-caption);color:var(--ae-night);pointer-events:none}
+.v2 .flight3d-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
+.v2 .flight3d-bar .play{width:48px;height:48px;border-radius:50%;background:var(--ae-navy);display:grid;place-items:center;flex:none}
+.v2 .flight3d-bar .play svg{width:24px;height:24px;fill:#fff}
+.v2 .flight3d-bar input{flex:1 1 160px;min-width:0;height:44px;accent-color:var(--ae-navy)}
+.v2 .flight3d-bar p{font:var(--ae-caption);color:var(--ae-night);min-width:104px;font-variant-numeric:tabular-nums}
+.v2 .flight3d-bar p b{display:block;color:var(--ae-navy)}
+
+.v2 .plan-know{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:32px}
+.v2 .plan-know li{border-top:4px solid var(--ae-field);padding-top:20px}
+.v2 .plan-know p{margin:8px 0 12px;font:var(--ae-body-sm);color:var(--ae-night)}
+
+@media (max-width:980px){.v2 .plan-tool,.v2 .plan-know{grid-template-columns:minmax(0,1fr)}
+.v2 .plan-map,.v2 .plan-wait,.v2 .flight3d-stage{height:min(58svh,520px)}}
+@media (max-width:560px){.v2 .plan-top{padding-top:20px}
+.v2 .plan-find input{flex-basis:100%;max-width:none}
+.v2 .plan-find .btn{flex:1;padding:0 12px}
+.v2 .plan-acts{width:100%}
+.v2 .plan-acts button{flex:1;padding:0 10px}}

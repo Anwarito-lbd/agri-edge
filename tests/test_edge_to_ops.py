@@ -30,7 +30,7 @@ from agri_edge.ops.api import OpsHandler, create_app_store
 from agri_edge.ops.ingest import IngestError, ingest, replay_ingest_log
 from agri_edge.ops.mqtt_ingest import handle_message
 from agri_edge.ops.store import OpsStore
-from agri_edge.ops.types import AlertSeverity, QualityFlag, utcnow
+from agri_edge.ops.types import AlertSeverity, Device, DeviceType, QualityFlag, utcnow
 from agri_edge.pipeline.runner import Pipeline
 from agri_edge.store.spool import Spool
 from agri_edge.telemetry.mavlink_link import SimulatedTelemetry
@@ -92,6 +92,28 @@ def test_a_flight_appears_on_the_ops_map(tmp_path):
         assert f["properties"]["vehicle_id"] == "scout1"
         assert "scout1" in store.health
         assert layer["simulation"] is False     # no demo data in this station
+    finally:
+        httpd.shutdown()
+
+
+def test_a_real_station_never_draws_the_made_up_farm(tmp_path):
+    """The map used to show a demo farm near Ottawa on every station, real ones included."""
+    store, httpd, base = _serve(tmp_path)
+    try:
+        assert _get(base, "/api/ops/map/geojson")["features"] == []
+        ring = [[-106.08, 52.33], [-106.07, 52.33], [-106.07, 52.34], [-106.08, 52.33]]
+        status, _ = _post(base, "/api/ops/fields", {
+            "field_id": "north", "name": "North field", "crop": "canola", "seeded": "2026-05-12",
+            "soil": "loam", "lat": 52.335, "lon": -106.075,
+            "boundary": {"type": "Polygon", "coordinates": [ring]}})
+        assert status == 200
+        store.devices["wx9"] = Device("wx9", DeviceType.WEATHER_STATION, "Yard", lat=52.331, lon=-106.075)
+        store.devices["lost"] = Device("lost", DeviceType.SOIL_MULTI_DEPTH, "No position")
+        feats = _get(base, "/api/ops/map/geojson")["features"]
+        assert [(f["id"], f["properties"]["layer"]) for f in feats] == [
+            ("north", "field"), ("wx9", "weather_station")]
+        assert feats[0]["geometry"]["coordinates"] == [ring]
+        assert not any(f["properties"].get("synthetic") for f in feats)
     finally:
         httpd.shutdown()
 

@@ -1,0 +1,41 @@
+{
+ "simulated": true,
+ "design": {
+  "endurance_min": 23.550906144099013,
+  "ha_per_battery": 20.134685260167895,
+  "hover_power_w": 411.3333333333333,
+  "auw_kg": 3.432
+ },
+ "wind_ms": {
+  "calm": 0.0,
+  "wind": 8.0
+ },
+ "flights": {
+  "calm": {
+   "minutes": 28.153333333333332,
+   "area_ha": 24.218337272656605,
+   "off_line_p95_m": 0.0521927595834768,
+   "height_error_p95_m": 0.09002685546875,
+   "lean_p95_deg": 6.831709065109267,
+   "speed_mean_ms": 5.003927419028783,
+   "power_mean_w": 413.04989284639686,
+   "battery_left": 0.1291,
+   "landed_from_home_m": 0.04400392968123894,
+   "came_home_on_reserve": true,
+   "crashed": false
+  },
+  "wind": {
+   "minutes": 28.036666666666665,
+   "area_ha": 24.019378912131526,
+   "off_line_p95_m": 0.045229519397338436,
+   "height_error_p95_m": 0.1099853515625,
+   "lean_p95_deg": 17.66072317849412,
+   "speed_mean_ms": 5.0038872465501,
+   "power_mean_w": 416.639269091047,
+   "battery_left": 0.12360000000000004,
+   "landed_from_home_m": 0.013201005339663301,
+   "came_home_on_reserve": true,
+   "crashed": false
+  }
+ }
+}

@@ -9,6 +9,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -17,7 +18,7 @@ import { useI18n } from "@/components/I18nProvider";
 import { LangSwitch } from "@/components/LangSwitch";
 import { clearOfflineData } from "@/components/ServiceWorkerRegistration";
 import type { Key } from "@/lib/i18n";
-import { OPS_BANNER_DETAIL, OPS_BANNER_HEADLINE, opsBannerMode } from "@/lib/ops-banner";
+import { isMadeUp, OPS_BANNER_DETAIL, opsBannerHeadline, opsBannerMode, stationLost } from "@/lib/ops-banner";
 import { isDemo, isSimulation, opsGet, type OpsBannerFields } from "@/lib/ops-api";
 
 /** 24px stroke icons from the design (no icon font, no emoji). */
@@ -54,6 +55,8 @@ const OPS_NAV: { href: string; key: Key; icon: keyof typeof ICONS; exact?: boole
   { href: "/ops/prescriptions", key: "nav.prescriptions", icon: "doc" },
 ];
 
+const CHECK_MS = 15_000;
+
 type Me = { name: string; role: string; kind: string; auth_enabled?: boolean };
 
 type OpsStatus = {
@@ -84,7 +87,7 @@ export function useOpsStatus() {
 export function OpsShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [demo, setDemo] = useState(false);
   const [simulation, setSimulation] = useState(false);
   const [known, setKnown] = useState(false);
@@ -102,9 +105,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
           return;
         }
         setKnown(true);
-        setOffline(true);
-        setDemo(false);
-        setSimulation(false);
+        setOffline(true); // demo and simulation stay as they were: so does what is on the screen
         setCachedAt(null);
         return;
       }
@@ -120,12 +121,36 @@ export function OpsShell({ children }: { children: ReactNode }) {
     refreshStatus();
   }, [refreshStatus]);
 
+  // A page left open must not go on saying CONNECTED after the station is gone. This only changes whether the
+  // station answers, never what the data on the screen is: that is still what the page loaded.
+  useEffect(() => {
+    if (!known || demo) return;
+    let gone = false;
+    const id = setInterval(async () => {
+      if (document.hidden) return;
+      const lost = stationLost(await opsGet<OpsBannerFields>("overview"));
+      if (!gone) setOffline(lost);
+    }, CHECK_MS);
+    return () => {
+      gone = true;
+      clearInterval(id);
+    };
+  }, [known, demo, pathname]);
+
   useEffect(() => {
     void fetch("/api/auth/me", { cache: "no-store" })
       .then(async (r) => (r.ok ? ((await r.json()) as Me) : null))
       .then((m) => setMe(m && m.kind === "user" ? m : null))
       .catch(() => setMe(null));
   }, [pathname]);
+
+  // On a phone the menu is one sideways-scrolling row: bring the current page's tab into view.
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = menu.current;
+    const tab = nav?.querySelector<HTMLElement>("[aria-current]");
+    if (nav && tab) nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
+  }, [pathname, lang]);
 
   const logout = useCallback(async () => {
     await fetch("/api/auth/logout", {
@@ -138,15 +163,18 @@ export function OpsShell({ children }: { children: ReactNode }) {
     router.push("/login");
   }, [router]);
 
-  // ONE banner, always on, always amber: this prototype's ops screens are simulated. The left text is the
-  // design's SIMULATION statement; the right text says which mode is answering. (PR #4's DEMO banner is
-  // merged in here, so there are never two competing banners.)
-  const mode = opsBannerMode({ cachedAt, offline, demo, simulation, known });
+  // ONE banner, always on. The left text says what the data is: amber and SIMULATION unless a station says
+  // its data is real. The right text says which mode is answering. (PR #4's DEMO banner is merged in here,
+  // so there are never two competing banners.)
+  const state = { cachedAt, offline, demo, simulation, known };
+  const madeUp = isMadeUp(state);
+  const headline = t(opsBannerHeadline(state));
+  const mode = opsBannerMode(state);
   const detail = t(
     OPS_BANNER_DETAIL[mode],
     mode === "cached" ? { time: new Date(cachedAt as string).toLocaleTimeString() } : undefined,
   );
-  const message = `${t(OPS_BANNER_HEADLINE)} ${detail}`;
+  const message = `${headline} ${detail}`;
 
   const value = useMemo(
     () => ({ demo, simulation, offline, cachedAt, me, message, refreshStatus }),
@@ -167,22 +195,22 @@ export function OpsShell({ children }: { children: ReactNode }) {
                   <path d="M12 3l10 18H2z" />
                   <path d="M12 10v5M12 18v.01" />
                 </svg>
-                <span>{t(OPS_BANNER_HEADLINE)}</span>
+                <span>{headline}</span>
                 <span className="r">{detail}</span>
               </div>
             </div>
             <div className="opsbar">
               <div className="in">
                 <Link href="/" aria-label={t("d.kba5fd0cd")}>
-                  <Image src="/brand/logo-horizontal.svg" alt="agri-edge" width={130} height={32} unoptimized />
+                  <Image src="/brand/logo-horizontal.svg" alt="Arpent" width={120} height={32} unoptimized />
                 </Link>
                 <div className="site">
-                  <b>{t("shell.title")}</b> · <span>{t("d.k52ff664a")}</span>
+                  <b>{t("shell.title")}</b>{madeUp ? <> · <span>{t("d.k52ff664a")}</span></> : null}
                 </div>
                 <div className="sp">
                   <LangSwitch />
                   <Link className="exit" href="/">
-                    {t("d.k0fd9ded2")}
+                    {t(madeUp ? "d.k0fd9ded2" : "shell.exit")}
                   </Link>
                   {me ? (
                     <>
@@ -206,7 +234,7 @@ export function OpsShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="shell">
-          <nav className="side" aria-label={t("ops.nav.aria")}>
+          <nav ref={menu} className="side" aria-label={t("ops.nav.aria")}>
             {OPS_NAV.map((item) => {
               const active = item.exact
                 ? pathname === item.href
@@ -223,12 +251,9 @@ export function OpsShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            <div className="sf">{t("d.k2f5a4228")}</div>
+            <div className="sf">{t(madeUp ? "d.k2f5a4228" : "shell.noControl")}</div>
           </nav>
           <div className="main" id="ops-main" tabIndex={-1}>
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-              <span className="chip">{t("d.k43834928")}</span>
-            </div>
             {children}
           </div>
         </div>

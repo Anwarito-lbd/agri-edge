@@ -4,7 +4,7 @@
  * TODO(Anwar): no contact address exists anywhere in this repo, and one must
  * not be invented. Set NEXT_PUBLIC_CONTACT_EMAIL (Vercel -> Project -> Settings
  * -> Environment Variables, then redeploy) and every "Contact us" button turns
- * into a mailto: link. Until then they show a labelled placeholder.
+ * into a mailto: link. Until then they point at GitHub issues.
  */
 export const CONTACT_EMAIL: string = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "").trim();
 

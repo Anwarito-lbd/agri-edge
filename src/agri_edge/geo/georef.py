@@ -34,13 +34,13 @@ Where either fails the point lands `dh * tan(theta)` away from the truth, with
 (default 2 m, a guess for a Prairie field) feeds that term. **Measure your
 field's relief or fit a rangefinder; do not trust the default on hills.** Also
 unmodelled: lens distortion, rolling shutter, gimbal motion, camera boresight
-misalignment, and latency between the frame and the pose sample (bounded only by
-the staleness gate).
+misalignment, and MAVLink transport delay before the pose sample was stamped.
 
 UNCERTAINTY MODEL (all terms in metres, combined as root-sum-square)
 -------------------------------------------------------------------
 * terrain      `terrain_sigma_m * tan(off_nadir)`            flat-ground cost
 * gnss         `pose.h_acc_m` (default 2.0 when unknown)     vehicle position
+* motion       `groundspeed * |frame_ts - pose.timestamp|`   flown since the pose sample
 * heading      `slant_range * sin(heading_sigma)`            yaw error swings the point
 * attitude     `alt * (tan(th + a) - tan(th))`, a = attitude sigma
 * quantisation `0.5 * GSD`                                    half a pixel at nadir
@@ -84,6 +84,10 @@ DEFAULT_MAX_TILT_DEG = 25.0      # QA gate passes at 10 deg; beyond ~25 the fram
 DEFAULT_MIN_ALT_AGL_M = 1.0
 DEFAULT_MAX_ALT_AGL_M = 150.0    # Part 107/SFOC-style ceiling plus margin
 DEFAULT_GNSS_H_ACC_M = 2.0       # unknown fix quality -> assume plain GNSS, not RTK
+# Horizontal accuracy by MAVLink fix type, for sources that report none. Typical
+# receiver figures, not measurements of ours.
+RTK_FLOAT_H_ACC_M = 0.5
+RTK_FIXED_H_ACC_M = 0.05
 DEFAULT_HEADING_SIGMA_DEG = 2.0
 DEFAULT_ATTITUDE_SIGMA_DEG = 1.0
 DEFAULT_TERRAIN_SIGMA_M = 2.0
@@ -107,7 +111,21 @@ class VehiclePose:
     roll_deg: float = 0.0
     timestamp: float = 0.0
     h_acc_m: float | None = None     # reported horizontal accuracy, if the source has one
+    groundspeed_ms: float | None = None   # None = unknown: no motion term is added
     source: str = "unknown"
+
+
+def gnss_h_acc_m(fix_type: int, hdop: float) -> float:
+    """Horizontal accuracy to assume from what GPS_RAW_INT reports.
+
+    Without RTK, 2 m scaled by HDOP and never better than 2 m. HDOP is capped at
+    10 so "unknown" (99.9 here) means a poor fix rather than an absurd one.
+    """
+    if fix_type == 6:
+        return RTK_FIXED_H_ACC_M
+    if fix_type == 5:
+        return RTK_FLOAT_H_ACC_M
+    return DEFAULT_GNSS_H_ACC_M * max(1.0, min(float(hdop), 10.0))
 
 
 @dataclass
@@ -148,9 +166,10 @@ def validate_pose(
     if pose is None:
         return PoseCheck(False, False, ["pose_missing"])
     reasons: list[str] = []
-    if not _finite(pose.lat, pose.lon, pose.alt_agl_m, pose.heading_deg,
-                   pose.pitch_deg, pose.roll_deg, pose.timestamp):
-        return PoseCheck(False, False, ["pose_non_finite"])
+    bad = [name for name in ("lat", "lon", "alt_agl_m", "heading_deg", "pitch_deg",
+                             "roll_deg", "timestamp") if not _finite(getattr(pose, name))]
+    if bad:
+        return PoseCheck(False, False, [f"pose_non_finite:{','.join(bad)}"])
     if not (-90.0 <= pose.lat <= 90.0) or not (-180.0 <= pose.lon <= 180.0):
         reasons.append("lat_lon_out_of_range")
     elif pose.lat == 0.0 and pose.lon == 0.0:
@@ -284,6 +303,8 @@ def georeference_bbox(
                                            - math.tan(theta)),
         "quantisation_m": 0.5 * intr.gsd_m(pose.alt_agl_m),
     }
+    if frame_ts is not None and pose.groundspeed_ms is not None:
+        terms["motion_m"] = abs(pose.groundspeed_ms) * abs(frame_ts - pose.timestamp)
     sigma = math.sqrt(sum(x * x for x in terms.values()))
 
     frame_origin = origin if origin is not None else (pose.lat, pose.lon)
@@ -355,5 +376,6 @@ def pose_from_snapshot(snap: Any, *, h_acc_m: float | None = None) -> VehiclePos
         roll_deg=snap.roll_deg if snap.roll_deg is not None else float("nan"),
         timestamp=snap.timestamp,
         h_acc_m=h_acc_m,
+        groundspeed_ms=snap.groundspeed_ms,
         source="mavlink_snapshot",
     )

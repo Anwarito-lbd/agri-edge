@@ -21,7 +21,7 @@ const nextReq = (path: string, init?: RequestInit) => new NextRequest(`${BASE}${
 const PAGE_ROUTES = [
   "overview", "live", "weather", "weather/derived", "sensors", "alerts",
   "map/geojson", "map/detections", "fields", "satellite", "prescriptions",
-  "prescriptions/rx-demo-001", "recommendations",
+  "prescriptions/rx-demo-001", "recommendations", "patches/compare",
 ];
 
 describe("demo mode without a backend", () => {

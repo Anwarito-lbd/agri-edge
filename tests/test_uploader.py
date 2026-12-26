@@ -284,7 +284,8 @@ class TestPurge:
     def test_purge_after_upload_frees_payloads(self, spool, server):
         url, _ = server
         entry = spool.pending()[0]
-        Uploader(spool, url, purge_after_upload=True).upload_pending()
+        # Full mode: a metadata upload leaves the only copy of the photo here.
+        Uploader(spool, url, mode="full", purge_after_upload=True).upload_pending()
         assert not (spool.dir / entry.image_path).exists()
         # The index record survives, so the frame's existence is still provable.
         assert len(spool.entries(include_uploaded=True)) == 3

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead, ReadOnlyTag } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, ReadOnlyTag, RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import type { Key } from "@/lib/i18n";
 import { SEVERITY_LABEL, severityClass, type SeverityClass } from "@/lib/ops-severity";
@@ -38,7 +38,7 @@ const FILTERS: { id: Filter; label: Key }[] = [
 ];
 
 export default function OpsAlertsPage() {
-  const { t } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [dataDemo, setDataDemo] = useState(false);
@@ -102,15 +102,13 @@ export default function OpsAlertsPage() {
     <>
       <OpsPageHead title={t("nav.alerts")} sub={demo ? t("d.kaf3f71ea") : t("alerts.sub")}>
         {demo ? <ReadOnlyTag label={t("d.kc28f7f1e")} /> : null}
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && alerts.length === 0 ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("common.loading")}</p> : null}
       {offline || error ? (
         <div style={{ marginBottom: 16 }}>
-          <OpsEmptyState title={t("alerts.title")} detail={error ? t("common.error", { error }) : t("shell.unreachable")} />
+          <OpsEmptyState title={t("alerts.title")} detail={error ? t("common.error", { error: say(error) }) : t("shell.unreachable")} />
         </div>
       ) : null}
       {msg ? (
@@ -148,25 +146,25 @@ export default function OpsAlertsPage() {
                 const by = (a.ack_by as string | undefined) || (a.resolved_by as string | undefined);
                 const cls = severityClass(a.severity);
                 const stateKey = STATE_LABEL[(a.state ?? "").toUpperCase()];
-                const when = a.created_at ?? a.ts;
+                const since = a.created_at ?? a.ts;
                 return (
                   <tr key={a.alert_id}>
                     <td className="id">{a.alert_id}</td>
                     <td>
-                      {a.title || a.alert_id}
-                      {a.message ? <span className="sub">{a.message}</span> : null}
+                      {say(a.title || a.alert_id)}
+                      {a.message ? <span className="sub">{say(a.message)}</span> : null}
                     </td>
-                    <td>{a.category ?? "—"}</td>
+                    <td>{say(a.category ?? "—")}</td>
                     {/* Severity as a word and a dot, never colour alone. */}
                     <td>
                       <span className={`badge ${cls}`}>{cls === "neutral" ? (a.severity ?? "—") : t(SEVERITY_LABEL[cls])}</span>
                     </td>
                     <td>
                       {stateKey ? t(stateKey) : (a.state ?? "—")}
-                      {by ? <span className="sub">{t("alerts.by", { name: by })}</span> : null}
+                      {by ? <span className="sub">{t("alerts.by", { name: say(by) })}</span> : null}
                     </td>
                     <td className="id">
-                      {demo ? <DemoTag label={t("live.demoData")} /> : when ? when : "—"}
+                      {demo ? <DemoTag label={t("live.demoData")} /> : since ? when(since) : "—"}
                     </td>
                     {canAct ? (
                       <td>
@@ -192,7 +190,7 @@ export default function OpsAlertsPage() {
               })}
             </tbody>
           </table>
-          {alerts.length === 0 && !loading ? <div className="empty">{t("alerts.empty")}</div> : null}
+          {alerts.length === 0 && !loading && !error ? <div className="empty">{t("alerts.empty")}</div> : null}
           {alerts.length > 0 && rows.length === 0 ? <div className="empty">{t("d.k82296f97")}</div> : null}
         </div>
       </div>

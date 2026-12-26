@@ -2,6 +2,10 @@
 @import "leaflet/dist/leaflet.css";
 @import "../styles/tokens.css";
 @import "./v2.css";
+@import "./show.css";
+@import "./home.css";
+@import "./plan.css";
+@import "./why.css";
 @import "./ops-v2.css";
 
 :root {
@@ -80,7 +84,9 @@
   --color-hero-scrim: var(--hero-scrim);
   --color-ops-slate: var(--ops-slate);
   --color-ops-panel: var(--ops-panel);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-archivo);
+  --color-canola: var(--ae-canola);
+  --color-sky: var(--ae-sky);
   --color-primary-dark: var(--ae-primary-dark);
   --color-navy: var(--ae-navy);
   --color-blue-mid: var(--ae-blue-mid);
@@ -327,16 +333,6 @@ a {
   color: var(--ae-text);
 }
 
-.phone-frame {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: var(--ae-ops-slate);
-  color: #e8edf2;
-  box-shadow: 0 16px 40px rgba(11, 16, 28, 0.35);
-}
-.phone-panel {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: var(--ae-ops-panel);
-}
 .ops-hairline {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
@@ -348,111 +344,81 @@ a {
   width: 100%;
   /* Neutral ground: what shows if the basemap tiles fail to load. */
   background: #dde3ea;
-  /* Light OSM tiles, slightly desaturated to sit with the institutional palette. */
+}
+.demo-map .tiles-street {
+  /* Quieter than OSM's own colours, so the drawn features lead. */
   filter: grayscale(0.55) contrast(1.02);
+}
+.demo-map .tiles-satellite {
+  filter: saturate(1.1) brightness(1.75) contrast(0.92);
+}
+.demo-map .tiles-crops {
+  image-rendering: pixelated;
+  opacity: 0.75;
+}
+.basemap-ui {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  max-width: calc(100% - 64px);
+  font: 600 13px/18px var(--ae-font);
+  color: var(--ae-navy);
+}
+.basemap-ui > div {
+  display: flex;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(12, 26, 40, 0.35);
+}
+.basemap-ui button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+.basemap-ui button:hover {
+  background: var(--ae-sky);
+}
+.basemap-ui button[aria-pressed="true"] {
+  background: var(--ae-navy);
+  color: #fff;
+}
+.basemap-ui button:focus-visible {
+  outline: 3px solid var(--ae-canola);
+  outline-offset: -3px;
+}
+.basemap-ui ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  width: fit-content;
+  margin: 8px 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.94);
+}
+.basemap-ui li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.basemap-ui i {
+  width: 14px;
+  height: 14px;
+  border: 1px solid rgba(12, 26, 40, 0.35);
 }
 .demo-map .leaflet-container {
   background: #dde3ea;
   font-family: var(--ae-font);
 }
+/* The map credits sit inside a sentence: colour alone does not mark a link. */
+.leaflet-container .leaflet-control-attribution a {
+  text-decoration: underline;
+}
+
 .leaflet-popup-content-wrapper {
   border-radius: 2px;
   font-size: 0.8125rem;
-}
-
-
-/* Full-bleed ops dashboard map */
-.dash-map-shell {
-  position: relative;
-  height: calc(100vh - 5.75rem);
-  min-height: 28rem;
-  background: var(--ae-ops-slate);
-  overflow: hidden;
-}
-@media (min-width: 768px) {
-  .dash-map-shell {
-    height: calc(100vh - 6.5rem);
-  }
-}
-.dash-map-shell .demo-map {
-  min-height: 100%;
-  height: 100%;
-  filter: grayscale(0.55) contrast(1.02);
-}
-.dash-float {
-  position: absolute;
-  z-index: 1000;
-  pointer-events: auto;
-}
-.dash-kpi-strip {
-  top: 0.75rem;
-  left: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  width: min(11.5rem, calc(100% - 1.5rem));
-}
-.dash-kpi-card {
-  background: rgba(27, 36, 48, 0.92);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  padding: 0.55rem 0.7rem;
-  color: #fff;
-}
-.dash-det-panel {
-  top: 0.75rem;
-  right: 0.75rem;
-  bottom: 0.75rem;
-  width: min(17.5rem, calc(100% - 1.5rem));
-  display: none;
-  flex-direction: column;
-  background: rgba(27, 36, 48, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  overflow: hidden;
-}
-@media (min-width: 900px) {
-  .dash-det-panel {
-    display: flex;
-  }
-}
-.dash-honesty {
-  position: absolute;
-  z-index: 1000;
-  left: 50%;
-  bottom: 0.75rem;
-  transform: translateX(-50%);
-  max-width: min(36rem, calc(100% - 1.5rem));
-  background: rgba(27, 36, 48, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 0.45rem 0.75rem;
-  font-size: 0.6875rem;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(6px);
-}
-
-/* Denser companion shell (CFPS-like ops density) */
-.app-dense {
-  padding-top: 1.25rem;
-  padding-bottom: 1.75rem;
-}
-@media (min-width: 640px) {
-  .app-dense {
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-  }
-}
-.phone-frame-dense {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: var(--ae-ops-slate);
-  color: #e8edf2;
-  box-shadow: 0 10px 28px rgba(11, 16, 28, 0.28);
-  max-width: 300px;
-}
-.phone-frame-dense .phone-panel {
-  border-width: 1px;
 }
 
 /* Vision / roadmap capability badges (NAV CANADA tokens) */

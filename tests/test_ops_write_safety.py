@@ -171,6 +171,15 @@ def test_simple_request_content_types_are_refused(server, ctype):
     assert status == 415, body
 
 
+def test_a_refusal_reaches_a_client_that_is_still_sending(server):
+    """Hanging up with the body unread makes Windows reset the connection, so the
+    client sees a dropped line instead of the reason."""
+    for _ in range(20):
+        status, body, _ = call(server, "POST", "/api/ops/seed", raw=b"x" * 400_000,
+                               headers={"Content-Type": "text/plain"})
+        assert status == 415, body
+
+
 def test_oversized_body_is_refused_before_it_is_read(server):
     """Declared length alone is enough to refuse; the server must not wait to
     receive (and buffer) a body it is going to reject."""

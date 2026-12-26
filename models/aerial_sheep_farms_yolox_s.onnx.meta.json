@@ -1,0 +1,20 @@
+{
+  "name": "aerial_sheep_farms_yolox_s",
+  "version": "0.1.0",
+  "trained_on": [
+    "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- mirrored as keremberke/aerial-sheep-object-detection",
+    "Stock YOLOX-s COCO weights by Megvii (Apache-2.0) -- starting weights only"
+  ],
+  "class_names": [
+    "sheep"
+  ],
+  "input_size": [
+    640,
+    640
+  ],
+  "architecture": "YOLOX-s (Apache-2.0, Megvii)",
+  "checkpoint": "runs/sheep_all/latest_ckpt.pth",
+  "decode": "raw head; decode + NMS on host via agri_edge.inference.yolox",
+  "validated_locally": false,
+  "validation_notes": "Public Domain: no attribution obligation follows this model. Aerial photos of sheep at three places. NOT validated on Canadian field imagery. Decision support only."
+}

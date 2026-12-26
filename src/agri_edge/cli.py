@@ -154,6 +154,19 @@ def cmd_spool(args) -> int:
         print(json.dumps(farm_result.as_dict(), indent=2))
         return 0 if farm_result.ok else 1
 
+    if args.upload and args.upload_to == "station":
+        from .iot.edge_publisher import EdgePublisher, push_spool_to_station, station_transport
+
+        print(f"Sending spooled detections to the ops station at {cfg.publish.endpoint}")
+        print("  detections only -- photos stay in the spool.")
+        sent = push_spool_to_station(
+            spool,
+            EdgePublisher(station_transport(cfg.publish), cfg.publish.farm_id, cfg.publish.vehicle_id),
+            limit=args.limit_uploads,
+        )
+        print(json.dumps(sent.as_dict(), indent=2))
+        return 0 if sent.all_ok else 1
+
     if args.upload:
         from .store.uploader import build_uploader
 
@@ -491,9 +504,11 @@ def main(argv: list[str] | None = None) -> int:
     p_spool.add_argument("--upload", action="store_true",
                          help="Upload pending entries to spool.upload_endpoint.")
     p_spool.add_argument(
-        "--upload-to", choices=["endpoint", "farmos"], default="endpoint",
+        "--upload-to", choices=["endpoint", "farmos", "station"], default="endpoint",
         help="Where --upload sends. 'farmos' creates observation logs in farmOS "
-             "(URL from config, credentials from the environment).",
+             "(URL from config, credentials from the environment). 'station' sends the "
+             "detections to the ops station at publish.endpoint, filling in what the "
+             "live link missed (token from OPS_API_TOKEN).",
     )
     p_spool.add_argument("--upload-mode", choices=["metadata", "full"], default=None,
                          help="metadata = sidecars only (kB); full = also images (MB).")

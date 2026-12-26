@@ -15,18 +15,16 @@ it. Change a number here and the model changes with it.
 THE THREE THINGS THIS ACTUALLY DECIDES
 --------------------------------------
 1. **What the camera can see past the aircraft.** Brief item 09. The lens looks
-   through a rectangular pyramid, not a cone: 30.3 deg off nadir along the short
-   axis, 38.0 deg along the long one, 44.3 deg at the corners.
+   through a rectangular pyramid, not a cone: 20.9 deg off nadir along the short
+   axis, 34.2 deg along the long one, 38.0 deg at the corners.
 
    For a SINGLE thing sticking down -- a boom, an antenna, the rangefinder --
-   azimuth is worth 40% of the clearance radius, so put it on the short axis.
+   azimuth is worth half of the clearance radius, so put it on the short axis.
 
-   For a symmetric FOUR-leg gear it is worth nothing at all: a rotation that
-   takes two legs off the long axis puts the other two onto it. Aligned with
-   the sensor axes is the strict minimum, and turning the sensor costs up to
-   25% at about 37 deg, which is where the pyramid's diagonal lies. Both of
-   those were guessed wrong first -- 40% saving, then 45 deg as the worst case
-   -- and both were caught by evaluating all four legs instead of one.
+   For a symmetric FOUR-leg gear a small rotation makes things worse, by up to
+   15% at about 29 deg where the pyramid's diagonal lies, and exactly 45 deg
+   makes them 20% better. The baseline stays aligned: it clears by more than
+   100 mm anyway, and an aligned sensor keeps the wide axis across the track.
 
 2. **Whether the propellers fit.** Tip gap falls straight out of wheelbase and
    prop diameter, and a quad whose discs nearly touch loses thrust and gains
@@ -58,13 +56,15 @@ from dataclasses import dataclass, field
 # Optics -- these come from the sensor datasheet, and are the same constants
 # src/agri_edge/geo/georeference.py projects detections with. A disagreement
 # between the two would put every weed in the wrong place AND put a leg in the
-# frame, so they are stated once and imported.
+# frame, so a test compares them.
 # ---------------------------------------------------------------------------
 
-SENSOR_WIDTH_MM = 7.4       # IMX708, Pi Camera Module 3
+# IMX708, Pi Camera Module 3: 4608 x 2592 at 1.4 um. tests/test_airframe_spec.py
+# fails if these stop matching `georeference.IMX708`.
+SENSOR_WIDTH_MM = 6.45
 FOCAL_LENGTH_MM = 4.74
-IMAGE_WIDTH_PX = 4056
-IMAGE_HEIGHT_PX = 3040
+IMAGE_WIDTH_PX = 4608
+IMAGE_HEIGHT_PX = 2592
 
 
 @dataclass(frozen=True)
@@ -106,15 +106,14 @@ def clearance_radius_m(
     all of them.
 
     `azimuth_deg` is measured in the image's own frame: 0 along the long axis,
-    90 along the short axis. The pyramid is widest at its corners (about 37 deg
-    azimuth for a 4:3 sensor, not 45) and narrowest along the short axis, and
-    the difference between those two placements is over 40% of the radius.
+    90 along the short axis. The pyramid is widest at its corners (about 29 deg
+    azimuth for a 16:9 sensor, not 45) and narrowest along the short axis, and
+    the difference between those two placements is about half the radius.
 
-    That 40% is claimable for ONE item -- a boom, an antenna, the rangefinder --
+    That is claimable for ONE item -- a boom, an antenna, the rangefinder --
     by putting it on the short axis, and `camera_geometry.yaw_offset_deg` in
-    config/pi.yaml makes the rotation free. It is NOT claimable for a symmetric
-    four-leg gear, where a rotation that moves two legs off the long axis moves
-    the other two onto it. See `Airframe.leg_clearance`.
+    config/pi.yaml makes the rotation free. A symmetric four-leg gear can claim
+    20% at most, and only at 45 deg. See `Airframe.leg_clearance`.
     """
     fov = fov or field_of_view()
     a = drop_below_lens_m * math.tan(math.radians(fov.half_width_deg))
@@ -263,7 +262,8 @@ BASELINE_MASS: list[MassItem] = [
     MassItem("GNSS / RTK rover", 60, "avionics", note="Stage 4 in the hardware plan"),
     MassItem("Telemetry radio", 30, "avionics"),
     MassItem("RC receiver", 15, "avionics"),
-    MassItem("Battery, 6S 10 Ah", 1250, "energy"),
+    MassItem("Battery, 6S 10 Ah", 1360, "energy",
+             note="maker's figure for Tattu TAA100006S30AX: grepow.com/uav-battery/tattu-6s-lipo-drone-battery.html"),
     MassItem("Raspberry Pi 5, 8 GB", 46, "payload"),
     MassItem("Hailo AI HAT+ 26 TOPS", 30, "payload"),
     MassItem("Active cooler", 22, "payload"),
@@ -312,15 +312,66 @@ class MassBudget:
 
 
 @dataclass(frozen=True)
-class Propulsion:
-    """Measured or manufacturer thrust, per motor, at full throttle."""
+class BenchPoint:
+    """One row of a maker's thrust table: one motor, one propeller."""
 
-    max_thrust_per_motor_g: float = 2200.0
+    throttle: float
+    thrust_g: float
+    rpm: float
+    electrical_w: float
+
+
+# T-Motor MN3508 KV380 with T-Motor 15x5 CF propeller at 22.2 V, read from
+# https://store.tmotor.com/goods-354-MN3508+KV380.html on 23 December 2026.
+# The maker's bench, not ours: still air, one rotor, air density not stated.
+#
+# Until then this module carried four separate guesses (2200 g, 4600 rpm,
+# 6800 rpm, 9 g/W). No single propeller can produce that set: thrust goes with
+# speed squared, and they needed a blade 17% better at full throttle than at
+# hover. Speed, thrust and power now come from the same rows.
+MOTOR = "T-Motor MN3508 KV380"
+PROPELLER = "T-Motor P15x5 carbon"
+MN3508_KV380_15X5_22V: tuple[BenchPoint, ...] = (
+    BenchPoint(0.50, 820.0, 3900.0, 79.92),
+    BenchPoint(0.65, 1200.0, 4800.0, 135.42),
+    BenchPoint(0.75, 1500.0, 5300.0, 210.90),
+    BenchPoint(0.85, 1700.0, 5700.0, 250.86),
+    BenchPoint(1.00, 1880.0, 5900.0, 295.26),
+)
+BENCH_VOLTAGE_V = 22.2
+MOTOR_MAX_POWER_W = 310.0      # same page: the maker's limit, for 180 seconds
+SEA_LEVEL_AIR_KG_M3 = 1.225
+
+
+def air_density_kg_m3(elevation_m: float, temperature_c: float) -> float:
+    """Standard-atmosphere pressure at this height, at the real temperature."""
+    pressure = 101_325.0 * (1.0 - 2.25577e-5 * elevation_m) ** 5.25588
+    return pressure / (287.05 * (temperature_c + 273.15))
+
+
+def thrust_coefficient(
+    thrust_g: float, rpm: float, diameter_m: float, density: float = SEA_LEVEL_AIR_KG_M3
+) -> float:
+    """C_T = T / (rho n^2 D^4). One propeller has nearly one value at all speeds,
+    so two operating points that disagree cannot both be true."""
+    return thrust_g / 1000.0 * 9.80665 / (density * (rpm / 60.0) ** 2 * diameter_m**4)
+
+
+@dataclass(frozen=True)
+class Propulsion:
+    """Four identical rotors, read from one maker's table. MEASURE IT: bench
+    figures leave out the frame under the propeller and the other three rotors."""
+
+    bench: tuple[BenchPoint, ...] = MN3508_KV380_15X5_22V
     motors: int = 4
-    # Grams of thrust per watt near hover. Falls with disc loading; 8-10 is
-    # typical for a 15in prop at this scale. MEASURE IT -- endurance is linear
-    # in this number and manufacturer figures are optimistic.
-    hover_efficiency_g_per_w: float = 9.0
+
+    @property
+    def max_thrust_per_motor_g(self) -> float:
+        return self.bench[-1].thrust_g
+
+    @property
+    def full_throttle_rpm(self) -> float:
+        return self.bench[-1].rpm
 
     def total_thrust_g(self) -> float:
         return self.max_thrust_per_motor_g * self.motors
@@ -337,6 +388,39 @@ class Propulsion:
         """
         return mass_g / self.total_thrust_g()
 
+    def _between_rows(self, thrust_g: float, ratio) -> float:
+        """Interpolate a slowly changing ratio, holding it below the first row.
+
+        Asking for more thrust than the last row raises: the motor cannot do it.
+        """
+        if not 0 < thrust_g <= self.max_thrust_per_motor_g:
+            raise ValueError(
+                f"{thrust_g:.0f} g per motor is outside the thrust table "
+                f"(maximum {self.max_thrust_per_motor_g:.0f} g)")
+        rows = self.bench
+        if thrust_g <= rows[0].thrust_g:
+            return ratio(rows[0])
+        hi = next(i for i, r in enumerate(rows) if r.thrust_g >= thrust_g)
+        lo = rows[hi - 1]
+        t = (thrust_g - lo.thrust_g) / (rows[hi].thrust_g - lo.thrust_g)
+        return ratio(lo) + t * (ratio(rows[hi]) - ratio(lo))
+
+    def rpm_at(self, thrust_g: float) -> float:
+        """Speed for this much thrust from one motor. Thrust goes with rpm squared."""
+        return math.sqrt(thrust_g / self._between_rows(thrust_g, lambda r: r.thrust_g / r.rpm**2))
+
+    def motor_power_w(self, thrust_g: float) -> float:
+        """Electrical power of one motor. Power goes with thrust to the 1.5."""
+        return thrust_g**1.5 * self._between_rows(
+            thrust_g, lambda r: r.electrical_w / r.thrust_g**1.5)
+
+    def hover_rpm(self, mass_g: float) -> float:
+        return self.rpm_at(mass_g / self.motors)
+
+    def hover_efficiency_g_per_w(self, mass_g: float) -> float:
+        each = mass_g / self.motors
+        return each / self.motor_power_w(each)
+
     def hover_power_w(self, mass_g: float, avionics_w: float = 30.0) -> float:
         """Electrical power to hover, including the compute payload.
 
@@ -344,7 +428,7 @@ class Propulsion:
         for the whole flight. `avionics_w` covers it plus the flight controller,
         radios and the camera.
         """
-        return mass_g / self.hover_efficiency_g_per_w + avionics_w
+        return self.motors * self.motor_power_w(mass_g / self.motors) + avionics_w
 
 
 @dataclass(frozen=True)
@@ -427,28 +511,76 @@ class Airframe:
     body_length_m: float = 0.220
     plate_gap_m: float = 0.045          # between top and bottom plate
     arm_diameter_m: float = 0.025
-    motor_height_m: float = 0.050
+    motor_height_m: float = 0.050       # motor seat to propeller plane
+    motor_mount_m: float = 0.004        # clamp thickness between tube and motor
     # The payload plate hangs under the body on isolators; the lens sits under it.
     payload_drop_m: float = 0.060
     lens_drop_from_payload_m: float = 0.035
+    # The enclosure is deeper than the lens, so the camera looks out through a
+    # hole in its floor. (fore-aft, across, deep) and (fore-aft, across).
+    enclosure_size_m: tuple[float, float, float] = (0.155, 0.130, 0.055)
+    camera_opening_m: tuple[float, float] = (0.026, 0.038)
     leg_span_radius_m: float = 0.260    # foot radius from the optical axis
     leg_height_m: float = 0.255         # foot to the underside of the bottom plate
     # Where the first leg sits, measured from the nose. 0 puts the legs between
     # the arms, which is the usual quad layout.
     leg_azimuth_deg: float = 0.0
     # How the sensor's LONG axis is turned relative to the gear. 0 aligns it
-    # with a pair of legs, and 0 is the best value -- see leg_clearance. The
-    # worst is about 37 deg, the pyramid's own diagonal.
+    # with a pair of legs. 45 would need 20% less room and about 29, the
+    # pyramid's own diagonal, needs 15% more -- see leg_clearance.
     sensor_yaw_vs_gear_deg: float = 0.0
 
     isolated_mass_kg: float = 0.320
     isolator_target_hz: float = 35.0
-    hover_rpm: float = 4600.0
-    full_throttle_rpm: float = 6800.0
 
     survey_agl_m: float = 30.0
     survey_speed_ms: float = 5.0
     survey_overlap: float = 0.20
+
+    @property
+    def hover_rpm(self) -> float:
+        """At the design mass. `vibration(mass)` answers for any other."""
+        return self.propulsion.hover_rpm(MassBudget().total_g)
+
+    @property
+    def full_throttle_rpm(self) -> float:
+        return self.propulsion.full_throttle_rpm
+
+    @property
+    def arm_axis_z_m(self) -> float:
+        """The tubes are clamped midway between the two plates."""
+        return -self.plate_gap_m / 2.0
+
+    @property
+    def motor_seat_z_m(self) -> float:
+        """Underside of the motor: on top of the tube and its clamp."""
+        return self.arm_axis_z_m + self.arm_diameter_m / 2.0 + self.motor_mount_m
+
+    @property
+    def prop_plane_z_m(self) -> float:
+        return self.motor_seat_z_m + self.motor_height_m
+
+    def camera_opening(self) -> dict:
+        """Does the enclosure floor clip the corners of every frame?
+
+        The frame's long axis lies ACROSS the aircraft (top of image to the
+        nose, as `georeference.CameraMount` assumes), because that is what makes
+        the swath the wide side of the picture.
+        """
+        depth = self.enclosure_size_m[2] - self.lens_drop_from_payload_m
+        fov = field_of_view()
+        needed = (
+            2.0 * depth * math.tan(math.radians(fov.half_height_deg)),
+            2.0 * depth * math.tan(math.radians(fov.half_width_deg)),
+        )
+        margin = min(o - n for o, n in zip(self.camera_opening_m, needed)) / 2.0
+        return {
+            "lens_recess_m": depth,
+            "required_m": needed,
+            "opening_m": self.camera_opening_m,
+            "margin_m": margin,
+            "clips_frame": margin < 0,
+        }
 
     @property
     def lens_drop_below_legs_m(self) -> float:
@@ -462,15 +594,14 @@ class Airframe:
 
         Evaluates **all four legs**, not the one on the nominal azimuth. That
         distinction is the whole answer: with legs 90 deg apart and a rectangular
-        pyramid, rotating the sensor moves two legs towards the short axis and
-        the other two towards the corner at the same time, and the corner side
-        loses faster than the short side gains.
+        pyramid, a small rotation moves two legs towards the short axis and the
+        other two towards the corner, and the corner legs decide the result.
 
-        Aligned with the sensor axes is the strict minimum; the worst rotation
-        is the pyramid's diagonal, near 37 deg, and it costs about 25%.
+        The worst rotation is the pyramid's diagonal, near 29 deg, at +15%. Past
+        it every leg is off the long axis, and 45 deg is the minimum at -20%.
 
-        Azimuth still matters enormously for a *single* item hanging below the
-        lens. That is `obstruction_check`, and it is where the 40% is.
+        Azimuth matters more for a *single* item hanging below the lens. That is
+        `obstruction_check`, and it is worth about half the radius.
         """
         drop = self.lens_drop_below_legs_m
         per_leg = [
@@ -520,9 +651,10 @@ class Airframe:
             "in_frame": radius_m < required,
         }
 
-    def vibration(self) -> dict:
+    def vibration(self, mass: MassBudget | None = None) -> dict:
         """Brief item 04, as three frequencies that must not collide."""
-        bpf_hover = blade_pass_hz(self.hover_rpm, self.rotors.blades)
+        hover_rpm = self.propulsion.hover_rpm((mass or MassBudget()).total_g)
+        bpf_hover = blade_pass_hz(hover_rpm, self.rotors.blades)
         bpf_full = blade_pass_hz(self.full_throttle_rpm, self.rotors.blades)
         k = isolator_stiffness_n_per_mm(self.isolated_mass_kg, self.isolator_target_hz)
         return {
@@ -535,6 +667,33 @@ class Airframe:
             # Below 1.4 the mount amplifies instead of attenuating. Aim for 3+.
             "adequate": bpf_hover / self.isolator_target_hz >= 3.0,
             "frame_mode_should_exceed_hz": bpf_full,
+        }
+
+    def thin_air(
+        self,
+        elevation_m: float,
+        temperature_c: float,
+        pack_v: float = BENCH_VOLTAGE_V,
+        mass: MassBudget | None = None,
+    ) -> dict:
+        """The same aircraft in hot, high air or on a tired battery.
+
+        At one propeller speed thrust falls with air density, and speed falls
+        with voltage. Both ignore the small speed a motor regains when it is
+        less loaded, so this is slightly pessimistic. Holding a given weight in
+        thinner air takes 1/sqrt(density) more power.
+        """
+        g = (mass or MassBudget()).total_g
+        air = air_density_kg_m3(elevation_m, temperature_c) / SEA_LEVEL_AIR_KG_M3
+        full = self.propulsion.total_thrust_g() * air * (pack_v / BENCH_VOLTAGE_V) ** 2
+        motors_w = self.propulsion.hover_power_w(g, avionics_w=0.0) / math.sqrt(air)
+        avionics_w = self.propulsion.hover_power_w(g) - self.propulsion.hover_power_w(g, 0.0)
+        return {
+            "air_density_kg_m3": air * SEA_LEVEL_AIR_KG_M3,
+            "thrust_to_weight": full / g,
+            "hover_power_w": motors_w + avionics_w,
+            "endurance_min": endurance_min(self.battery.usable_wh, motors_w + avionics_w),
+            "mass_for_two_to_one_g": full / 2.0,
         }
 
     def performance(self, mass: MassBudget | None = None) -> dict:
@@ -571,7 +730,8 @@ class Airframe:
         """
         perf = self.performance(mass)
         legs = self.leg_clearance()
-        vib = self.vibration()
+        vib = self.vibration(mass)
+        hole = self.camera_opening()
         out = [
             (
                 "Under 25 kg (Transport Canada small RPAS)",
@@ -602,6 +762,13 @@ class Airframe:
                 f"({legs['required_worst_azimuth_m']*1000:.0f} mm at a pyramid corner)",
             ),
             (
+                "Enclosure opening outside the view pyramid",
+                not hole["clips_frame"],
+                f"{hole['opening_m'][0]*1000:.0f} x {hole['opening_m'][1]*1000:.0f} mm "
+                f"opening, {hole['lens_recess_m']*1000:.0f} mm below the lens needs "
+                f"{hole['required_m'][0]*1000:.0f} x {hole['required_m'][1]*1000:.0f} mm",
+            ),
+            (
                 "Isolator at least 3x below blade-pass",
                 vib["adequate"],
                 f"{vib['blade_pass_hover_hz']:.0f} Hz at hover vs "
@@ -619,10 +786,10 @@ class Airframe:
 
 
 def motor_positions(af: Airframe) -> list[tuple[float, float, float]]:
-    """Four motor shafts, X layout, nose between two of them. z is the top plate."""
+    """Four motor shafts, X layout, nose between two of them. z is the motor seat."""
     r = af.rotors.arm_radius_m
     return [
-        (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), 0.0)
+        (r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), af.motor_seat_z_m)
         for a in (45.0, 135.0, 225.0, 315.0)
     ]
 
@@ -661,7 +828,7 @@ def summary(af: Airframe | None = None, mass: MassBudget | None = None) -> dict:
         "mass_by_group": mass.by_group(),
         "performance": af.performance(mass),
         "legs": af.leg_clearance(),
-        "vibration": af.vibration(),
+        "vibration": af.vibration(mass),
         "checks": [
             {"label": label, "pass": ok, "detail": detail}
             for label, ok, detail in af.checks(mass)
@@ -698,8 +865,12 @@ def _print_sheet() -> None:
     print(f"  {'ALL-UP':<24} {s['mass_g']:6.0f} g")
     print(f"  never weighed              {p['estimated_fraction']*100:6.0f}%  <- brief item 02")
 
-    print("\nFLIGHT")
+    print(f"\nFLIGHT ({MOTOR}, {PROPELLER}, maker's bench table)")
+    hot = af.thin_air(577.0, 30.0)
     print(f"  thrust-to-weight           {p['thrust_to_weight']:6.2f} :1")
+    print(f"  ...at Regina on a 30 C day {hot['thrust_to_weight']:6.2f} :1   "
+          f"(2.00 needs {mass.total_g - hot['mass_for_two_to_one_g']:.0f} g less)")
+    print(f"  propeller speed at hover   {af.hover_rpm:6.0f} rpm")
     print(f"  throttle at hover          {p['hover_throttle_fraction']*100:6.0f} %")
     print(f"  hover power                {p['hover_power_w']:6.0f} W")
     print(f"  endurance                  {p['endurance_min']:6.1f} min")
@@ -730,5 +901,46 @@ def _print_sheet() -> None:
     print()
 
 
+def web_spec() -> dict:
+    """What the website shows. Written to apps/web/src/lib/airframe-spec.json by
+    `python mechanical/airframe_spec.py --json <path>`; a test compares the two,
+    so the page cannot go on quoting a number this module has corrected."""
+    af = Airframe()
+    s = summary(af)
+    lens_z = -af.plate_gap_m - af.payload_drop_m - af.lens_drop_from_payload_m
+    rounded = {k: round(v, 3) for k, v in s["performance"].items()}
+    # What the battery really delivers through a survey: hover power plus the cruise allowance.
+    rounded["cruise_power_w"] = round(af.battery.usable_wh * 60.0 / s["performance"]["endurance_min"], 3)
+    return {
+        "generated_by": "mechanical/airframe_spec.py",
+        "wheelbase_mm": round(s["rotors"]["wheelbase_mm"]),
+        "prop_diameter_in": s["rotors"]["prop_diameter_in"],
+        "tip_gap_mm": round(s["rotors"]["tip_gap_mm"]),
+        "mass_g": round(s["mass_g"]),
+        "mass_by_group": {k: round(v) for k, v in s["mass_by_group"].items()},
+        "performance": rounded,
+        "footprint_m": [round(v, 2) for v in ground_footprint_m(af.survey_agl_m)],
+        "survey": {"agl_m": af.survey_agl_m, "speed_ms": af.survey_speed_ms,
+                   "overlap": af.survey_overlap},
+        "camera": {
+            "lens_z_m": round(lens_z, 4),
+            "ground_z_m": round(-af.plate_gap_m - af.leg_height_m, 4),
+            "half_across_deg": round(s["fov"]["half_width_deg"], 3),
+            "half_along_deg": round(s["fov"]["half_height_deg"], 3),
+        },
+        "vibration": {k: round(s["vibration"][k], 2) for k in
+                      ("blade_pass_hover_hz", "isolator_target_hz", "isolation_ratio")},
+        "checks": s["checks"],
+    }
+
+
 if __name__ == "__main__":
-    _print_sheet()
+    import json
+    import sys
+
+    if "--json" in sys.argv:
+        with open(sys.argv[sys.argv.index("--json") + 1], "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(web_spec(), fh, indent=2)
+            fh.write("\n")
+    else:
+        _print_sheet()

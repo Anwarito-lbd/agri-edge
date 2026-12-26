@@ -97,15 +97,26 @@ class TestTelemetryIngest:
         assert s.alt_rel_m == pytest.approx(100.0)
         assert s.yaw_deg == pytest.approx(90.0)
 
-    def test_unknown_heading_does_not_overwrite(self):
+    @pytest.mark.parametrize("position", [{"hdg": 65535}, {}])
+    def test_an_unknown_heading_is_not_read_as_north(self, position):
+        """With no compass, ATTITUDE still carries a yaw, usually 0. That is not north."""
         link = MavlinkTelemetry("udpin:127.0.0.1:1")
+        position = {"lat": 0, "lon": 0, "alt": 0, "relative_alt": 0, **position}
+        attitude = {"roll": 0.1, "pitch": 0.0, "yaw": 0.0}
+        for order in ((attitude, position), (position, attitude)):
+            for d in order:
+                link._ingest("ATTITUDE" if d is attitude else "GLOBAL_POSITION_INT", d)
+            assert link.snapshot().yaw_deg is None
+        assert link.snapshot().roll_deg == pytest.approx(5.73, abs=0.01)
+
+    def test_a_heading_that_comes_back_is_used_again(self):
+        link = MavlinkTelemetry("udpin:127.0.0.1:1")
+        position = {"lat": 0, "lon": 0, "alt": 0, "relative_alt": 0}
+        link._ingest("GLOBAL_POSITION_INT", {**position, "hdg": 65535})
+        link._ingest("GLOBAL_POSITION_INT", {**position, "hdg": 9000})
+        assert link.snapshot().yaw_deg == pytest.approx(90.0)
         link._ingest("ATTITUDE", {"roll": 0.0, "pitch": 0.0, "yaw": 1.0})
-        before = link.snapshot().yaw_deg
-        link._ingest(
-            "GLOBAL_POSITION_INT",
-            {"lat": 0, "lon": 0, "alt": 0, "relative_alt": 0, "hdg": 65535},
-        )
-        assert link.snapshot().yaw_deg == before
+        assert link.snapshot().yaw_deg == pytest.approx(57.3, abs=0.01)
 
     def test_gps_raw_int_decoded(self):
         link = MavlinkTelemetry("udpin:127.0.0.1:1")

@@ -4,9 +4,9 @@
   "airframe": {
     "airframe_baseline": {
       "fov": {
-        "half_width_deg": 37.97526787689327,
-        "half_height_deg": 30.33011551703414,
-        "half_diagonal_deg": 44.289678772196176
+        "half_width_deg": 34.230577713110456,
+        "half_height_deg": 20.942528519707377,
+        "half_diagonal_deg": 37.97673729107791
       },
       "rotors": {
         "wheelbase_mm": 650.0,
@@ -16,68 +16,68 @@
         "tip_gap_pct": 20.635015163059283,
         "max_prop_in": 16.450229340417174
       },
-      "mass_g": 3432,
+      "mass_g": 3542,
       "mass_by_group": {
         "airframe": 1100.0,
         "propulsion": 600.0,
         "avionics": 145.0,
-        "energy": 1250.0,
+        "energy": 1360.0,
         "payload": 337.0
       },
       "performance": {
-        "auw_kg": 3.432,
-        "thrust_to_weight": 2.5641025641025643,
-        "hover_throttle_fraction": 0.39,
-        "hover_power_w": 411.3333333333333,
-        "endurance_min": 23.550906144099013,
-        "survey_min": 20.550906144099013,
-        "coverage_ha_h": 67.44303797468355,
-        "ha_per_battery": 23.10025905817712,
-        "max_exposure_ms": 2.309439992010586,
-        "gsd_cm_px": 1.154719996005293,
-        "swath_m": 46.835443037974684,
+        "auw_kg": 3.542,
+        "thrust_to_weight": 2.1230942970073405,
+        "hover_throttle_fraction": 0.4710106382978723,
+        "hover_power_w": 386.08797946156653,
+        "endurance_min": 25.090842612563275,
+        "survey_min": 22.090842612563275,
+        "coverage_ha_h": 58.784810126582286,
+        "ha_per_battery": 21.643433141929087,
+        "max_exposure_ms": 1.7718222573839666,
+        "gsd_cm_px": 0.8859111286919833,
+        "swath_m": 40.82278481012659,
         "estimated_fraction": 1.0
       },
       "legs": {
         "lens_height_above_feet_m": 0.16,
         "leg_radius_m": 0.26,
-        "required_m": 0.1248945147679325,
+        "required_m": 0.10886075949367091,
         "required_per_leg_m": [
-          0.1248945147679325,
-          0.09360930100949576,
-          0.1248945147679325,
-          0.09360930100949576
+          0.10886075949367091,
+          0.061234177215189874,
+          0.10886075949367091,
+          0.061234177215189874
         ],
         "binding_leg_azimuth_deg": 0.0,
-        "required_worst_azimuth_m": 0.1560812001959355,
-        "margin_m": 0.1351054852320675,
+        "required_worst_azimuth_m": 0.12490111855688137,
+        "margin_m": 0.1511392405063291,
         "in_frame": false
       },
       "vibration": {
-        "blade_pass_hover_hz": 153.33333333333334,
-        "blade_pass_full_hz": 226.66666666666666,
+        "blade_pass_hover_hz": 135.48897287749284,
+        "blade_pass_full_hz": 196.66666666666666,
         "isolator_target_hz": 35.0,
-        "isolation_ratio": 4.380952380952381,
+        "isolation_ratio": 3.8711135107855097,
         "isolator_k_n_per_mm_each": 3.868884925227028,
         "static_sag_mm": 0.20284914521047628,
         "adequate": true,
-        "frame_mode_should_exceed_hz": 226.66666666666666
+        "frame_mode_should_exceed_hz": 196.66666666666666
       },
       "checks": [
         {
           "label": "Under 25 kg (Transport Canada small RPAS)",
           "pass": true,
-          "detail": "3.43 kg all-up"
+          "detail": "3.54 kg all-up"
         },
         {
           "label": "Thrust-to-weight at least 2.0",
           "pass": true,
-          "detail": "2.56:1"
+          "detail": "2.12:1"
         },
         {
           "label": "Hover under 60% of available thrust",
           "pass": true,
-          "detail": "39% at hover"
+          "detail": "47% at hover"
         },
         {
           "label": "Propeller tip gap at least 10% of diameter",
@@ -87,27 +87,32 @@
         {
           "label": "Landing gear outside the view pyramid",
           "pass": true,
-          "detail": "feet at 260 mm, worst leg needs 125 mm (156 mm at a pyramid corner)"
+          "detail": "feet at 260 mm, worst leg needs 109 mm (125 mm at a pyramid corner)"
+        },
+        {
+          "label": "Enclosure opening outside the view pyramid",
+          "pass": true,
+          "detail": "26 x 38 mm opening, 20 mm below the lens needs 15 x 27 mm"
         },
         {
           "label": "Isolator at least 3x below blade-pass",
           "pass": true,
-          "detail": "153 Hz at hover vs 35 Hz mount (4.4x)"
+          "detail": "135 Hz at hover vs 35 Hz mount (3.9x)"
         },
         {
           "label": "Exposure achievable at survey speed",
           "pass": true,
-          "detail": "2.3 ms for 1 px of smear at 5 m/s"
+          "detail": "1.8 ms for 1 px of smear at 5 m/s"
         }
       ]
     },
     "auws_kg_range": [
-      3.432,
-      4.832
+      3.542,
+      4.942
     ],
-    "max_payload_for_twr_2_0_g": 950,
-    "endurance_10ah_min_at_baseline": 23.55,
-    "endurance_16ah_min_at_baseline": 37.68
+    "max_payload_for_twr_2_0_g": 200,
+    "endurance_10ah_min_at_baseline": 25.09,
+    "endurance_16ah_min_at_baseline": 40.15
   },
   "georeference_3d": {
     "origin_lat_lon": [
@@ -115,17 +120,17 @@
       -104.6189
     ],
     "plan": {
-      "lines": 7,
+      "lines": 8,
       "heading_deg": 0.0,
-      "swath_m": 46.835443037974684,
+      "swath_m": 40.82278481012659,
       "overlap": 0.2,
-      "effective_swath_m": 37.47,
+      "effective_swath_m": 32.66,
       "area_ha": 9.12,
-      "line_distance_m": 2490,
-      "turn_distance_m": 225,
-      "total_distance_m": 2715
+      "line_distance_m": 2760,
+      "turn_distance_m": 229,
+      "total_distance_m": 2989
     },
-    "coverage_gaps_fraction": 0.0,
+    "coverage_gaps_fraction": 0.0062,
     "shift_at_10deg_roll_30m_agl_m": 5.29,
     "geofence_allowed_points": 2,
     "geofence_blocked_points": 2
@@ -140,36 +145,25 @@
   },
   "ml_and_optics": {
     "model_cards": {
-      "aerial_sheep_yolox_s": {
-        "ap50": 0.9049,
-        "ap50_95": 0.4664,
-        "test_gt_boxes": 5603
+      "imageweeds_tiles_yolox_s_species": {
+        "ap50": 0.6336,
+        "ap50_95": 0.3442,
+        "test_gt_boxes": 445
       },
-      "imageweeds_yolox_s_species": {
-        "ap50": 0.457,
-        "ap50_95": 0.259,
-        "test_gt_boxes": 306
-      },
-      "imageweeds_yolox_s_binary": {
-        "ap50": 0.673,
-        "ap50_95": 0.375,
-        "test_gt_boxes": 306
-      },
-      "weed_crop_yolox_s": {
-        "ap50": 0.6893,
-        "ap50_95": 0.3924,
-        "test_gt_boxes": 781,
-        "caveat": "98.3% crop in indoor trays"
+      "imageweeds_tiles_yolox_s_binary": {
+        "ap50": 0.7485,
+        "ap50_95": 0.4059,
+        "test_gt_boxes": 445
       }
     },
     "imx708_downscale_factor": 7.2,
     "imx708_native_gsd_30m_cm": 0.886,
-    "max_exposure_5ms_30m_ms": 2.309
+    "max_exposure_5ms_30m_ms": 1.772
   },
   "generated_plots": [
-    "docs/proof/airframe_endurance_physics.png",
-    "docs/proof/georef_3d_trajectory.png",
-    "docs/proof/spray_drift_envelope.png",
-    "docs/proof/ml_models_optics_envelope.png"
+    "airframe_endurance_physics.png",
+    "georef_3d_trajectory.png",
+    "spray_drift_envelope.png",
+    "ml_models_optics_envelope.png"
   ]
 }

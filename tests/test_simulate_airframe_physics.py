@@ -34,7 +34,7 @@ def test_simulate_airframe_physics_writes_plots_and_summary(tmp_path):
     summary = json.loads((out / "physics_sim_summary.json").read_text(encoding="utf-8"))
     assert summary["mode"] == "SIMULATED"
     assert summary["validated_locally"] is False
-    assert summary["airframe"]["airframe_baseline"]["mass_g"] == 3432
+    assert summary["airframe"]["airframe_baseline"]["mass_g"] == 3542
     assert summary["spray_and_drift"]["bench_point_20lha_8ms_8m_l_min"] == pytest.approx(7.68, abs=0.01)
     assert summary["spray_and_drift"]["airframe_wind_rejection"]["status"] == "unknown"
     assert summary["georeference_3d"]["shift_at_10deg_roll_30m_agl_m"] == pytest.approx(5.29, abs=0.05)

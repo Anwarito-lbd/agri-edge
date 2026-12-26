@@ -5,10 +5,25 @@
  * them and the page can toggle them. Pure functions; tested without Leaflet.
  */
 
-import type { Feature, FeatureCollection, Geometry } from "@/lib/ops-types";
+import type { Feature, FeatureCollection, Geometry, SprayStatus } from "@/lib/ops-types";
 
-export type LayerId = "farm" | "detections" | "satellite" | "prescription";
-export const LAYER_IDS: LayerId[] = ["farm", "detections", "satellite", "prescription"];
+export type LayerId = "farm" | "detections" | "satellite" | "prescription" | "spray";
+export const LAYER_IDS: LayerId[] = ["farm", "detections", "satellite", "prescription", "spray"];
+
+/**
+ * How each answer of the spray check looks. Filled marks are places to walk to; hollow ones are not,
+ * so the two groups read apart without colour. `name` is translated by `say`.
+ */
+export const SPRAY_LOOK: Record<SprayStatus, { name: string; color: string; filled: boolean }> = {
+  still_there: { name: "Still there", color: "#d7263d", filled: true },
+  new: { name: "Not seen before", color: "#f28f3b", filled: true },
+  unknown_before: { name: "There now, not photographed before", color: "#ffd166", filled: true },
+  not_seen_again: { name: "Not seen again", color: "#2a9d8f", filled: false },
+  not_photographed: { name: "Not photographed again", color: "#6c757d", filled: false },
+};
+export const SPRAY_ORDER = Object.keys(SPRAY_LOOK) as SprayStatus[];
+
+const sprayLook = (props: Record<string, unknown>) => SPRAY_LOOK[props.status as SprayStatus];
 
 export type LayerSources = Partial<Record<LayerId, FeatureCollection | null | undefined>>;
 
@@ -45,6 +60,7 @@ export function colourFor(props: Record<string, unknown>): string {
   const kind = String(props.kind ?? "");
   const layer = String(props.source_layer ?? props.layer ?? "");
   if (layer === "detections") return "#d7263d";
+  if (layer === "spray") return sprayLook(props)?.color ?? "#6c757d";
   if (kind === "ndvi_decline") return "#f28f3b";
   if (kind === "scout_patch") return "#ffd166";
   if (layer === "prescription") {
@@ -65,18 +81,51 @@ export function colourFor(props: Record<string, unknown>): string {
   }
 }
 
-/** A one-line description of a feature, for popups and the list view. */
-export function describe(f: Feature): string {
+/** How many detections a dot stands for. On a crowded map the station puts close ones in one dot. */
+const countIn = (f: Feature) => Number(f.properties?.count ?? 1);
+
+export const isGrouped = (features: Feature[] | undefined): boolean => !!features?.some((f) => countIn(f) > 1);
+
+/** On a crowded map: bigger and stronger the more a dot holds, against the fullest dot in view. */
+export function dotLook(dots: Feature[]): { radius: number; opacity: number }[] {
+  const most = dots.reduce((max, f) => Math.max(max, countIn(f)), 1);
+  return dots.map((f) => {
+    const share = Math.sqrt(countIn(f) / most);
+    return { radius: 2.5 + 5 * share, opacity: 0.35 + 0.6 * share };
+  });
+}
+
+/** The view and a fifth more on each side, as the station's `bbox`: west,south,east,north. */
+export function boxAround(v: { west: number; south: number; east: number; north: number }): string {
+  const x = (v.east - v.west) / 5;
+  const y = (v.north - v.south) / 5;
+  return [
+    Math.max(-180, v.west - x),
+    Math.max(-90, v.south - y),
+    Math.min(180, v.east + x),
+    Math.min(90, v.north + y),
+  ].map((n) => n.toFixed(5)).join(",");
+}
+
+/** A one-line description of a feature, for popups and the list view. `say` puts its words in the reader's language. */
+export function describe(f: Feature, say: (text: string) => string = (text) => text): string {
   const p = (f.properties ?? {}) as Record<string, unknown>;
   const layer = String(p.source_layer ?? "");
+  if (layer === "detections" && countIn(f) > 1) {
+    return Object.entries((p.labels ?? {}) as Record<string, number>).map(([name, n]) => `${n} × ${say(name)}`).join(", ");
+  }
   if (layer === "detections") {
     const conf = typeof p.confidence === "number" ? ` ${Math.round(p.confidence * 100)}%` : "";
-    return `${p.label ?? "detection"}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;
+    return `${say(String(p.label ?? "detection"))}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;
   }
-  if (p.kind === "ndvi_decline") return `NDVI ${p.baseline} → ${p.latest} (${p.residual} vs field)`;
-  if (p.kind === "scout_patch") return `Scout patch · ${p.area_ha} ha`;
+  if (layer === "spray") {
+    const place = [say(sprayLook(p)?.name ?? "feature"), say(String(p.label ?? "detection"))].join(": ");
+    return p.stop == null ? place : `${p.stop}. ${place}`;
+  }
+  if (p.kind === "ndvi_decline") return `${say("Weaker growth")} · NDVI ${p.baseline} → ${p.latest}`;
+  if (p.kind === "scout_patch") return `${say("Patch to check")} · ${p.area_ha} ha`;
   if (layer === "prescription") return `${p.rate} ${p.unit ?? ""}`.trim();
-  return String(p.name ?? p.layer ?? f.id ?? "feature");
+  return say(String(p.name ?? p.layer ?? f.id ?? "feature"));
 }
 
 /**

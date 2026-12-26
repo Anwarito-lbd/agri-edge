@@ -46,8 +46,8 @@ Edge runtime: capture → QA → inference → indices → spool → provenance.
 
 | Model | Result | Honest limitation |
 |-------|--------|-------------------|
-| `aerial_sheep_yolox_s` | sheep AP@.50 **0.905** on 5,603 boxes; runs on bare Pi | Other people’s sheep imagery — still need local validation for product claims |
-| `imageweeds_yolox_s` | species AP@.50 **0.457**; binary weed **0.673** | Labels are potted specimens; precision understates field reality. horseweed/ragweed/kochia usable; **redrootpigweed / waterhemp are not IDs** — treat as “a weed” |
+| `aerial_sheep_farms_yolox_s` | on farms never seen, marks 97 to 100% of sheep standing apart; runs on bare Pi | **Marks only 28% in packed flocks.** AP@.50 0.968, 0.448, 0.295 by farm. Three farms, none Canadian |
+| `imageweeds_tiles_yolox_s` | which weed AP@.50 **0.634**; weed or not **0.749** | Potted weeds only; wild weeds untested. Treat waterhemp and redrootpigweed as “a pigweed” |
 | `weed_crop_yolox_s` | weed AP@.50 **0.749** | **Pipeline proof only.** Source set is not aerial (trays + ground close-ups). Never quote as field performance |
 
 ### Designed-only (software path exists on paper / scripts)
@@ -109,7 +109,7 @@ Finish these in **software/docs** before asking the friend to cut carbon / buy m
 
 - Green pytest ≠ flown aircraft  
 - Stub farmOS/WebODM ≠ integrated ops stack  
-- Sheep AP 0.905 ≠ Canadian livestock product claim without local data  
+- Finding sheep that stand apart ≠ counting a flock: it marks 28% of a packed one
 - Advisory ≠ weather replan  
 - Phone UI shell ≠ phone↔Pi protocol  
 - Designed dock handshake ≠ Phase 2 hardware  

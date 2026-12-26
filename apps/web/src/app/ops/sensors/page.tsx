@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import type { Key } from "@/lib/i18n";
 import { opsGet } from "@/lib/ops-api";
@@ -26,10 +26,6 @@ const FILTERS: { id: Filter; label: Key }[] = [
   { id: "critical", label: "d.k8a03ce9f" },
 ];
 
-function prettyType(s: string) {
-  return s.replace(/_/g, " ");
-}
-
 /** Demo rows carry fixed sample timestamps; drop them from raw payload dumps so nothing looks live. */
 function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
   const { ts: _ts, created_at: _created, ...rest } = row;
@@ -39,7 +35,7 @@ function withoutTime(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 export default function OpsSensorsPage() {
-  const { t } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<SensorsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,17 +78,15 @@ export default function OpsSensorsPage() {
   // Latest reading per device: the shallowest depth we have.
   const readingFor = (id: string): SoilRow | undefined =>
     soil
-      .filter((s) => s.device_id === id && typeof s.moisture_pct === "number")
-      .sort((a, b) => (a.depth_cm ?? 0) - (b.depth_cm ?? 0))[0];
+      .filter((s) => s.probe_id === id && typeof s.moisture_pct === "number")
+      .sort((a, b) => a.depth_cm - b.depth_cm)[0];
 
   const lastSeen = devices.map((d) => d.last_seen).filter((s): s is string => !!s).sort().pop();
 
   return (
     <>
       <OpsPageHead title={t("nav.sensors")} sub={demo ? t("d.k817526c4") : t("sn.title")}>
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && !data ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("sn.loading")}</p> : null}
@@ -100,7 +94,7 @@ export default function OpsSensorsPage() {
         <div style={{ marginBottom: 16 }}>
           <OpsEmptyState
             title={t("sn.unavailable")}
-            detail={error ? t("sn.unavailableDetail", { error }) : t("shell.unreachable")}
+            detail={error ? t("sn.unavailableDetail", { error: say(error) }) : t("shell.unreachable")}
           />
         </div>
       ) : null}
@@ -108,7 +102,7 @@ export default function OpsSensorsPage() {
       <div className="kpis">
         <div className="kpi">
           <div className="l">{demo ? t("d.kd65e09b9") : t("sn.devices")}</div>
-          <div className="v">{counts.all}</div>
+          <div className="v">{error ? "—" : counts.all}</div>
           {demo ? (
             <div className="s">
               <DemoTag label={tag} />
@@ -125,7 +119,7 @@ export default function OpsSensorsPage() {
         ).map(([label, n]) => (
           <div className="kpi" key={label}>
             <div className="l">{t(label)}</div>
-            <div className="v">{n}</div>
+            <div className="v">{error ? "—" : n}</div>
             {demo ? (
               <div className="s">
                 <DemoTag label={tag} />
@@ -139,11 +133,13 @@ export default function OpsSensorsPage() {
             <>
               <div className="v dash">—</div>
               <div className="s">
-                <span>{t("d.ke89eded2")}</span>
+                {error ? null : <span>{t("d.ke89eded2")}</span>}
               </div>
             </>
           ) : (
-            <div className="v" style={{ fontSize: 16, lineHeight: "24px" }}>{lastSeen}</div>
+            <div className="v" style={{ fontSize: 16, lineHeight: "24px" }}>
+              <time dateTime={lastSeen}>{when(lastSeen)}</time>
+            </div>
           )}
         </div>
       </div>
@@ -158,7 +154,7 @@ export default function OpsSensorsPage() {
             onClick={() => setFilter(f.id)}
           >
             <span>{t(f.label)}</span>
-            <span className="n">{counts[f.id]}</span>
+            <span className="n">{error ? "—" : counts[f.id]}</span>
           </button>
         ))}
       </div>
@@ -184,9 +180,9 @@ export default function OpsSensorsPage() {
                   <tr key={d.device_id}>
                     <td>
                       <span className="id">{d.device_id}</span>
-                      <span className="sub">{d.name}</span>
+                      <span className="sub">{say(d.name ?? "")}</span>
                     </td>
-                    <td>{prettyType(d.device_type)}</td>
+                    <td>{say(d.device_type)}</td>
                     <td>{d.zone_id ?? "—"}</td>
                     <td>
                       <span className={`badge ${st}`}>{t(STATE_LABEL[st])}</span>
@@ -207,7 +203,7 @@ export default function OpsSensorsPage() {
               })}
             </tbody>
           </table>
-          {devices.length === 0 && !loading ? <div className="empty">{t("sn.noDevices")}</div> : null}
+          {devices.length === 0 && !loading && !error ? <div className="empty">{t("sn.noDevices")}</div> : null}
           {devices.length > 0 && rows.length === 0 ? <div className="empty">{t("d.k78d3563d")}</div> : null}
         </div>
       </div>
@@ -232,19 +228,19 @@ export default function OpsSensorsPage() {
             <tbody>
               {soil.length === 0 ? (
                 <tr>
-                  <td colSpan={6}>{t("sn.noSoil")}</td>
+                  <td colSpan={6}>{t(error ? "ov.partFailed" : "sn.noSoil")}</td>
                 </tr>
               ) : (
                 soil.map((s, i) => (
-                  <tr key={String(s.reading_id ?? i)}>
+                  <tr key={String(s.obs_id ?? i)}>
                     <td className="id">
-                      {s.device_id ?? "—"}
+                      {s.probe_id}
                       {s.zone_id ? ` · ${s.zone_id}` : ""}
                     </td>
-                    <td className="n">{s.depth_cm ?? "—"}</td>
+                    <td className="n">{s.depth_cm}</td>
                     <td className="n">{s.moisture_pct ?? "—"}</td>
-                    <td className="n">{s.temp?.value_c != null ? s.temp.value_c.toFixed(1) : "—"}</td>
-                    <td>{s.quality ?? "—"}</td>
+                    <td className="n">{s.soil_temp ? s.soil_temp.value_c.toFixed(1) : "—"}</td>
+                    <td>{say(s.quality ?? "—")}</td>
                     <td>{s.synthetic ? <DemoTag label={tag} /> : "—"}</td>
                   </tr>
                 ))
@@ -270,7 +266,7 @@ export default function OpsSensorsPage() {
             <tbody>
               {readings.length === 0 ? (
                 <tr>
-                  <td colSpan={2}>{t("sn.noReadings")}</td>
+                  <td colSpan={2}>{t(error ? "ov.partFailed" : "sn.noReadings")}</td>
                 </tr>
               ) : (
                 readings.slice(0, 40).map((r, i) => {

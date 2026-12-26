@@ -7,6 +7,9 @@
  * and nothing here is a measurement. Times are "t+mm:ss", never wall-clock.
  */
 
+import { airframe } from "@/lib/airframe";
+import { flightOf, HEIGHT, planField, toLatLng, type LatLng, type XY } from "@/lib/planner";
+
 /** Length of the synthetic scenario in synthetic seconds (15 minutes). */
 export const SCENARIO_TOTAL = 900;
 /** Synthetic seconds advanced per 100 ms tick while playing (the design's pace). */
@@ -33,14 +36,21 @@ export function parseT(raw: string | null | undefined): number {
 
 export type SeriesKey = "alt" | "spd" | "hdg" | "bat" | "sat";
 
+const AGL = airframe.survey.agl_m;
+/** Seconds the simulated aircraft spends climbing before the first pass. */
+const CLIMB_S = 15;
+/** One pass of demo field A and the turn after it. tests/ops-scenario.test.ts holds these to the planned flight. */
+const PASS_S = 327;
+
 const SERIES: Record<SeriesKey, (t: number) => number> = {
-  alt: (t) => (t < 40 ? 2 * t : t > 860 ? Math.max(0, 80 - (t - 860) * 2) : 80 + 2 * Math.sin(t / 45)),
-  spd: (t) => (t < 40 || t > 860 ? 3 : 11 + 1.2 * Math.sin(t / 30)),
+  // The designed survey: airframe-spec.json gives its height, speed and time on one battery.
+  alt: (t) => (t < CLIMB_S ? (AGL * t) / CLIMB_S : AGL + 0.4 * Math.sin((t - CLIMB_S) / 45)),
+  spd: (t) => (t < CLIMB_S ? 0 : airframe.survey.speed_ms + 0.2 * Math.sin((t - CLIMB_S) / 30)),
   hdg: (t) => {
-    const leg = Math.floor(t / 60) % 2;
-    return Math.round(leg ? 94 + 2 * Math.sin(t / 9) : 274 + 2 * Math.sin(t / 9));
+    const pass = Math.floor(Math.max(0, t - CLIMB_S) / PASS_S);
+    return Math.round((pass % 2 ? 180 : 360) + 2 * Math.sin(t / 9)) % 360;
   },
-  bat: (t) => Math.round(100 - t * 0.032),
+  bat: (t) => Math.round(100 - (100 * t) / (airframe.performance.endurance_min * 60)),
   sat: (t) => 14 + Math.round(Math.sin(t / 120)),
 };
 
@@ -60,8 +70,8 @@ export function tracePoints(key: "alt" | "spd", x0 = 20, width = 640, step = 14)
   for (let x = 0; x <= width; x += step) {
     const t = (x / width) * SCENARIO_TOTAL;
     const v = seriesAt(key, t);
-    // alt 0..100 m plotted on y 190..30; speed 0..20 m/s plotted on y 190..30.
-    const max = key === "alt" ? 100 : 20;
+    // alt 0..40 m plotted on y 190..30; speed 0..8 m/s plotted on y 190..30.
+    const max = key === "alt" ? 40 : 8;
     const y = 190 - (v / max) * 160;
     out.push(`${(x0 + x).toFixed(1)},${y.toFixed(1)}`);
   }
@@ -76,73 +86,39 @@ export type ScenarioEvent = {
   level: "ok" | "warn" | "critical";
 };
 
-/** Scripted event log from the design (live screen). Keys are design keys, "d.k…". */
+/** Scripted event log (live screen); the passes start when the planned flight starts them. Keys are design keys, "d.k…". */
 export const SCENARIO_EVENTS: readonly ScenarioEvent[] = [
   { at: 0, key: "d.k7e3c3499", level: "ok" },
-  { at: 40, key: "d.k743db1ec", level: "ok" },
-  { at: 180, key: "d.kcfb0d39c", level: "ok" },
-  { at: 420, key: "d.k78f3e374", level: "ok" },
+  { at: 15, key: "d.k743db1ec", level: "ok" },
+  { at: 342, key: "d.kcfb0d39c", level: "ok" },
   { at: 560, key: "d.kae57df91", level: "warn" },
+  { at: 669, key: "d.k78f3e374", level: "ok" },
   { at: 720, key: "d.k9b5b3e4e", level: "critical" },
 ];
 
-export type LatLng = [number, number];
+export type Survey = { path: LatLng[]; upTo: LatLng[]; point: LatLng; heading: number };
 
 /**
- * A lawn-mower survey path inside a bounding box [south, west, north, east]: `legs` east-west passes,
- * joined at alternating ends. Deterministic; it is a drawing aid for the simulated aircraft, not a flight plan.
+ * The simulated aircraft `t` seconds in, on the passes the field planner draws for this outline: the whole
+ * path, the part flown, the position and the compass heading. Null when the outline cannot be planned.
  */
-export function surveyPath(bbox: [number, number, number, number], legs = 6, inset = 0.12): LatLng[] {
-  const [s, w, n, e] = bbox;
-  const dLat = n - s;
-  const dLng = e - w;
-  const west = w + dLng * inset;
-  const east = e - dLng * inset;
-  const out: LatLng[] = [];
-  for (let i = 0; i < legs; i++) {
-    const lat = s + dLat * (inset + ((1 - 2 * inset) * i) / Math.max(1, legs - 1));
-    if (i % 2 === 0) out.push([lat, west], [lat, east]);
-    else out.push([lat, east], [lat, west]);
-  }
-  return out;
-}
-
-function dist(a: LatLng, b: LatLng): number {
-  return Math.hypot(a[0] - b[0], a[1] - b[1]);
-}
-
-/** The point at fraction f (0..1) along the path, and every vertex up to it (for a progress line). */
-export function pathAt(path: LatLng[], f: number): { point: LatLng | null; upTo: LatLng[] } {
-  if (path.length === 0) return { point: null, upTo: [] };
-  if (path.length === 1) return { point: path[0], upTo: [path[0]] };
-  const frac = Math.max(0, Math.min(1, f));
-  const lens: number[] = [];
-  let total = 0;
-  for (let i = 1; i < path.length; i++) {
-    const d = dist(path[i - 1], path[i]);
-    lens.push(d);
-    total += d;
-  }
-  let target = total * frac;
-  const upTo: LatLng[] = [path[0]];
-  for (let i = 1; i < path.length; i++) {
-    const d = lens[i - 1];
-    if (target <= d || i === path.length - 1) {
-      const k = d === 0 ? 0 : Math.min(1, target / d);
-      const p: LatLng = [
-        path[i - 1][0] + (path[i][0] - path[i - 1][0]) * k,
-        path[i - 1][1] + (path[i][1] - path[i - 1][1]) * k,
-      ];
-      upTo.push(p);
-      return { point: p, upTo };
-    }
-    target -= d;
-    upTo.push(path[i]);
-  }
-  return { point: path[path.length - 1], upTo };
+export function surveyAt(ring: LatLng[], t: number): Survey | null {
+  const plan = planField(ring, HEIGHT.normal);
+  if (typeof plan === "string") return null;
+  const place = (p: XY) => toLatLng(p, plan.origin);
+  const now = flightOf(plan)(t - CLIMB_S);
+  const point = place(now.at);
+  const flown = plan.lines.slice(0, now.line).flatMap((l) => [place(l.a), place(l.b)]);
+  if (!now.turning) flown.push(place(plan.lines[now.line].a));
+  return {
+    path: plan.lines.flatMap((l) => [place(l.a), place(l.b)]),
+    upTo: [...flown, point],
+    point,
+    heading: (Math.round(90 - (now.heading * 180) / Math.PI) + 360) % 360,
+  };
 }
 
 /** The n-th of `count` demo detections becomes visible this many synthetic seconds in (evenly spread). */
 export function detectionShowAt(index: number, count: number): number {
-  return Math.round(((index + 1) / (count + 1)) * SCENARIO_TOTAL);
+  return Math.round(((index + 0.5) / count) * SCENARIO_TOTAL);
 }

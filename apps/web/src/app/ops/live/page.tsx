@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead, ReadOnlyTag } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, ReadOnlyTag, RefreshButton } from "@/components/ops/OpsPageHead";
 import { OpsScrubber, useScenarioClock } from "@/components/ops/OpsScrubber";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import { opsGet } from "@/lib/ops-api";
@@ -18,18 +18,19 @@ import {
   type SeriesKey,
 } from "@/lib/ops-scenario";
 import { SEVERITY_LABEL, severityClass } from "@/lib/ops-severity";
+import { healthWord } from "@/lib/ops-sensors";
 import type { LiveResponse } from "@/lib/ops-types";
 
 const TELEMETRY: { key: SeriesKey; label: string; unit: string }[] = [
   { key: "alt", label: "d.kdaf4a9e5", unit: "m" },
   { key: "spd", label: "d.k6e5910ee", unit: "m/s" },
-  { key: "hdg", label: "d.kedf2fd4f", unit: "deg" },
+  { key: "hdg", label: "d.kedf2fd4f", unit: "°" },
   { key: "bat", label: "d.k290140d2", unit: "%" },
   { key: "sat", label: "d.ke59d9119", unit: "" },
 ];
 
 function OpsLiveInner() {
-  const { t } = useI18n();
+  const { t, say, when } = useI18n();
   const params = useSearchParams();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const clock = useScenarioClock(params.get("t"));
@@ -68,9 +69,7 @@ function OpsLiveInner() {
     <>
       <OpsPageHead title={t("nav.live")} sub={demo ? t("d.kf6af3236") : t("live.title")}>
         <ReadOnlyTag label={t("d.kc28f7f1e")} />
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && !data ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("live.loading")}</p> : null}
@@ -78,7 +77,7 @@ function OpsLiveInner() {
         <div style={{ marginBottom: 16 }}>
           <OpsEmptyState
             title={t("live.offline")}
-            detail={error ? t("live.offlineDetail", { error }) : undefined}
+            detail={error ? t("live.offlineDetail", { error: say(error) }) : undefined}
           />
         </div>
       ) : null}
@@ -195,19 +194,19 @@ function OpsLiveInner() {
               <tbody>
                 {devices.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>{t("live.noDevices")}</td>
+                    <td colSpan={4}>{t(error ? "ov.partFailed" : "live.noDevices")}</td>
                   </tr>
                 ) : (
                   devices.map((d) => (
                     <tr key={d.device_id}>
                       <td>
-                        {d.name}
+                        {say(d.name ?? "")}
                         <span className="sub id">{d.device_id}</span>
                       </td>
-                      <td>{d.device_type}</td>
+                      <td>{say(d.device_type)}</td>
                       <td className="n">{typeof d.battery_pct === "number" ? `${d.battery_pct}%` : "—"}</td>
                       <td>
-                        {demo ? <DemoTag label={t("live.demoData")} /> : (d.last_seen ?? "—")}
+                        {demo ? <DemoTag label={t("live.demoData")} /> : (d.last_seen ? when(d.last_seen) : "—")}
                       </td>
                     </tr>
                   ))
@@ -235,17 +234,17 @@ function OpsLiveInner() {
               <tbody>
                 {health.length === 0 ? (
                   <tr>
-                    <td colSpan={4}>{t("live.noHealth")}</td>
+                    <td colSpan={4}>{t(error ? "ov.partFailed" : "live.noHealth")}</td>
                   </tr>
                 ) : (
                   health.map((h, i) => {
-                    const status = String(h.status ?? "—");
+                    const status = healthWord(h);
                     return (
                       <tr key={`${h.device_id}-${i}`}>
                         <td className="id">{h.device_id}</td>
                         <td>
                           <span className={`badge ${status === "OK" ? "ok" : status === "—" ? "neutral" : "warn"}`}>
-                            {status}
+                            {say(status)}
                           </span>
                         </td>
                         <td className="n">{typeof h.battery_pct === "number" ? `${h.battery_pct}%` : "—"}</td>
@@ -278,7 +277,7 @@ function OpsLiveInner() {
             <tbody>
               {alerts.length === 0 ? (
                 <tr>
-                  <td colSpan={4}>{t("live.noAlerts")}</td>
+                  <td colSpan={4}>{t(error ? "ov.partFailed" : "live.noAlerts")}</td>
                 </tr>
               ) : (
                 alerts.map((a) => {
@@ -290,9 +289,9 @@ function OpsLiveInner() {
                           {cls === "neutral" ? (a.severity ?? "—") : t(SEVERITY_LABEL[cls])}
                         </span>
                       </td>
-                      <td>{a.title || a.message || a.alert_id}</td>
+                      <td>{say(a.title || a.message || a.alert_id)}</td>
                       <td>{a.state ?? "—"}</td>
-                      <td>{a.category ?? "—"}</td>
+                      <td>{say(a.category ?? "—")}</td>
                     </tr>
                   );
                 })
@@ -302,7 +301,7 @@ function OpsLiveInner() {
         </div>
       </div>
 
-      {data?.ts && !demo ? <p className="note cap">{t("live.snapshot", { ts: data.ts })}</p> : null}
+      {data?.ts && !demo ? <p className="note cap">{t("live.snapshot", { ts: when(data.ts) })}</p> : null}
       <p className="note">{t("d.k4ada8edb")}</p>
     </>
   );

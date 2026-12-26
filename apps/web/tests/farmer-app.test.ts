@@ -10,11 +10,17 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { airframe, CHECK_KEYS, EXPLODE, PART_NODES } from "@/lib/airframe";
+import { TILE_ORIGINS } from "@/lib/basemap";
 import { en, fr, translate } from "@/lib/i18n";
 import { advanceClock, nextStreamFrames, resetMockForTests, TICK_MS } from "@/lib/mock-pi/state";
 import { mergeLayers, polygonsOf, type LayerId } from "@/lib/map-layers";
 import type { FeatureCollection } from "@/lib/ops-types";
+import { demoGet } from "@/lib/ops-demo";
 import { safeNext } from "@/lib/safe-next";
+import { stationWord } from "@/lib/station-words";
+
+import { securityHeaders } from "../next.config";
 
 const root = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 
@@ -40,12 +46,16 @@ describe("French", () => {
 
 // sw.js is a classic script for the browser; evaluate it with stand-ins for
 // the worker globals and take its exported routing rule.
-function loadServiceWorker() {
+function loadServiceWorker(caches: unknown = {}, fetch: unknown = undefined) {
   const src = readFileSync(root("public/sw.js"), "utf8");
   const mod: { exports: Record<string, unknown> } = { exports: {} };
   const self = { addEventListener: () => {}, location: { origin: "https://farm.example" } };
-  new Function("self", "caches", "module", src)(self, {}, mod);
-  return mod.exports as { classify: (r: { method: string; url: string; mode?: string }) => string; CACHED_AT: string };
+  new Function("self", "caches", "module", "fetch", src)(self, caches, mod, fetch);
+  return mod.exports as {
+    classify: (r: { method: string; url: string; mode?: string }) => string;
+    tile: (r: { url: string; mode: string }) => Promise<{ type: string }>;
+    CACHED_AT: string;
+  };
 }
 
 describe("the service worker", () => {
@@ -67,6 +77,28 @@ describe("the service worker", () => {
     expect(classify({ method: "GET", url: "https://tile.openstreetmap.org/12/1186/1417.png" })).toBe("tile");
     expect(at("/_next/static/chunk.js")).toBe("static");
     expect(at("/ops/map", "GET", "navigate")).toBe("page");
+  });
+
+  it("never hands the 3D view a tile the browser will not let it use", async () => {
+    // The flat map asks without CORS and its saved answer is opaque; the 3D view needs a readable one.
+    const kept = new Map<string, { type: string }>();
+    let asked = 0;
+    const answer = (type: string) => ({ type, ok: type === "cors", clone: () => ({ type }) });
+    const { tile } = loadServiceWorker(
+      { open: async () => ({
+        match: async (r: { url: string }) => kept.get(r.url),
+        put: async (r: { url: string }, v: { type: string }) => void kept.set(r.url, v),
+        keys: async () => [...kept.keys()],
+        delete: async (k: string) => kept.delete(k),
+      }) },
+      async (r: { mode: string }) => { asked++; return answer(r.mode === "cors" ? "cors" : "opaque"); },
+    );
+    const url = "https://tiles.maps.eox.at/14/1/1.jpg";
+    expect((await tile({ url, mode: "no-cors" })).type).toBe("opaque");
+    expect((await tile({ url, mode: "cors" })).type).toBe("cors");
+    expect((await tile({ url, mode: "cors" })).type).toBe("cors");
+    expect((await tile({ url, mode: "no-cors" })).type).toBe("cors");
+    expect(asked).toBe(2); // the readable copy then serves both
   });
 
   it("leaves other sites alone", () => {
@@ -160,9 +192,39 @@ describe("the demo feed's clock", () => {
   });
 });
 
+describe("the basemap reaches the screen", () => {
+  it("lets the service worker fetch tiles: its requests are judged by connect-src, not img-src", () => {
+    const csp = securityHeaders.find((h) => h.key === "Content-Security-Policy")!.value;
+    const allowed = (directive: string) => csp.split("; ").find((d) => d.startsWith(`${directive} `)) ?? "";
+    const sw = readFileSync(root("public/sw.js"), "utf8");
+    for (const origin of TILE_ORIGINS) {
+      expect(allowed("img-src")).toContain(origin);
+      expect(allowed("connect-src")).toContain(origin);
+      expect(sw).toContain(`"${new URL(origin).hostname}"`);
+    }
+  });
+});
+
+describe("the aircraft on the site matches the design", () => {
+  it("has the model file, with every part the viewer names", () => {
+    const glb = readFileSync(root("public/models/airframe.glb"));
+    const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8")) as { nodes: { name: string }[] };
+    const names = json.nodes.map((n) => n.name).sort();
+    expect(Object.values(PART_NODES).flat().sort()).toEqual(names);
+    for (const n of Object.keys(EXPLODE)) expect(names).toContain(n);
+  });
+
+  it("has wording for every design check, and no check is failing", () => {
+    for (const c of airframe.checks) {
+      expect(CHECK_KEYS[c.label], c.label).toBeDefined();
+      expect(c.pass, c.label).toBe(true);
+    }
+  });
+});
+
 describe("French covers the public site (1 Oct 2026)", () => {
   const siteKeys = Object.keys(en).filter((k) =>
-    /^(d|nav\.site|footer|ov|live|wx|sn|ops|map)\./.test(k),
+    /^(d|pg|home|hw|fig|contact|about|nav\.site|footer|film|plan|ov|live|wx|sn|ops|map)\./.test(k),
   );
 
   it("has site, ops and map keys to translate", () => {
@@ -183,8 +245,8 @@ describe("French covers the public site (1 Oct 2026)", () => {
     expect(en["d.kae5ffbda"]).toMatch(/^Not yet\./);
     expect(fr["d.k54d1eb25"]).toMatch(/simulé et testé sur banc d’essai/);
     expect(fr["d.kae5ffbda"]).toMatch(/^Pas encore\./);
-    expect(en["d.k6c1bfbe7"]).toBe("88/88 simulation requirements");
-    expect(fr["d.k6c1bfbe7"]).toMatch(/88\/88/);
+    expect(en["d.k6c1bfbe7"]).toBe("80 of 88 simulation requirements");
+    expect(fr["d.k6c1bfbe7"]).toMatch(/80 exigences de simulation sur 88/);
     // "bench-tested" is never turned into "validated" in French.
     for (const k of siteKeys) expect(fr[k as keyof typeof en], k).not.toMatch(/validé en banc/);
     expect(en["shell.demo"]).toMatch(/DEMO MODE/);
@@ -198,5 +260,32 @@ describe("French covers the public site (1 Oct 2026)", () => {
       expect(en[k as keyof typeof en], k).not.toMatch(banned);
       expect(fr[k as keyof typeof en], k).not.toMatch(banned);
     }
+  });
+});
+
+describe("words from the station", () => {
+  const SHOWN = new Set(["title", "message", "action", "why", "missing", "sources", "notes", "issues", "product", "name", "label", "ack_by"]);
+  const collect = (value: unknown, key: string, out: Set<string>) => {
+    if (typeof value === "string") {
+      if (SHOWN.has(key)) out.add(value);
+    } else if (Array.isArray(value)) value.forEach((v) => collect(v, key, out));
+    else if (value && typeof value === "object") Object.entries(value).forEach(([k, v]) => collect(v, k, out));
+  };
+
+  it("every sentence of the demo has a French version", () => {
+    const seen = new Set<string>();
+    for (const path of ["live", "sensors", "alerts", "fields", "prescriptions", "recommendations", "map/geojson", "map/detections"]) {
+      collect(demoGet(path.split("/"), new URLSearchParams()).body, "", seen);
+    }
+    expect(seen.size).toBeGreaterThan(25);
+    expect([...seen].filter((s) => stationWord("fr", s) === s)).toEqual([]);
+  });
+
+  it("tidies codes and leaves an operator's own words alone", () => {
+    expect(stationWord("en", "soil_moisture")).toBe("soil moisture");
+    expect(stationWord("fr", "soil_moisture")).toBe("humidité du sol");
+    expect(stationWord("fr", "Back forty")).toBe("Back forty");
+    expect(stationWord("en", "SP-DEMO-01")).toBe("SP-DEMO-01");
+    expect(stationWord("fr", "constructor")).toBe("constructor");
   });
 });

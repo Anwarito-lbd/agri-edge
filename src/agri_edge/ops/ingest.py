@@ -30,6 +30,7 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+from collections import Counter
 from datetime import datetime, timezone
 from typing import Any, Optional
 
@@ -240,6 +241,26 @@ def _irrigation_status(store: OpsStore, t: ParsedTopic, p: dict) -> dict:
     return {"kind": "irrigation/status", "device_id": dev_id}
 
 
+def _outline(raw: Any) -> Optional[list[tuple[float, float]]]:
+    """A photo's four ground corners as (lat, lon), or None.
+
+    A bad outline is dropped rather than refused: the weeds in the same message
+    are still good, and a spot nobody can show was searched is simply reported as
+    not photographed.
+    """
+    try:
+        ring = [(float(lat), float(lon)) for lon, lat in raw]
+    except (TypeError, ValueError):
+        return None
+    if len(ring) != 4 or not all(-90 <= lat <= 90 and -180 <= lon <= 180 for lat, lon in ring):
+        return None
+    turns = []
+    for i in range(4):
+        (y0, x0), (y1, x1), (y2, x2) = ring[i], ring[(i + 1) % 4], ring[(i + 2) % 4]
+        turns.append((x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1))
+    return ring if all(t > 0 for t in turns) or all(t < 0 for t in turns) else None
+
+
 def _vehicle_detections(store: OpsStore, t: ParsedTopic, p: dict) -> dict:
     ts, _ = _ts(p)
     vehicle = t.vehicle_id or "vehicle"
@@ -286,6 +307,11 @@ def _vehicle_detections(store: OpsStore, t: ParsedTopic, p: dict) -> dict:
             "synthetic": False,
         })
         added += 1
+    ring = _outline(frame.get("footprint"))
+    if ring is not None:
+        store.photos[f"{vehicle}-{ts}-{frame.get('sequence')}"] = {
+            "ts": ts, "field_id": p.get("field_id"), "searched": frame.get("searched") is True,
+            "height_m": _num(frame, "alt_rel_m"), "ring": ring}
     return {"kind": "detections", "vehicle_id": vehicle, "added": added,
             "unplaced": int(p.get("unplaced") or 0)}
 
@@ -370,15 +396,47 @@ def replay_ingest_log(store: OpsStore) -> int:
     return n
 
 
-def detections_geojson(store: OpsStore, limit: int = 2000) -> dict:
-    """Georeferenced detections as a map layer, newest first."""
-    feats = []
-    for row in reversed(store.detections[-limit:]):
-        if row.get("lat") is None or row.get("lon") is None:
-            continue
-        props = {k: row.get(k) for k in ("label", "confidence", "ts", "vehicle_id",
-                                         "position_error_m", "model_name", "synthetic")}
-        feats.append({"type": "Feature", "id": row.get("detection_id"),
-                      "geometry": {"type": "Point", "coordinates": [row["lon"], row["lat"]]},
-                      "properties": props})
-    return {"type": "FeatureCollection", "features": feats}
+def _map_dots(rows: list[dict], limit: int) -> list[list[dict]]:
+    """Rows sharing a square of ground, in squares just large enough to leave at most `limit`."""
+    lon_m = 111_320 * math.cos(math.radians(rows[0]["lat"]))
+    at = [(math.floor(r["lon"] * lon_m), math.floor(r["lat"] * 111_320)) for r in rows]   # 1 m squares
+    squares, doublings = set(at), 0
+    while len(squares) > max(1, limit) and doublings < 32:
+        squares = {(x >> 1, y >> 1) for x, y in squares}
+        doublings += 1
+    dots: dict[tuple[int, int], list[dict]] = {}
+    for (x, y), row in zip(at, rows):
+        dots.setdefault((x >> doublings, y >> doublings), []).append(row)
+    return list(dots.values())
+
+
+def _map_dot(rows: list[dict]) -> dict:
+    row = rows[0]   # the newest
+    lon, lat = row["lon"], row["lat"]
+    props = {k: row.get(k) for k in ("label", "confidence", "ts", "vehicle_id",
+                                     "position_error_m", "model_name", "synthetic")}
+    if len(rows) > 1:
+        lon, lat = (sum(r[k] for r in rows) / len(rows) for k in ("lon", "lat"))
+        props = {"count": len(rows), "ts": row.get("ts"),
+                 "labels": dict(Counter(str(r.get("label")) for r in rows).most_common()),
+                 "synthetic": any(r.get("synthetic") for r in rows)}
+    return {"type": "Feature", "id": row.get("detection_id"),
+            "geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": props}
+
+
+def detections_geojson(store: OpsStore, limit: int = 2000,
+                       bbox: Optional[tuple[float, float, float, float]] = None) -> dict:
+    """Georeferenced detections as a map layer, newest first.
+
+    Every detection is in it. When there are more than `limit`, close ones share
+    a dot with a `count`, and asking for a smaller `bbox` (west, south, east,
+    north) separates them again. `total` counts the whole farm, not the box.
+    """
+    placed = [r for r in reversed(store.detections) if r.get("lat") is not None and r.get("lon") is not None]
+    rows = placed
+    if bbox:
+        west, south, east, north = bbox
+        rows = [r for r in placed if west <= r["lon"] <= east and south <= r["lat"] <= north]
+    dots = [[r] for r in rows] if len(rows) <= limit else _map_dots(rows, limit)
+    return {"type": "FeatureCollection", "features": [_map_dot(d) for d in dots],
+            "total": len(placed), "grouped": len(dots) < len(rows)}

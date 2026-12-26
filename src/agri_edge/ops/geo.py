@@ -1,7 +1,7 @@
 """Farm GeoJSON layers + enable/disable (§88–92, §100–104). Standard formats only."""
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 from .schema import MapAsset
 
@@ -58,6 +58,23 @@ def demo_farm_geojson(farm_id: str = "demo_farm") -> dict[str, Any]:
         "soil1",
     )
     return feature_collection([field, zone_a, wx, soil])
+
+
+def farm_geojson(fields: Iterable[Any], devices: Iterable[Any]) -> dict[str, Any]:
+    """The farm as it was entered: drawn fields, and devices that have a position."""
+    drawn = [feature(f.boundary, {"name": f.name, "layer": "field", "crop": f.crop}, f.field_id)
+             for f in fields if f.boundary]
+    placed = []
+    for d in devices:
+        if d.lat is None or d.lon is None:
+            continue
+        kind = d.device_type.value
+        placed.append(feature(
+            {"type": "Point", "coordinates": [d.lon, d.lat]},
+            {"name": d.name, "device_type": kind,
+             "layer": "soil_probe" if kind == "soil_multi_depth" else kind,
+             **({"synthetic": True} if d.synthetic else {})}, d.device_id))
+    return feature_collection(drawn + placed)
 
 
 def default_map_assets(farm_id: str = "demo_farm") -> list[MapAsset]:

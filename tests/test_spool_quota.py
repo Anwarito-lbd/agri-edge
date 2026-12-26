@@ -114,3 +114,51 @@ def test_full_mode_uploads_metadata_for_an_image_evicted_frame(tmp_path, endpoin
     result = Uploader(spool, endpoint, mode="full").upload_pending()
     assert entry.entry_id in result.uploaded_ids
     assert result.failed == 0
+
+
+def test_the_quota_keeps_a_photo_when_only_its_details_were_sent(tmp_path, endpoint):
+    """A metadata upload sends the sidecar. Deleting the photo as "already
+    uploaded" then destroys the only copy, here of a weed worth acting on."""
+    spool = Spool(tmp_path / "spool")
+    weed = _add(spool, Priority.ANOMALY, 1)
+    assert Uploader(spool, endpoint, mode="metadata").upload_pending().succeeded == 1
+
+    spool.max_bytes = 1
+    _add(spool, Priority.NORMAL, 2)
+
+    assert (spool.dir / weed.image_path).exists()
+
+
+def test_the_quota_can_still_drop_ordinary_photos_whose_details_were_sent(tmp_path, endpoint):
+    """Keeping every unsent photo must not fill the disk either."""
+    spool = Spool(tmp_path / "spool")
+    plain = _add(spool, Priority.NORMAL, 1)
+    Uploader(spool, endpoint, mode="metadata").upload_pending()
+
+    spool.max_bytes = 1
+    _add(spool, Priority.ANOMALY, 2)
+
+    assert not (spool.dir / plain.image_path).exists()
+    assert (spool.dir / plain.meta_path).exists()
+
+
+def test_export_includes_photos_whose_details_were_already_sent(tmp_path, endpoint):
+    spool = Spool(tmp_path / "spool")
+    e = _add(spool, Priority.NORMAL, 1)
+    Uploader(spool, endpoint, mode="metadata").upload_pending()
+
+    spool.export(tmp_path / "ssd")
+
+    assert (tmp_path / "ssd" / e.image_path).exists()
+
+
+def test_photos_follow_their_details_on_a_later_full_upload(tmp_path, endpoint):
+    """Details over the farm link, photos later on wifi. Then nothing is left."""
+    spool = Spool(tmp_path / "spool")
+    e = _add(spool, Priority.NORMAL, 1)
+    Uploader(spool, endpoint, mode="metadata").upload_pending()
+    full = Uploader(spool, endpoint, mode="full")
+
+    assert full.upload_pending().uploaded_ids == [e.entry_id]
+    assert full.upload_pending().attempted == 0
+    assert spool.purge_uploaded() == 2

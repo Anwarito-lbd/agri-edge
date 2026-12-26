@@ -1,5 +1,5 @@
 /*
- * agri-edge service worker: the ops screens keep working in a field with no
+ * Arpent service worker: the ops screens keep working in a field with no
  * signal, showing the last data this device saw.
  *
  * Rules:
@@ -15,13 +15,13 @@
  *  - On logout the page posts {type: "logout"} and the API cache is dropped.
  */
 
-const VERSION = "v2"; // v2: basemap moved from Esri to OpenStreetMap; drops the old tile cache
+const VERSION = "v5"; // bump when this file or the policy it was installed under changes
 const SHELL_CACHE = `ae-shell-${VERSION}`;
 const API_CACHE = `ae-api-${VERSION}`;
 const TILE_CACHE = `ae-tiles-${VERSION}`;
 const MAX_TILES = 800;
 const SHELL = ["/ops", "/ops/recommendations", "/ops/alerts", "/ops/map", "/login", "/manifest.webmanifest"];
-const TILE_HOST = "tile.openstreetmap.org"; // keep in step with src/lib/basemap.ts
+const TILE_HOSTS = ["tiles.maps.eox.at", "agriculture.canada.ca", "tile.openstreetmap.org"]; // keep in step with src/lib/basemap.ts
 const CACHED_AT = "x-ae-cached-at";
 
 self.addEventListener("install", (event) => {
@@ -51,7 +51,7 @@ self.addEventListener("message", (event) => {
 function classify(request) {
   if (request.method !== "GET") return "network";
   const url = new URL(request.url);
-  if (url.hostname === TILE_HOST) return "tile";
+  if (TILE_HOSTS.includes(url.hostname)) return "tile";
   if (url.origin !== self.location.origin) return "network";
   if (url.pathname.startsWith("/api/auth/")) return "network";
   if (url.pathname.startsWith("/api/ops/")) {
@@ -88,7 +88,8 @@ async function apiRead(request) {
 async function tile(request) {
   const cache = await caches.open(TILE_CACHE);
   const kept = await cache.match(request);
-  if (kept) return kept;
+  // The flat map saves opaque answers. The 3D view asks with CORS, and the browser refuses it those.
+  if (kept && !(request.mode === "cors" && kept.type === "opaque")) return kept;
   let fresh;
   try {
     fresh = await fetch(request);
@@ -130,4 +131,4 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(handler(event.request));
 });
 
-if (typeof module !== "undefined") module.exports = { classify, CACHED_AT };
+if (typeof module !== "undefined") module.exports = { classify, tile, CACHED_AT };

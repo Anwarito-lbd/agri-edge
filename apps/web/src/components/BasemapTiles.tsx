@@ -1,47 +1,77 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { TileLayer } from "react-leaflet";
+import { TileLayer, WMSTileLayer } from "react-leaflet";
 
 import { useI18n } from "@/components/I18nProvider";
-import {
-  BASEMAP_ATTRIBUTION,
-  BASEMAP_MAX_ZOOM,
-  BASEMAP_URL,
-  TILE_FAILURE_THRESHOLD,
-} from "@/lib/basemap";
+import { BASEMAPS, CROP_COLOURS, CROP_YEAR, TILE_FAILURE_THRESHOLD, type BasemapId } from "@/lib/basemap";
+
+const CHOICES: BasemapId[] = ["satellite", "crops", "street"];
 
 /**
- * The basemap, and what the map does when it cannot load.
+ * The basemap, the switch between them, and what the map does when one cannot load.
  *
- * If several tiles fail and none has loaded, the map keeps its neutral
- * background and the drawn features, and says so in a note. It does not stay
- * silently blank. Render inside a <MapContainer>.
+ * If several tiles fail and none has loaded, the map keeps its neutral background and the drawn
+ * features, and says so in a note. Render inside a <MapContainer>.
  */
 export function BasemapTiles() {
+  const { t } = useI18n();
+  const [id, setChosen] = useState<BasemapId>("satellite");
+
+  return (
+    <>
+      <Tiles key={id} id={id} />
+      <div className="basemap-ui">
+        <div role="group" aria-label={t("map.base")}>
+          {CHOICES.map((c) => (
+            <button key={c} type="button" aria-pressed={c === id} onClick={() => setChosen(c)}>
+              {t(`map.base.${c}`)}
+            </button>
+          ))}
+        </div>
+        {id === "crops" && (
+          <ul aria-label={t("map.crops", { year: CROP_YEAR })}>
+            {(Object.keys(CROP_COLOURS) as (keyof typeof CROP_COLOURS)[]).map((c) => (
+              <li key={c}>
+                <i style={{ background: CROP_COLOURS[c] }} aria-hidden="true" />
+                {t(`map.crop.${c}`)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Tiles({ id }: { id: BasemapId }) {
   const { t } = useI18n();
   const failed = useRef(0);
   const loaded = useRef(0);
   const [down, setDown] = useState(false);
+  const { host, path, attribution, maxNativeZoom } = BASEMAPS[id];
+  const shared = {
+    url: host + path,
+    attribution,
+    maxNativeZoom,
+    maxZoom: 19,
+    className: `tiles-${id}`,
+    eventHandlers: {
+      tileload: () => {
+        loaded.current += 1;
+        failed.current = 0;
+        setDown(false);
+      },
+      tileerror: () => {
+        failed.current += 1;
+        if (loaded.current === 0 && failed.current >= TILE_FAILURE_THRESHOLD) setDown(true);
+      },
+    },
+  };
 
   return (
     <>
-      <TileLayer
-        url={BASEMAP_URL}
-        attribution={BASEMAP_ATTRIBUTION}
-        maxZoom={BASEMAP_MAX_ZOOM}
-        eventHandlers={{
-          tileload: () => {
-            loaded.current += 1;
-            failed.current = 0;
-            setDown(false);
-          },
-          tileerror: () => {
-            failed.current += 1;
-            if (loaded.current === 0 && failed.current >= TILE_FAILURE_THRESHOLD) setDown(true);
-          },
-        }}
-      />
+      {id === "crops" ? <WMSTileLayer {...shared} params={{ layers: "", format: "png", transparent: true }} /> : <TileLayer {...shared} />}
       {down ? (
         <div
           role="status"

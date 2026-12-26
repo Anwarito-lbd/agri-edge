@@ -69,7 +69,7 @@ Phase status key: DONE / SIMULATED / BENCH / BLOCKED-HARDWARE. Updated 2026-10-0
 
 | Phase | Status | Evidence / note |
 |-------|--------|-----------------|
-| Ops Station §79–166 | **DONE** 88/88 sim-complete | `docs/operations/PHASE_CHECKLIST_79_166.md`; simulation only, not field-validated |
+| Ops Station §79–166 | **PARTIAL** 80/88 done in simulation, 8 partial | `docs/operations/PHASE_CHECKLIST_79_166.md`; simulation only, not field-validated |
 | MQTT ingest (subscribe-only) | **BENCH** | `src/agri_edge/ops/live_ingest.py`, [`docs/operations/MQTT_INGEST.md`](operations/MQTT_INGEST.md); passed against a real Mosquitto 2.0.21 on the build box (loopback, synthetic); CI job drafted in `docs/ci/` (not active, never run on GitHub) |
 | PostGIS backend option | **BENCH** | `src/agri_edge/ops/postgis.py`, [`docs/operations/POSTGIS_BACKEND.md`](operations/POSTGIS_BACKEND.md); live tests passed against a throwaway PostgreSQL 17 + PostGIS 3.5 on the build box (not production); SQLite remains the default |
 | PostGIS compose file never run | **SIMULATED** (never run) | `ground_iot/docker-compose.postgis.yml` never started (no Docker on the build box); YAML parsed and its init SQL applied via `psql` only |

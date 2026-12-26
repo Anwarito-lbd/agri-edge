@@ -6,7 +6,7 @@ When I built the web interface for **agri-edge** — a Canadian under-25 kg agri
 
 1. **Growers and investors** evaluating the product on `/`, `/product`, `/hardware`, `/vision`, and `/proof`.
 2. **Operators and agronomists** reviewing field boundaries, satellite NDVI decline patches, detections, and ISOXML/shapefile prescriptions in the Operations Station (`/ops/*`).
-3. **Field reviewers** inspecting the read-only mobile companion shell (`/app`) and mock field dashboard (`/dashboard`).
+3. **Field reviewers** inspecting the read-only mobile companion shell (`/app`).
 
 The core engineering constraint was **safety and honesty by construction**: a web UI for an aerial scouting prototype must never masquerade as live telemetry when disconnected, and it must never expose an accidental path to arm, disarm, or command an aircraft.
 
@@ -52,4 +52,4 @@ The repository's invariants are enforced by **7 Vitest test suites (124 tests)**
 - `tests/ops-banner.test.ts` (5 tests) — verifies simulation/demo banner state transitions.
 - `tests/tokens.test.ts` (4 tests) — verifies CSS custom properties match `tokens.json`.
 
-All pipeline imagery on `/proof` comes from real `agri-edge` evaluation outputs: `aerial_sheep_yolox_s` (**AP@.50 0.905**), ImageWeeds (species ~**0.457** / binary **0.673**), and CAD renders of the under-25 kg airframe.
+All pipeline imagery on `/proof` comes from real `agri-edge` evaluation outputs: `imageweeds_tiles_yolox_s` (which weed AP@.50 **0.634**, weed or not **0.749**, on potted weeds and ground kept out of training), and CAD renders of the under-25 kg airframe.

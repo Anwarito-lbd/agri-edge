@@ -25,7 +25,7 @@
 | Camera | Pi **Camera Module 3 (IMX708)**, nadir, on **vibration isolators** |
 | Mission | Field scouting / weed detection (not mapping-grade photogrammetry) |
 
-All-up mass in the current estimate table: **~3.43 kg**. That is almost entirely
+All-up mass in the current estimate table: **~3.54 kg**. That is almost entirely
 **unweighed estimates** until parts hit a scale — size the airframe against real
 weights (brief item 02).
 
@@ -51,9 +51,9 @@ Sensor: IMX708, focal length 4.74 mm → half-angles from nadir:
 
 | Axis | Half-angle |
 |------|------------|
-| Long (image width) | **38.0°** |
-| Short (image height) | **30.3°** |
-| Corners (worst) | **44.3°** |
+| Long (image width) | **34.2°** |
+| Short (image height) | **20.9°** |
+| Corners (worst) | **38.0°** |
 
 | Quantity | Value |
 |----------|-------|
@@ -61,26 +61,28 @@ Sensor: IMX708, focal length 4.74 mm → half-angles from nadir:
 | Lens drop under payload | **35 mm** |
 | Lens height above feet | **~160 mm** |
 | Landing-gear foot radius | **260 mm** from optical axis |
-| Leg azimuth in image frame | **90°** (legs on **short** FOV axis) |
-| Pyramid needs at that azimuth | **~94 mm** radius → margin **~166 mm** |
-| Pyramid needs at a corner | **~156 mm** → still clear at 260 mm |
+| Leg azimuths in image frame | **0°, 90°, 180°, 270°** (two on the long FOV axis, two on the short) |
+| Pyramid needs at the worst leg (long axis) | **~109 mm** radius → margin **~151 mm** |
+| Pyramid needs at a corner | **~125 mm** → still clear at 260 mm |
 
 **Non-negotiable:** no landing gear, boom, antenna, or rangefinder in the camera
-FOV. Put legs on the short axis of the sensor; keep anything below the lens
+FOV. If the gear ever drops to two legs, put them on the short axis of the sensor; keep anything below the lens
 outside the view pyramid.
 
 ### Vibration isolation (blade-pass)
 
 | Quantity | Value |
 |----------|-------|
-| Hover RPM (design) | ~4600 → blade-pass **~153 Hz** (2 blades) |
-| Full-throttle RPM | ~6800 → blade-pass **~227 Hz** |
+| Motor and propeller | **T-Motor MN3508 KV380 with P15x5**, 6 cells ([maker's thrust table](https://store.tmotor.com/goods-354-MN3508+KV380.html)) |
+| Most thrust per motor | **1880 g** at 22.2 V → **2.12:1** on a cool day at sea level, about **1.88:1** at Regina at 30 °C |
+| Hover RPM (from that table) | ~4065 → blade-pass **~135 Hz** (2 blades) |
+| Full-throttle RPM | 5900 → blade-pass **~197 Hz** |
 | Isolator target (payload) | **~35 Hz** natural frequency |
-| Isolation ratio at hover | **~4.4×** (want ≥ 3×) |
+| Isolation ratio at hover | **~3.9×** (want ≥ 3×) |
 | Per-mount spring rate (4 mounts, 0.32 kg isolated) | **~3.87 N/mm** |
 | Static sag under 1 g | **~0.20 mm** |
 
-Frame structural modes should sit **above** full-throttle blade-pass (~227 Hz).
+Frame structural modes should sit **above** full-throttle blade-pass (~197 Hz).
 This pack does **not** prove that — it only sizes the isolator frequency.
 
 ### Sensors placement notes
@@ -171,11 +173,11 @@ something the software measures or enforces.
 
 ## 5. Mass budget notes (estimates until weighed)
 
-Current `MassBudget` roll-up (~**3432 g**):
+Current `MassBudget` roll-up (~**3542 g**):
 
 | Group | Est. grams |
 |-------|------------|
-| Energy (6S 10 Ah) | 1250 |
+| Energy (6S 10 Ah) | 1360 |
 | Airframe (frame + gear + wiring) | 1100 |
 | Propulsion (motors, ESC, props) | 600 |
 | Payload (Pi, Hailo, cooler, cam, enclosure, sensors, regulator) | 337 |
@@ -184,7 +186,7 @@ Current `MassBudget` roll-up (~**3432 g**):
 - **100% of this mass is currently `weighed=False`.** Treat AUW, T/W, and
   endurance as provisional until you weigh the kit.
 - Soft targets from the checks: T/W ≥ 2.0, hover ≤ ~60% available thrust,
-  AUW ≪ 25 kg (we are at ~3.4 kg estimated).
+  AUW ≪ 25 kg (we are at ~3.5 kg estimated).
 
 ---
 

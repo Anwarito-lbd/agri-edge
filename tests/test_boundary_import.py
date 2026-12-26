@@ -568,6 +568,14 @@ def test_a_bad_boundary_cannot_be_saved_by_skipping_the_upload(station):
     assert call(base, "/api/ops/fields")[1]["fields"] == []
 
 
+def test_a_refusal_reaches_a_client_that_is_still_sending_its_file(station):
+    store, base = station
+    auth.add_user(store, "vera", PW, "viewer")
+    body = upload("f.geojson", b" " * (bi.MAX_FILE_BYTES - 5000))
+    for _ in range(5):
+        assert call(base, PATH, body)[0] == 401
+
+
 def test_reading_a_file_needs_the_same_role_as_saving_a_field(station):
     store, base = station
     for name, role in (("vera", "viewer"), ("otto", "operator"), ("agnes", "agronomist")):
