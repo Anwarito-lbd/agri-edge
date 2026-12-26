@@ -1,0 +1,11 @@
+/* Moving between pages (template.tsx). Browsers without view transitions simply change the page. */
+.v2 .nav{view-transition-name:site-header}
+::view-transition{pointer-events:none}
+::view-transition-group(site-header){animation:none;z-index:10}
+::view-transition-old(site-header){display:none}
+::view-transition-new(site-header){animation:none}
+::view-transition-old(.page-out){animation:page-fade 110ms ease-in both reverse}
+::view-transition-new(.page-in){animation:page-fade 200ms ease-out 80ms both,page-rise 320ms var(--ae-ease) 80ms both}
+@keyframes page-fade{from{opacity:0}}
+@keyframes page-rise{from{transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

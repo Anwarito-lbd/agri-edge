@@ -13,6 +13,7 @@ import { WeedPixels } from "./WeedPixels";
 
 const Waiting = () => <div className="plan-wait" />;
 const FieldMap = dynamic(() => import("./FieldMap"), { ssr: false, loading: Waiting });
+const FlatFieldMap = dynamic(() => import("./FlatFieldMap"), { ssr: false, loading: Waiting });
 const FieldFlight = dynamic(() => import("./FieldFlight"), { ssr: false, loading: Waiting });
 
 /** An outline over a field in Alberta with a creek valley through it. It stands for no real farm. */
@@ -27,6 +28,7 @@ export function PlanContent() {
   const [example, setExample] = useState(true);
   const [tab, setTab] = useState<"map" | "3d">("map");
   const [view, setView] = useState<{ key: number; to: LatLng[] }>({ key: 0, to: EXAMPLE });
+  const [flat, setFlat] = useState(false);
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<Place[]>([]);
   const [said, setSaid] = useState("");
@@ -148,6 +150,7 @@ export function PlanContent() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  const field = { ring, drawing, plan, view, onRing: change, onDone: () => setDrawing(false), onCentre };
   const n = (v: number, digits = 0) =>
     new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-CA", { maximumFractionDigits: digits }).format(v);
 
@@ -216,7 +219,7 @@ export function PlanContent() {
               ) : (
                 <>
                   <div className="plan-map fade-in" role="region" aria-label={t("plan.map.label")}>
-                    <FieldMap ring={ring} drawing={drawing} plan={plan} view={view} onRing={change} onDone={() => setDrawing(false)} onCentre={onCentre} />
+                    {flat ? <FlatFieldMap {...field} /> : <FieldMap {...field} onFail={() => setFlat(true)} />}
                     {drawing && <i className="plan-cross" aria-hidden="true" />}
                   </div>
                   <p className="note">{t(drawing ? "plan.draw.help" : example ? "plan.example" : "plan.edit.help")}</p>

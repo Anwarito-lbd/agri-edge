@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { airframe } from "@/lib/airframe";
-import { fetchHeights, heightAt, readLand } from "@/lib/land";
+import { fetchHeights, groundTile, heightAt, heightsAround, readLand } from "@/lib/land";
 import {
   areaHa, centreOf, crossesItself, distanceOf, flightOf, fromHash, planField, planLines, quarterAround,
-  secondsFor, toHash, toKml, toLatLng, toLocal, HEIGHT, PIXELS_NEEDED, pixelAt, wattHours, type LatLng, type Plan, type XY,
+  secondsFor, shiftRing, stripsOf, toHash, toKml, toLatLng, toLocal, HEIGHT, PIXELS_NEEDED, pixelAt, wattHours, type LatLng, type Plan, type XY,
 } from "@/lib/planner";
 import { brighten } from "@/lib/three/field-flight";
 import python from "./fixtures/planner.json";
@@ -205,6 +205,36 @@ describe("ground heights", () => {
     expect(ask.mock.calls.length).toBeLessThanOrEqual(6);
   });
 
+  it("are asked for again when the service leaves one answer empty, a few rows at a time", async () => {
+    let calls = 0, open = 0, most = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      most = Math.max(most, ++open);
+      await new Promise((r) => setTimeout(r, 1));
+      open--;
+      const points = new URL(url).searchParams.get("path")!.split(",").length;
+      return Response.json(calls++ === 4 ? [] : Array(points).fill({ altitude: 900, vertex: true }));
+    }));
+    const got = await heightsAround([50.1, -110.2], 400);
+    expect(got.z).toEqual(Array(17 * 17).fill(900));
+    expect([calls, most]).toEqual([18, 8]);
+    expect(await heightsAround([50.1, -110.2], 400)).toBe(got);
+    expect(calls).toBe(18); // remembered
+  });
+
+  it("become map tiles that say the same height at the same place", () => {
+    const origin: LatLng = [51.6, -113.3];
+    const h = { n: 3, half: 5000, z: [910, 925.5, 940, 900, 960, 930, 915, 905, 950] };
+    const [z, x, y] = [12, 758, 1366];
+    const tile = groundTile(h, origin, z, x, y);
+    for (const [i, j] of [[0, 0], [130, 40], [77, 200], [255, 255]]) {
+      const lng = ((x * 256 + i + 0.5) / (256 * 2 ** z)) * 360 - 180;
+      const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * (y * 256 + j + 0.5)) / (256 * 2 ** z)))) * 180) / Math.PI;
+      const [r, g, b, a] = tile.slice((j * 256 + i) * 4);
+      expect(r * 256 + g + b / 256 - 32768).toBeCloseTo(heightAt(h, toLocal([lat, lng], origin)) - 900, 1);
+      expect(a).toBe(255);
+    }
+  });
+
   it("lie under a picture brightened the same way in every browser", () => {
     const px = new Uint8ClampedArray([100, 100, 100, 255, 40, 80, 20, 255, 250, 250, 250, 0]);
     brighten(px);
@@ -223,5 +253,22 @@ describe("ground heights", () => {
     const p = toLatLng(toLocal([51.6, -113.3], [51.61, -113.31]), [51.61, -113.31]);
     expect(p[0]).toBeCloseTo(51.6, 9);
     expect(p[1]).toBeCloseTo(-113.3, 9);
+  });
+});
+
+describe("the outline on the map", () => {
+  it("keeps its size when it is moved a long way north", () => {
+    const ring = quarterAround([49.2, -104]);
+    const moved = shiftRing(ring, ring[0], [58, -117]);
+    const size = (r: LatLng[]) => areaHa(r.map((p) => toLocal(p, centreOf(r))));
+    expect(moved[0][0]).toBeCloseTo(58, 9);
+    expect(size(moved) / size(ring)).toBeCloseTo(1, 2);
+  });
+
+  it("joins the passes into one path for each battery, losing none", () => {
+    const plan = planField(quarterAround([51.6, -113.3]), HEIGHT.normal) as Plan;
+    const strips = stripsOf(plan);
+    expect(strips.map((s) => s.battery)).toEqual(Array.from({ length: plan.batteries }, (_, i) => i));
+    expect(strips.flatMap((s) => s.points)).toHaveLength(plan.lines.length * 2);
   });
 });

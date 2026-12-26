@@ -26,11 +26,21 @@
 .v2 .plan-map,.v2 .plan-wait,.v2 .flight3d-stage{position:relative;height:clamp(420px,66svh,720px);border-radius:8px;overflow:hidden;isolation:isolate}
 .v2 .plan-wait{background:#D9E3CF}
 .v2 .plan-map .demo-map{min-height:0}
-.v2 .plan-map .leaflet-container :focus-visible{border-radius:50%}
+.v2 .plan-map :is(.corner,.move-all):focus-visible{border-radius:50%}
+.v2 .plan-map .maplibregl-ctrl-bottom-right{left:0;display:flex;flex-direction:column-reverse;align-items:flex-end}
+.v2 .plan-foot{align-self:flex-start;display:grid;justify-items:start;gap:8px;margin:0 10px 8px;pointer-events:auto}
+.v2 .plan-foot>[role=status]{position:static}
+.v2 .plan-tilt{min-height:44px;padding:0 16px;border-radius:6px;background:#fff;color:var(--ae-navy);font:600 15px/20px var(--ae-font);box-shadow:0 1px 4px rgba(12,26,40,.35)}
+.v2 .plan-tilt[aria-pressed=false]:hover{background:var(--ae-ground-line)}
+.v2 .plan-tilt[aria-pressed=true]{background:var(--ae-navy);color:#fff}
+.v2 .plan-ground{padding:8px 12px;border-radius:6px;background:rgba(255,255,255,.94);font:var(--ae-caption);color:var(--ae-night)}
+.v2 .plan-ground:empty{display:none}
 .v2 .fade-in{animation:fade-in 240ms linear}
 @keyframes fade-in{from{opacity:0}}
-.v2 .plan-map .drawing{cursor:crosshair}
-.v2 .plan-map .leaflet-control-attribution a{color:var(--ae-primary-dark)}
+.v2 .plan-map .drawing,.v2 .plan-map .drawing .maplibregl-canvas-container{cursor:crosshair}
+.v2 .plan-map .maplibregl-ctrl-attrib a{text-decoration:underline}
+.v2 .plan-map .maplibregl-ctrl-group button{width:44px;height:44px}
+.v2 .plan-map :is(.leaflet-control-attribution,.maplibregl-ctrl-attrib) a{color:var(--ae-primary-dark)}
 .v2.plan .note{margin-top:10px;font:var(--ae-caption);color:var(--ae-night)}
 .v2 .plan-cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;z-index:500;pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000)}
 .v2 .corner{display:grid;place-items:center;cursor:grab}
@@ -80,7 +90,12 @@
 
 @media (max-width:980px){.v2 .plan-tool,.v2 .plan-know{grid-template-columns:minmax(0,1fr)}
 .v2 .plan-map,.v2 .plan-wait,.v2 .flight3d-stage{height:min(58svh,520px)}}
-@media (max-width:560px){.v2 .plan-top{padding-top:20px}
+@media (max-width:560px){.v2 .plan-map .basemap-ui{left:10px;max-width:none}
+.v2 .plan-map .basemap-ui>div{width:100%}
+.v2 .plan-map .basemap-ui>div button{flex:1;padding-inline:4px}
+.v2 .plan-map .basemap-ui ul{margin-left:52px}
+.v2 .plan-map :is(.maplibregl-ctrl-top-left,.leaflet-top.leaflet-left){top:52px}
+.v2 .plan-top{padding-top:20px}
 .v2 .plan-find input{flex-basis:100%;max-width:none}
 .v2 .plan-find .btn{flex:1;padding:0 12px}
 .v2 .plan-acts{width:100%}

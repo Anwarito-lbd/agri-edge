@@ -1,0 +1,5 @@
+# False alarms, one by one: commit:file:rule:line (.github/workflows/test.yml, "safety checks").
+# The name of a GitHub project, in a list of sources.
+edf6ea5589f339e696e48350178cfd8117989266:docs/architecture/px4-evaluation.md:generic-api-key:67
+# A made-up session for a user called "ada", whose signature is the word "signature".
+edf6ea5589f339e696e48350178cfd8117989266:apps/web/tests/auth-and-proxy.test.ts:generic-api-key:20

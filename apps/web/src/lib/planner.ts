@@ -38,6 +38,11 @@ export function toLatLng([x, y]: XY, [lat0, lng0]: LatLng): LatLng {
   return [lat0 + y / EARTH_R / RAD, lng0 + x / (EARTH_R * Math.cos(lat0 * RAD)) / RAD];
 }
 
+/** The outline moved so that the place `from` lands on `to`, keeping its size in metres. */
+export function shiftRing(ring: LatLng[], from: LatLng, to: LatLng): LatLng[] {
+  return ring.map((p) => toLatLng(toLocal(p, from), to));
+}
+
 export function areaHa(poly: XY[]): number {
   let twice = 0;
   poly.forEach(([x, y], i) => {
@@ -247,4 +252,15 @@ export function toKml(ring: LatLng[], plan: Plan, words: { name: string; field: 
 ${lines.join("\n")}
 </Document></kml>
 `;
+}
+
+/** The passes joined up, one path for each battery. */
+export function stripsOf(plan: Plan): { points: LatLng[]; battery: number }[] {
+  const out: { points: LatLng[]; battery: number }[] = [];
+  plan.lines.forEach((l, i) => {
+    const battery = plan.battery[i];
+    if (out.at(-1)?.battery !== battery) out.push({ points: [], battery });
+    out.at(-1)!.points.push(toLatLng(l.a, plan.origin), toLatLng(l.b, plan.origin));
+  });
+  return out;
 }
