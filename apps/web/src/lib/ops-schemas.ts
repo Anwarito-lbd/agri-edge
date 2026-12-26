@@ -65,10 +65,15 @@ const prescription = {
   notes: list(text),
 };
 
+const field = v.looseObject({ field_id: text, name: text, crop: text, seeded: text, soil: text, lat: number, lon: number, boundary: v.nullish(polygon) });
+
 const status = v.picklist(["still_there", "not_seen_again", "not_photographed", "new", "unknown_before"]);
 const flight = v.nullable(v.looseObject({ from: text, to: text, photos: number, height_m: v.nullable(number) }));
 
-/** By path under /api/ops/, without its query. `*` is one part of the path. */
+/**
+ * By path under /api/ops/, without its query. `*` is one part of the path. A save answers with the one thing
+ * saved, so where the same path also lists them, the save has its own entry.
+ */
 const ANSWERS: Record<string, v.GenericSchema> = {
   live: v.looseObject({ devices: list(device), health: list(v.looseObject({ device_id: text, online: v.nullish(v.boolean()), error_code: maybeText })), open_alerts: v.nullish(list(alert)) }),
   weather: v.looseObject({
@@ -95,11 +100,8 @@ const ANSWERS: Record<string, v.GenericSchema> = {
   "map/geojson": anyMap,
   "map/detections": weeds,
   satellite: v.looseObject({ geojson: v.nullish(anyMap) }),
-  fields: v.looseObject({
-    fields: list(
-      v.looseObject({ field_id: text, name: text, crop: text, seeded: text, soil: text, lat: number, lon: number, boundary: v.nullish(polygon) }),
-    ),
-  }),
+  fields: v.looseObject({ fields: list(field) }),
+  "POST fields": v.looseObject({ field }),
   recommendations: v.looseObject({
     recommendations: list(
       v.looseObject({
@@ -116,6 +118,7 @@ const ANSWERS: Record<string, v.GenericSchema> = {
     ),
   }),
   prescriptions: v.looseObject({ prescriptions: list(v.looseObject(prescription)) }),
+  "POST prescriptions": v.looseObject(prescription),
   "prescriptions/*": v.looseObject({ ...prescription, geojson: v.nullish(anyMap) }),
   "prescriptions/*/approve": v.looseObject({ approved: v.boolean(), issues: list(text) }),
   "patches/compare": v.looseObject({
@@ -127,8 +130,10 @@ const ANSWERS: Record<string, v.GenericSchema> = {
   }),
 };
 
-function answerFor(path: string): v.GenericSchema | undefined {
-  const parts = path.split("?")[0].split("/");
+function answerFor(path: string, method: "GET" | "POST"): v.GenericSchema | undefined {
+  const where = path.split("?")[0];
+  if (method === "POST" && ANSWERS[`POST ${where}`]) return ANSWERS[`POST ${where}`];
+  const parts = where.split("/");
   const key = Object.keys(ANSWERS).find((k) => {
     const want = k.split("/");
     return want.length === parts.length && want.every((w, i) => w === "*" || w === parts[i]);
@@ -137,8 +142,8 @@ function answerFor(path: string): v.GenericSchema | undefined {
 }
 
 /** Where the station's answer to `path` stops making sense, or null when the page can show it. */
-export function unreadable(path: string, answer: unknown): string | null {
-  const schema = answerFor(path);
+export function unreadable(path: string, answer: unknown, method: "GET" | "POST" = "GET"): string | null {
+  const schema = answerFor(path, method);
   if (!schema) return null;
   const read = v.safeParse(schema, answer, { abortEarly: true });
   return read.success ? null : `${v.getDotPath(read.issues[0]) ?? "answer"}: ${read.issues[0].message}`;

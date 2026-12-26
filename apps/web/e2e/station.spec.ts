@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import answers from "../tests/fixtures/station-answers.json";
@@ -63,6 +64,37 @@ test("a station that stops answering does not turn fields, weeds or alerts into 
   await expect(page.getByText(/database is locked/)).toBeVisible();
   await expect(page.getByText("No alerts")).toHaveCount(0);
 });
+
+for (const lang of ["en", "fr"] as const) {
+  test(`a field outline from a file is shown, then saved, in ${lang}`, async ({ page, faults }) => {
+    const [field] = answers.fields.fields;
+    const outline = { name: "North", area_ha: 12.3, lat: field.lat, lon: field.lon, boundary: field.boundary };
+    await station(page, {
+      "fields/boundary-file": { boundaries: [outline, { ...outline, name: "South" }], crs: "NAD83 / UTM zone 13N", warnings: [], skipped: [] },
+    });
+    let saved: { boundary?: unknown; lat?: number } = {};
+    await page.route("**/api/ops/fields", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      saved = route.request().postDataJSON();
+      await route.fulfill({ json: { field: saved } });
+    });
+    await open(page, "/ops/fields", lang);
+    await page.locator("#boundary-file").setInputFiles({ name: "farm.geojson", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await expect(page.locator("form .leaflet-control-attribution")).toBeVisible();
+    await expect(page.locator("form path.leaflet-interactive")).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "sideways scroll").toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+
+    await page.locator("[name=field_id]").fill("north");
+    await page.locator("[name=name]").fill("North");
+    await page.locator("[name=seeded]").fill("2026-05-15");
+    await page.locator("form button[type=submit]").click();
+    await expect(page.getByText(lang === "fr" ? "north enregistré." : "Saved north.")).toBeInViewport();
+    expect(saved).toMatchObject({ boundary: field.boundary, lat: field.lat });
+    expect(faults).toEqual([]);
+  });
+}
 
 test("the bar fits the narrowest phone in French, also when logged in", async ({ page }) => {
   await station(page);

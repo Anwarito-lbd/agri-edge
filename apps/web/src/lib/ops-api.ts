@@ -55,8 +55,8 @@ async function parseJson(res: Response): Promise<unknown> {
 }
 
 /** An answer that arrived, held to the shape its page relies on (lib/ops-schemas.ts). */
-function checked<T>(path: string, data: T, res: Response): OpsResult<T> {
-  const fault = unreadable(path, data);
+function checked<T>(method: "GET" | "POST", path: string, data: T, res: Response): OpsResult<T> {
+  const fault = unreadable(path, data, method);
   if (fault) {
     console.error(`ops: ${path.split("?")[0]} not shown. ${fault}`);
     return { ok: false, offline: false, error: UNREADABLE };
@@ -88,7 +88,7 @@ export async function opsGet<T extends OpsBannerFields>(
         forbidden: res.status === 403,
       };
     }
-    return checked(clean, data, res);
+    return checked("GET", clean, data, res);
   } catch (err) {
     return {
       ok: false,
@@ -127,7 +127,7 @@ export async function opsPost<T extends OpsBannerFields>(
         forbidden: res.status === 403,
       };
     }
-    return checked(clean, data, res);
+    return checked("POST", clean, data, res);
   } catch (err) {
     return {
       ok: false,

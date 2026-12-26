@@ -75,6 +75,18 @@ describe("through the client", () => {
     expect((await opsPost("prescriptions/x/approve")).ok).toBe(false);
   });
 
+  it("reads the answer to a save, which is the one saved thing and not the list", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const [field] = (recorded.fields as { fields: Json[] }).fields;
+    reply({ field });
+    expect(await opsPost("fields", field)).toMatchObject({ ok: true, data: { field } });
+    const [made] = (recorded.prescriptions as { prescriptions: Json[] }).prescriptions;
+    reply(made);
+    expect(await opsPost("prescriptions", {})).toMatchObject({ ok: true, data: made });
+    reply({ ...made, approved: "false" });
+    expect((await opsPost("prescriptions", {})).ok).toBe(false);
+  });
+
   it("passes a good answer through untouched, and can say the error in French", async () => {
     reply(recorded.sensors);
     expect(await opsGet("sensors")).toMatchObject({ ok: true, data: recorded.sensors });

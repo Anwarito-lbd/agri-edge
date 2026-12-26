@@ -28,6 +28,7 @@ from ..agronomy.weather import (
     merge_station,
     station_days,
 )
+from .boundary_import import validate_polygon
 from .store import OpsStore
 
 log = logging.getLogger(__name__)
@@ -81,6 +82,8 @@ def upsert_field(store: OpsStore, data: dict) -> FieldProfile:
         prof = FieldProfile(**data).validate()
     except TypeError as exc:
         raise ValueError(f"field profile incomplete: {exc}") from None
+    if prof.boundary is not None:
+        prof.boundary = validate_polygon(prof.boundary)
     store.fields[prof.field_id] = prof  # type: ignore[attr-defined]
     if store.sqlite_path:
         con = sqlite3.connect(store.sqlite_path)

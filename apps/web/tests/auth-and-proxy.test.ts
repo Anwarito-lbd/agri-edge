@@ -37,7 +37,7 @@ const json = { "Content-Type": "application/json" };
 const UPSTREAM_POST_ROUTES = [
   "alerts/ack", "alerts/resolve", "alerts/escalate", "notes", "scouts", "manual", "cameras",
   "map/layers/toggle", "satellite/refresh", "odm/submit", "mapfield/create", "mapfield/validate",
-  "irrigation/recommend", "gateway/enqueue", "gateway/sync", "fields", "prescriptions",
+  "irrigation/recommend", "gateway/enqueue", "gateway/sync", "fields", "fields/boundary-file", "prescriptions",
   "prescriptions/*/approve", "vra/approve", "mapfield/approve", "mapfield/execute",
   "command/confirm", "ingest", "detections", "seed", "auth/users",
 ];

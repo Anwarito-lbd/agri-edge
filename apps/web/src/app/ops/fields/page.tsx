@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
+import { BoundaryFilePicker } from "@/components/ops/BoundaryFilePicker";
 import { useOpsStatus } from "@/components/ops/OpsShell";
+import { boundaryErrorKey, type BoundaryOutline } from "@/lib/boundary-file";
 import { opsGet, opsPost } from "@/lib/ops-api";
 import type { FieldProfile } from "@/lib/ops-types";
 import { fromHash } from "@/lib/planner";
@@ -17,6 +19,11 @@ export default function FieldsPage() {
   const { refreshStatus } = useOpsStatus();
   const [fields, setFields] = useState<FieldProfile[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  // Shown beside the save button: with a map in the form, the top of the page is off screen.
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const saveStatus = useRef<HTMLDivElement>(null);
+  const [outline, setOutline] = useState<BoundaryOutline | null>(null);
+  const [position, setPosition] = useState({ lat: "", lon: "" });
   // A list that failed to load must not read as "no fields".
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -34,12 +41,25 @@ export default function FieldsPage() {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (saveMsg) saveStatus.current?.scrollIntoView({ block: "nearest" });
+  }, [saveMsg]);
+
+  function pickOutline(o: BoundaryOutline | null) {
+    const filled = outline && position.lat === String(outline.lat) && position.lon === String(outline.lon);
+    setOutline(o);
+    if (o) setPosition({ lat: String(o.lat), lon: String(o.lon) });
+    // The centre of an outline that is gone must not be saved as this field's position.
+    else if (filled) setPosition({ lat: "", lon: "" });
+  }
+
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    setSaveMsg(null);
     const f = new FormData(e.currentTarget);
-    let boundary: FieldProfile["boundary"] = null;
+    let boundary: FieldProfile["boundary"] = outline?.boundary ?? null;
     const raw = String(f.get("boundary") || "").trim();
-    if (raw) {
+    if (!boundary && raw) {
       try {
         const plan = fromHash(raw.slice(raw.indexOf("#") + 1));
         const parsed = plan
@@ -47,7 +67,7 @@ export default function FieldsPage() {
           : JSON.parse(raw);
         boundary = parsed.type === "Feature" ? parsed.geometry : parsed;
       } catch {
-        setMsg(t("fields.badBoundary"));
+        setSaveMsg({ ok: false, text: t("fields.badBoundary") });
         return;
       }
     }
@@ -62,12 +82,16 @@ export default function FieldsPage() {
       irrigated: f.get("irrigated") === "on",
       ...(boundary ? { boundary } : {}),
     };
-    const res = await opsPost<{ field?: FieldProfile; simulation?: boolean }>("fields", body);
+    const res = await opsPost<{ field?: FieldProfile; simulation?: boolean; code?: string; error?: string }>("fields", body);
     if (res.ok) {
-      setMsg(t("fields.saved", { id: body.field_id }));
-      await load();
+      await load(); // first: the new table row moves the form down
+      setSaveMsg({ ok: true, text: t("fields.saved", { id: body.field_id }) });
     } else {
-      setMsg(res.forbidden ? t("common.forbidden", { error: res.error }) : t("common.error", { error: res.error }));
+      const key = boundaryErrorKey(res.data?.code ?? res.data?.error);
+      setSaveMsg({
+        ok: false,
+        text: key ? t(key) : t(res.forbidden ? "common.forbidden" : "common.error", { error: res.error }),
+      });
     }
   }
 
@@ -114,7 +138,7 @@ export default function FieldsPage() {
       </section>
       <form onSubmit={(e) => void save(e)} className="card grid gap-3 border border-border bg-white p-4 sm:grid-cols-2">
         <h3 className="font-semibold sm:col-span-2">{t("fields.add")}</h3>
-        <label className="text-sm">{t("fields.id")}<input name="field_id" required pattern="[^/]{1,64}" className={input} /></label>
+        <label className="text-sm">{t("fields.id")}<input name="field_id" required pattern="[^\/]{1,64}" className={input} /></label>
         <label className="text-sm">{t("fields.name")}<input name="name" required className={input} /></label>
         <label className="text-sm">{t("fields.crop")}
           <select name="crop" className={input}>{CROPS.map((c) => <option key={c} value={c}>{say(c)}</option>)}</select>
@@ -124,12 +148,33 @@ export default function FieldsPage() {
         </label>
         <label className="text-sm">{t("fields.seeded")}<input name="seeded" type="date" required className={input} /></label>
         <label className="flex items-center gap-2 text-sm"><input name="irrigated" type="checkbox" /> {t("fields.irrigated")}</label>
-        <label className="text-sm">{t("fields.lat")}<input name="lat" type="number" step="any" required className={input} /></label>
-        <label className="text-sm">{t("fields.lon")}<input name="lon" type="number" step="any" required className={input} /></label>
-        <label className="text-sm sm:col-span-2">{t("fields.boundary")}
-          <textarea name="boundary" rows={3} className={`${input} font-mono text-xs`} />
+        <label className="text-sm">{t("fields.lat")}
+          <input name="lat" type="number" step="any" required className={input}
+            value={position.lat} onChange={(e) => setPosition({ ...position, lat: e.target.value })} />
         </label>
-        <Link href="/plan" className="text-sm font-medium text-primary underline sm:col-span-2">{t("fields.openPlanner")}</Link>
+        <label className="text-sm">{t("fields.lon")}
+          <input name="lon" type="number" step="any" required className={input}
+            value={position.lon} onChange={(e) => setPosition({ ...position, lon: e.target.value })} />
+        </label>
+        <fieldset className="min-w-0 space-y-3 sm:col-span-2">
+          <legend className="font-semibold">{t("fields.boundaryTitle")}</legend>
+          <p className="text-sm text-muted">{t("fields.boundaryWhy")}</p>
+          <Link href="/plan" className="text-sm font-medium text-primary underline">{t("fields.openPlanner")}</Link>
+          <BoundaryFilePicker onChange={pickOutline} />
+          {outline ? null : (
+            <details className="text-sm">
+              <summary className="cursor-pointer py-3">{t("fields.paste")}</summary>
+              <label>{t("fields.boundary")}
+                <textarea name="boundary" rows={3} className={`${input} font-mono text-xs`} />
+              </label>
+            </details>
+          )}
+        </fieldset>
+        <div ref={saveStatus} role="status" className="scroll-my-20 text-sm sm:col-span-2">
+          {saveMsg ? (
+            <p className={saveMsg.ok ? "font-medium text-primary" : "notice-safety break-words"}>{saveMsg.text}</p>
+          ) : null}
+        </div>
         <button type="submit" className="btn-primary sm:col-span-2">{t("common.save")}</button>
       </form>
     </div>
