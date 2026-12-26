@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import type { Key } from "@/lib/i18n";
 import { opsGet } from "@/lib/ops-api";
@@ -86,9 +86,7 @@ export default function OpsSensorsPage() {
   return (
     <>
       <OpsPageHead title={t("nav.sensors")} sub={demo ? t("d.k817526c4") : t("sn.title")}>
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && !data ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("sn.loading")}</p> : null}

@@ -8,6 +8,8 @@ import type { Lang } from "./i18n";
  */
 const FR: Record<string, string> = {
   // codes
+  sand: "sable", loamy_sand: "sable loameux", sandy_loam: "loam sableux", loam: "loam", silt_loam: "loam limoneux",
+  silt: "limon", silty_clay_loam: "loam limono-argileux", silty_clay: "argile limoneuse", clay: "argile",
   canola: "canola", spring_wheat: "blé de printemps", potato: "pomme de terre",
   soil_moisture: "humidité du sol", weather: "météo", device: "appareil",
   weather_station: "station météo", soil_probe: "sonde de sol",
@@ -15,7 +17,7 @@ const FR: Record<string, string> = {
   low: "faible", medium: "moyenne", high: "élevée",
   OK: "OK", LOW_BATTERY: "batterie faible", SAMPLE: "exemple",
   // map descriptions (lib/map-layers.ts)
-  detection: "détection", "vs field": "par rapport au champ", "Scout patch": "Zone à inspecter",
+  detection: "détection", "Weaker growth": "Croissance plus faible", "Patch to check": "Zone à vérifier",
   // demo data (lib/ops-demo.ts)
   "Demo field A (canola)": "Champ de démo A (canola)",
   "Demo field B (spring wheat)": "Champ de démo B (blé de printemps)",
@@ -47,19 +49,22 @@ const FR: Record<string, string> = {
   "The simulated probe shows lower moisture at 20 cm than the other fields.": "La sonde simulée indique moins d’humidité à 20 cm que dans les autres champs.",
   "No rainfall forecast in the demo": "Aucune prévision de pluie dans la démo",
   "No irrigation records": "Aucun registre d’irrigation",
-  "synthetic demo fixture": "données de démo synthétiques",
+  "made-up demo data": "données de démo inventées",
   "Walk the flagged patch (sample)": "Aller voir la zone signalée (exemple)",
   "Scout the highlighted patch on the map and record what you see.": "Inspectez la zone en évidence sur la carte et notez ce que vous voyez.",
   "A simulated satellite layer flags a declining patch.": "Une couche satellite simulée signale une zone en déclin.",
   "No ground truth": "Aucune vérification au sol",
   "No imagery of the patch from the aircraft": "Aucune image de la zone prise par l’aéronef",
-  "Add a boundary for more layers (sample)": "Ajouter une limite pour obtenir plus de couches (exemple)",
-  "Draw or paste a field boundary to unlock satellite and prescription layers.": "Tracez ou collez la limite du champ pour activer les couches satellite et prescription.",
-  "Layers that need a boundary are limited without one.": "Sans limite de champ, certaines couches restent incomplètes.",
+  "Check the spot-spray map (sample)": "Vérifier la carte de pulvérisation localisée (exemple)",
+  "Have an agronomist check the marked squares before anything is approved.": "Faites vérifier les carrés marqués par un agronome avant toute approbation.",
+  "The simulated flight marked three weeds in this field.": "Le vol simulé a repéré trois mauvaises herbes dans ce champ.",
+  "No wind reading taken at the field": "Aucune mesure du vent prise au champ",
   "stub, not computed in the demo": "ébauche, non calculée dans la démo",
 };
 
 export function stationWord(lang: Lang, text: string): string {
+  const demo = /^demo-field-([a-z])$/.exec(text); // the demo data's field ids
+  if (demo) return `${lang === "fr" ? "Champ" : "Field"} ${demo[1].toUpperCase()}`;
   if (lang === "fr" && Object.hasOwn(FR, text)) return FR[text];
   return /^[A-Za-z]+(_[A-Za-z]+)+$/.test(text) ? text.replace(/_/g, " ").toLowerCase() : text;
 }

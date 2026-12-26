@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import { opsGet } from "@/lib/ops-api";
 import type { DerivedWeather, WeatherObs, WeatherResponse } from "@/lib/ops-types";
@@ -103,9 +103,7 @@ export default function OpsWeatherPage() {
     <>
       <OpsPageHead title={t("nav.weather")} sub={demo ? t("d.k363aa053") : t("wx.title")}>
         <span className="chip">{t("d.k4c6ca02e")}</span>
-        <button type="button" className="btn-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </OpsPageHead>
 
       {loading && !data ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("wx.loading")}</p> : null}

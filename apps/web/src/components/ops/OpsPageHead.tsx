@@ -1,4 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
+
+import { useI18n } from "@/components/I18nProvider";
+import { useOpsStatus } from "@/components/ops/OpsShell";
 
 /** The design's page header: H1, one line of context, and actions on the right. */
 export function OpsPageHead({
@@ -37,4 +42,16 @@ export function ReadOnlyTag({ label }: { label: string }) {
 /** Small "demo" tag next to values that come from the built-in synthetic sample data. */
 export function DemoTag({ label }: { label: string }) {
   return <span className="tag-demo">{label}</span>;
+}
+
+/** Asks the station again. The demo's answers never change, so the demo has no such button. */
+export function RefreshButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
+  const { demo } = useOpsStatus();
+  if (demo) return null;
+  return (
+    <button type="button" className="btn-sm" onClick={onClick}>
+      {t("common.refresh")}
+    </button>
+  );
 }

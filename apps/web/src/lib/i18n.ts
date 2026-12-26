@@ -6,16 +6,17 @@
  * have a French one; tests/i18n.test.ts fails otherwise. `{name}` placeholders
  * are filled by `translate`.
  *
- * The dictionary is split across five files to keep each readable: this one
+ * The dictionary is split across six files to keep each readable: this one
  * (login, recommendations, alerts, fields, prescriptions, map), i18n-ops.ts
  * (overview, live, weather, sensors), i18n-site.ts (header, footer, shared site strings)
- * i18n-pages.ts (product, vision, about, pricing, evidence, phone, test flight) and
+ * i18n-pages.ts (product, vision, about, pricing, evidence, phone, test flight), i18n-plan.ts (field planner) and
  * i18n-design.ts (the design v2 strings, keys "d.k…").
  */
 
 import { designEn, designFr } from "@/lib/i18n-design";
 import { opsEn, opsFr } from "@/lib/i18n-ops";
 import { pagesEn, pagesFr } from "@/lib/i18n-pages";
+import { planEn, planFr } from "@/lib/i18n-plan";
 import { siteEn, siteFr } from "@/lib/i18n-site";
 
 export type Lang = "en" | "fr";
@@ -99,7 +100,9 @@ const coreEn = {
   "fields.lat": "Latitude",
   "fields.lon": "Longitude",
   "fields.irrigated": "Irrigated",
-  "fields.boundary": "Boundary (GeoJSON Polygon, optional — needed for satellite and prescriptions)",
+  "fields.boundary": "Field outline (optional). Paste a link from the field planner, or GeoJSON. Satellite and prescription maps need it.",
+  "fields.badBoundary": "That outline is not a planner link or valid GeoJSON.",
+  "fields.openPlanner": "Draw it in the field planner",
   "fields.add": "Add or update field",
   "fields.saved": "Saved {id}.",
   "fields.empty": "No fields yet.",
@@ -118,12 +121,12 @@ const coreEn = {
   "rx.product": "Product",
   "rx.unit": "Unit",
   "rx.field": "Field",
-  "rx.cellsOn": "Cells on",
-  "rx.treated": "Treated ha",
+  "rx.cellsOn": "Squares to spray",
+  "rx.treated": "Area (ha)",
   "rx.total": "Total product",
   "rx.status": "Status",
-  "rx.validated": "Validated",
-  "rx.notValidated": "Not approvable",
+  "rx.validated": "Ready to approve",
+  "rx.notValidated": "Cannot be approved yet",
   "rx.approved": "Approved by {name}",
   "rx.wind": "Measured wind now (m/s)",
   "rx.approve": "Approve",
@@ -146,7 +149,7 @@ const coreEn = {
 } as const;
 
 /** Every English string: the screens people work in, the ops pages, and the public site. */
-export const en = { ...coreEn, ...opsEn, ...siteEn, ...pagesEn, ...designEn } as const;
+export const en = { ...coreEn, ...opsEn, ...siteEn, ...pagesEn, ...planEn, ...designEn } as const;
 
 export type Key = keyof typeof en;
 
@@ -227,7 +230,9 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "fields.lat": "Latitude",
   "fields.lon": "Longitude",
   "fields.irrigated": "Irrigué",
-  "fields.boundary": "Limite (polygone GeoJSON, facultatif — requis pour le satellite et les prescriptions)",
+  "fields.boundary": "Contour du champ (facultatif). Collez un lien du planificateur de champ, ou du GeoJSON. Les cartes satellite et de prescription en ont besoin.",
+  "fields.badBoundary": "Ce contour n’est ni un lien du planificateur ni du GeoJSON valide.",
+  "fields.openPlanner": "Le tracer dans le planificateur",
   "fields.add": "Ajouter ou modifier le champ",
   "fields.saved": "{id} enregistré.",
   "fields.empty": "Aucun champ pour l’instant.",
@@ -246,12 +251,12 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "rx.product": "Produit",
   "rx.unit": "Unité",
   "rx.field": "Champ",
-  "rx.cellsOn": "Cellules actives",
-  "rx.treated": "ha traités",
+  "rx.cellsOn": "Carrés à pulvériser",
+  "rx.treated": "Surface (ha)",
   "rx.total": "Produit total",
   "rx.status": "Statut",
-  "rx.validated": "Validée",
-  "rx.notValidated": "Non approuvable",
+  "rx.validated": "Prête à approuver",
+  "rx.notValidated": "Ne peut pas encore être approuvée",
   "rx.approved": "Approuvée par {name}",
   "rx.wind": "Vent mesuré maintenant (m/s)",
   "rx.approve": "Approuver",
@@ -273,7 +278,7 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "offline.body": "Les dernières données enregistrées sur cet appareil sont affichées. Rien de ce que vous modifiez n’est envoyé avant le retour de la connexion.",
 };
 
-export const fr: Record<Key, string> = { ...coreFr, ...opsFr, ...siteFr, ...pagesFr, ...designFr };
+export const fr: Record<Key, string> = { ...coreFr, ...opsFr, ...siteFr, ...pagesFr, ...planFr, ...designFr };
 
 const DICTS: Record<Lang, Record<Key, string>> = { en, fr };
 

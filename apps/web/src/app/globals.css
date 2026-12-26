@@ -3,6 +3,7 @@
 @import "../styles/tokens.css";
 @import "./v2.css";
 @import "./show.css";
+@import "./plan.css";
 @import "./ops-v2.css";
 
 :root {
@@ -347,7 +348,7 @@ a {
   filter: grayscale(0.55) contrast(1.02);
 }
 .demo-map .tiles-satellite {
-  filter: saturate(1.25) brightness(1.12);
+  filter: saturate(1.1) brightness(1.75) contrast(0.92);
 }
 .demo-map .tiles-crops {
   image-rendering: pixelated;

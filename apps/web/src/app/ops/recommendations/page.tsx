@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
+import { RefreshButton } from "@/components/ops/OpsPageHead";
 import { useOpsStatus } from "@/components/ops/OpsShell";
 import type { Key } from "@/lib/i18n";
 import { opsGet } from "@/lib/ops-api";
@@ -21,7 +22,7 @@ function RecCard({ r }: { r: Recommendation }) {
   return (
     <article className="card border border-border bg-white p-4">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-        {r.field_id} · {say(r.kind)}
+        {say(r.field_id)} · {say(r.kind)}
       </p>
       <h3 className="mt-1 text-base font-semibold text-ink">{say(r.title)}</h3>
       <p className="mt-2 text-sm">{say(r.action)}</p>
@@ -81,9 +82,7 @@ export default function RecommendationsPage() {
           <h1 className="section-title text-xl sm:text-2xl">{t("rec.title")}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">{t("rec.intro")}</p>
         </div>
-        <button type="button" className="btn-secondary text-sm" onClick={() => void load()}>
-          {t("common.refresh")}
-        </button>
+        <RefreshButton onClick={() => void load()} />
       </div>
       {error && !recs ? <OpsEmptyState title={t("rec.title")} detail={t("common.error", { error })} /> : null}
       {recs === null && !error && !offline ? <p className="text-sm text-muted">{t("common.loading")}</p> : null}

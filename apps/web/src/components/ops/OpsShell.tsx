@@ -226,9 +226,6 @@ export function OpsShell({ children }: { children: ReactNode }) {
             <div className="sf">{t("d.k2f5a4228")}</div>
           </nav>
           <div className="main" id="ops-main" tabIndex={-1}>
-            <div className="mb-4 flex flex-wrap items-center gap-3">
-              <span className="chip">{t("d.k43834928")}</span>
-            </div>
             {children}
           </div>
         </div>

@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 
 const PRODUCT: { href: string; label: Key }[] = [
   { href: "/product", label: "d.k61c05b6c" },
+  { href: "/plan", label: "nav.site.plan" },
   { href: "/vision", label: "d.kc464de0c" },
   { href: "/pricing", label: "d.k3a7e0c0f" },
   { href: "/ops", label: "d.k97217927" },

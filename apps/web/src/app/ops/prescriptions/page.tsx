@@ -112,13 +112,13 @@ function RxRow({ r, onApprove }: { r: PrescriptionSummary; onApprove: (id: strin
   return (
     <article className="card border border-border bg-white p-4 text-sm">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">{r.prescription_id} · {r.field_id} · {say(r.product)} ({r.unit})</h3>
+        <h3 className="font-semibold">{say(r.field_id)} · {say(r.product)}</h3>
         <span className="text-xs font-semibold uppercase">
           {r.approved ? t("rx.approved", { name: r.approved_by ?? "?" }) : r.validated ? t("rx.validated") : t("rx.notValidated")}
         </span>
       </div>
       <p className="mt-1 text-muted">
-        {t("rx.cellsOn")}: {r.cells_on} · {t("rx.treated")}: {r.treated_ha} · {t("rx.total")}: {r.total_product}
+        {t("rx.cellsOn")}: {r.cells_on} · {t("rx.treated")}: {r.treated_ha} · {t("rx.total")}: {r.total_product} {r.unit.split("/")[0]}
       </p>
       {r.issues.length ? (
         <div className="mt-2">
@@ -126,7 +126,7 @@ function RxRow({ r, onApprove }: { r: PrescriptionSummary; onApprove: (id: strin
           <ul className="list-disc pl-5">{r.issues.map((i, k) => <li key={k}>{say(i)}</li>)}</ul>
         </div>
       ) : null}
-      {r.notes.length ? <p className="mt-1 text-xs text-muted">{r.notes.map(say).join(" · ")}</p> : null}
+      <p className="mt-1 text-xs text-muted">{[r.prescription_id, ...r.notes.map(say)].join(" · ")}</p>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         {!r.approved && r.validated ? (
           <>

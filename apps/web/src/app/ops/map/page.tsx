@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
 import { OpsEmptyState } from "@/components/ops/OpsEmptyState";
-import { DemoTag, OpsPageHead } from "@/components/ops/OpsPageHead";
+import { DemoTag, OpsPageHead, RefreshButton } from "@/components/ops/OpsPageHead";
 import { OpsMapLazy } from "@/components/ops/OpsMapLazy";
 import { OpsScrubber, useScenarioClock } from "@/components/ops/OpsScrubber";
 import { useOpsStatus } from "@/components/ops/OpsShell";
@@ -20,7 +20,7 @@ import {
   type LayerSources,
 } from "@/lib/map-layers";
 import { isDemo, opsGet } from "@/lib/ops-api";
-import { detectionShowAt, pathAt, SCENARIO_TOTAL, surveyPath, type LatLng } from "@/lib/ops-scenario";
+import { detectionShowAt, SCENARIO_TOTAL, surveyAt } from "@/lib/ops-scenario";
 import type { FeatureCollection, FieldProfile } from "@/lib/ops-types";
 
 const LAYER_LABEL: Record<LayerId, Key> = {
@@ -37,15 +37,6 @@ function asCollection(data: Features | undefined): FeatureCollection | null {
   return data?.features ? { type: "FeatureCollection", features: data.features } : null;
 }
 
-/** [south, west, north, east] of a polygon boundary, or null. */
-function boundaryBox(f: FieldProfile | undefined): [number, number, number, number] | null {
-  const ring = f?.boundary?.coordinates?.[0];
-  if (!ring || ring.length < 3) return null;
-  const lngs = ring.map((p) => p[0]);
-  const lats = ring.map((p) => p[1]);
-  return [Math.min(...lats), Math.min(...lngs), Math.max(...lats), Math.max(...lngs)];
-}
-
 function OpsMapInner() {
   const { t, say } = useI18n();
   const params = useSearchParams();
@@ -59,7 +50,7 @@ function OpsMapInner() {
   const [visible, setVisible] = useState<Set<LayerId>>(
     () => new Set<LayerId>(rx ? ["farm", "prescription"] : ["farm", "detections", "satellite"]),
   );
-  const [showFlight, setShowFlight] = useState(true);
+  const [showFlight, setShowFlight] = useState(!rx);
   const [dataDemo, setDataDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,7 +99,7 @@ function OpsMapInner() {
   }, [loadSatellite]);
 
   // Demo only: the design's synthetic replay. Detections appear over synthetic time; a simulated aircraft
-  // flies a drawn survey path inside the first field. With a live Ops API none of this is shown.
+  // flies the planned passes over the chosen field. With a live Ops API none of this is shown.
   const replayOn = shellDemo || dataDemo;
   const t0 = replayOn ? clock.t : SCENARIO_TOTAL;
   const shownSources = useMemo<LayerSources>(() => {
@@ -130,15 +121,11 @@ function OpsMapInner() {
   const hasAny = merged.features.length > 0;
   const detCount = visible.has("detections") ? (shownSources.detections?.features.length ?? 0) : 0;
 
-  const flightPath = useMemo<LatLng[] | null>(() => {
-    if (!replayOn) return null;
-    const box = boundaryBox(fields.find((f) => f.field_id === fieldId) ?? fields[0]);
-    return box ? surveyPath(box) : null;
-  }, [replayOn, fields, fieldId]);
-  const flown = useMemo(
-    () => (flightPath ? pathAt(flightPath, t0 / SCENARIO_TOTAL) : { point: null, upTo: [] as LatLng[] }),
-    [flightPath, t0],
-  );
+  const flight = useMemo(() => {
+    const ring = (fields.find((f) => f.field_id === fieldId) ?? fields[0])?.boundary?.coordinates?.[0];
+    if (!replayOn || !showFlight || !ring) return null;
+    return surveyAt(ring.slice(0, -1).map(([lng, lat]) => [lat, lng]), t0); // the last point repeats the first
+  }, [replayOn, showFlight, fields, fieldId, t0]);
 
   function toggle(id: LayerId) {
     setVisible((prev) => {
@@ -156,16 +143,10 @@ function OpsMapInner() {
   return (
     <>
       <OpsPageHead title={t("nav.map")} sub={replayOn ? t("d.k244a57c1") : t("map.sub")}>
-        <button
-          type="button"
-          className="btn-sm"
-          onClick={() => {
+        <RefreshButton onClick={() => {
             void loadBase();
             void loadSatellite();
-          }}
-        >
-          {t("common.refresh")}
-        </button>
+          }} />
       </OpsPageHead>
 
       {loading ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("common.loading")}</p> : null}
@@ -186,9 +167,9 @@ function OpsMapInner() {
               <OpsMapLazy
                 geojson={merged}
                 className="h-full w-full"
-                flightLine={replayOn && showFlight ? flightPath : null}
-                flightProgress={replayOn && showFlight ? flown.upTo : null}
-                aircraft={replayOn && showFlight ? flown.point : null}
+                flightLine={flight?.path}
+                flightProgress={flight?.upTo}
+                aircraft={flight?.point}
               />
             </div>
             {replayOn ? <div className="mapnote">{t("map.noteDemo")}</div> : null}
@@ -203,7 +184,7 @@ function OpsMapInner() {
             {replayOn && showFlight ? (
               <>
                 <span>
-                  <i style={{ borderColor: "var(--ae-blue-mid)" }} aria-hidden="true" />
+                  <i style={{ borderColor: "#F5C400", borderTopWidth: 4 }} aria-hidden="true" />
                   <span>{t("d.k0fc842f8")}</span>
                 </span>
                 <span>

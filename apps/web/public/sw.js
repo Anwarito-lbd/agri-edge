@@ -21,7 +21,7 @@ const API_CACHE = `ae-api-${VERSION}`;
 const TILE_CACHE = `ae-tiles-${VERSION}`;
 const MAX_TILES = 800;
 const SHELL = ["/ops", "/ops/recommendations", "/ops/alerts", "/ops/map", "/login", "/manifest.webmanifest"];
-const TILE_HOSTS = ["gibs.earthdata.nasa.gov", "agriculture.canada.ca", "tile.openstreetmap.org"]; // keep in step with src/lib/basemap.ts
+const TILE_HOSTS = ["tiles.maps.eox.at", "agriculture.canada.ca", "tile.openstreetmap.org"]; // keep in step with src/lib/basemap.ts
 const CACHED_AT = "x-ae-cached-at";
 
 self.addEventListener("install", (event) => {
@@ -88,7 +88,8 @@ async function apiRead(request) {
 async function tile(request) {
   const cache = await caches.open(TILE_CACHE);
   const kept = await cache.match(request);
-  if (kept) return kept;
+  // The flat map saves opaque answers. The 3D view asks with CORS, and the browser refuses it those.
+  if (kept && !(request.mode === "cors" && kept.type === "opaque")) return kept;
   let fresh;
   try {
     fresh = await fetch(request);
@@ -130,4 +131,4 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(handler(event.request));
 });
 
-if (typeof module !== "undefined") module.exports = { classify, CACHED_AT };
+if (typeof module !== "undefined") module.exports = { classify, tile, CACHED_AT };

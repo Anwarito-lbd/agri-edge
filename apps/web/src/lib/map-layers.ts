@@ -73,8 +73,8 @@ export function describe(f: Feature, say: (text: string) => string = (text) => t
     const conf = typeof p.confidence === "number" ? ` ${Math.round(p.confidence * 100)}%` : "";
     return `${say(String(p.label ?? "detection"))}${conf}${p.ts ? ` · ${String(p.ts).slice(0, 16)}` : ""}`;
   }
-  if (p.kind === "ndvi_decline") return `NDVI ${p.baseline} → ${p.latest} (${p.residual} ${say("vs field")})`;
-  if (p.kind === "scout_patch") return `${say("Scout patch")} · ${p.area_ha} ha`;
+  if (p.kind === "ndvi_decline") return `${say("Weaker growth")} · NDVI ${p.baseline} → ${p.latest}`;
+  if (p.kind === "scout_patch") return `${say("Patch to check")} · ${p.area_ha} ha`;
   if (layer === "prescription") return `${p.rate} ${p.unit ?? ""}`.trim();
   return say(String(p.name ?? p.layer ?? f.id ?? "feature"));
 }
