@@ -1,0 +1,14 @@
+{
+  "panel_w": 430.0,
+  "panel_area_m2": 1.955,
+  "panel_slope_m": 1.13,
+  "tilt_deg": 15.0,
+  "battery_kwh": 2.56,
+  "flights_wanted": 4,
+  "days_with_enough_sun": 0.995,
+  "hours_with_three_packs": 3.1,
+  "days_to_beat_yard_plug": 617,
+  "swept_radius_m": 0.516,
+  "trailer_gap_m": 5.0,
+  "fold_gust_kmh": 60.0
+}

@@ -17,10 +17,15 @@ export default function FieldsPage() {
   const { refreshStatus } = useOpsStatus();
   const [fields, setFields] = useState<FieldProfile[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  // A list that failed to load must not read as "no fields".
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const res = await opsGet<{ fields?: FieldProfile[]; simulation?: boolean }>("fields");
-    if (res.ok) setFields(res.data.fields ?? []);
+    setFields(res.ok ? (res.data.fields ?? []) : []);
+    setError(res.ok ? null : res.error);
+    setLoading(false);
     refreshStatus();
   }, [refreshStatus]);
 
@@ -90,7 +95,7 @@ export default function FieldsPage() {
           </thead>
           <tbody>
             {fields.length === 0 ? (
-              <tr><td colSpan={6}>{t("fields.empty")}</td></tr>
+              <tr><td colSpan={6}>{error ? t("common.error", { error: say(error) }) : t(loading ? "common.loading" : "fields.empty")}</td></tr>
             ) : fields.map((f) => (
               <tr key={f.field_id}>
                 <td className="emph">{say(f.name)}</td><td>{say(f.crop)}</td>

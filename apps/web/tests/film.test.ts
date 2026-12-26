@@ -18,6 +18,10 @@ describe("the homepage films", () => {
     expect(film.tall.patches).toHaveLength(film.wide.patches.length);
   });
 
+  it("has a WebP of each picture a browser without AVIF falls back to", () => {
+    for (const f of ["wide/000", "tall/000", "open/000", "open/047"]) expect(existsSync(root(`public/film/${f}.webp`)), f).toBe(true);
+  });
+
   it("only ever climbs, and ends with all five patches in view", () => {
     film.height.forEach((h, i) => i && expect(h).toBeGreaterThanOrEqual(film.height[i - 1]));
     for (const cut of [film.wide, film.tall]) {
@@ -47,7 +51,7 @@ describe("the detector scores on the homepage", () => {
     const page = readFileSync(root("src/components/pages/HomeContent.tsx"), "utf8");
     const results = readFileSync(root("../../HANDOFF.md"), "utf8");
     const scores = [...page.matchAll(/ap50: ([\d.]+)/g)].map((m) => m[1]);
-    expect(scores).toHaveLength(3);
+    expect(scores).toHaveLength(2);
     for (const score of scores) expect(results, score).toContain(score);
   });
 });

@@ -3,28 +3,28 @@
   "wheelbase_mm": 650,
   "prop_diameter_in": 15.0,
   "tip_gap_mm": 79,
-  "mass_g": 3432,
+  "mass_g": 3542,
   "mass_by_group": {
     "airframe": 1100,
     "propulsion": 600,
     "avionics": 145,
-    "energy": 1250,
+    "energy": 1360,
     "payload": 337
   },
   "performance": {
-    "auw_kg": 3.432,
-    "thrust_to_weight": 2.564,
-    "hover_throttle_fraction": 0.39,
-    "hover_power_w": 411.333,
-    "endurance_min": 23.551,
-    "survey_min": 20.551,
+    "auw_kg": 3.542,
+    "thrust_to_weight": 2.123,
+    "hover_throttle_fraction": 0.471,
+    "hover_power_w": 386.088,
+    "endurance_min": 25.091,
+    "survey_min": 22.091,
     "coverage_ha_h": 58.785,
-    "ha_per_battery": 20.135,
+    "ha_per_battery": 21.643,
     "max_exposure_ms": 1.772,
     "gsd_cm_px": 0.886,
     "swath_m": 40.823,
     "estimated_fraction": 1.0,
-    "cruise_power_w": 452.467
+    "cruise_power_w": 424.697
   },
   "footprint_m": [
     40.82,
@@ -42,25 +42,25 @@
     "half_along_deg": 20.943
   },
   "vibration": {
-    "blade_pass_hover_hz": 153.33,
+    "blade_pass_hover_hz": 135.49,
     "isolator_target_hz": 35.0,
-    "isolation_ratio": 4.38
+    "isolation_ratio": 3.87
   },
   "checks": [
     {
       "label": "Under 25 kg (Transport Canada small RPAS)",
       "pass": true,
-      "detail": "3.43 kg all-up"
+      "detail": "3.54 kg all-up"
     },
     {
       "label": "Thrust-to-weight at least 2.0",
       "pass": true,
-      "detail": "2.56:1"
+      "detail": "2.12:1"
     },
     {
       "label": "Hover under 60% of available thrust",
       "pass": true,
-      "detail": "39% at hover"
+      "detail": "47% at hover"
     },
     {
       "label": "Propeller tip gap at least 10% of diameter",
@@ -80,7 +80,7 @@
     {
       "label": "Isolator at least 3x below blade-pass",
       "pass": true,
-      "detail": "153 Hz at hover vs 35 Hz mount (4.4x)"
+      "detail": "135 Hz at hover vs 35 Hz mount (3.9x)"
     },
     {
       "label": "Exposure achievable at survey speed",

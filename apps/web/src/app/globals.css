@@ -3,6 +3,7 @@
 @import "../styles/tokens.css";
 @import "./v2.css";
 @import "./show.css";
+@import "./home.css";
 @import "./plan.css";
 @import "./why.css";
 @import "./ops-v2.css";
@@ -410,6 +411,11 @@ a {
   background: #dde3ea;
   font-family: var(--ae-font);
 }
+/* The map credits sit inside a sentence: colour alone does not mark a link. */
+.leaflet-container .leaflet-control-attribution a {
+  text-decoration: underline;
+}
+
 .leaflet-popup-content-wrapper {
   border-radius: 2px;
   font-size: 0.8125rem;

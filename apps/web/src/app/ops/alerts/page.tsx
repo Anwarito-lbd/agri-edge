@@ -38,7 +38,7 @@ const FILTERS: { id: Filter; label: Key }[] = [
 ];
 
 export default function OpsAlertsPage() {
-  const { t, say } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo: shellDemo, refreshStatus } = useOpsStatus();
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [dataDemo, setDataDemo] = useState(false);
@@ -108,7 +108,7 @@ export default function OpsAlertsPage() {
       {loading && alerts.length === 0 ? <p className="muted cap" style={{ marginBottom: 12 }}>{t("common.loading")}</p> : null}
       {offline || error ? (
         <div style={{ marginBottom: 16 }}>
-          <OpsEmptyState title={t("alerts.title")} detail={error ? t("common.error", { error }) : t("shell.unreachable")} />
+          <OpsEmptyState title={t("alerts.title")} detail={error ? t("common.error", { error: say(error) }) : t("shell.unreachable")} />
         </div>
       ) : null}
       {msg ? (
@@ -146,7 +146,7 @@ export default function OpsAlertsPage() {
                 const by = (a.ack_by as string | undefined) || (a.resolved_by as string | undefined);
                 const cls = severityClass(a.severity);
                 const stateKey = STATE_LABEL[(a.state ?? "").toUpperCase()];
-                const when = a.created_at ?? a.ts;
+                const since = a.created_at ?? a.ts;
                 return (
                   <tr key={a.alert_id}>
                     <td className="id">{a.alert_id}</td>
@@ -164,7 +164,7 @@ export default function OpsAlertsPage() {
                       {by ? <span className="sub">{t("alerts.by", { name: say(by) })}</span> : null}
                     </td>
                     <td className="id">
-                      {demo ? <DemoTag label={t("live.demoData")} /> : when ? when : "—"}
+                      {demo ? <DemoTag label={t("live.demoData")} /> : since ? when(since) : "—"}
                     </td>
                     {canAct ? (
                       <td>
@@ -190,7 +190,7 @@ export default function OpsAlertsPage() {
               })}
             </tbody>
           </table>
-          {alerts.length === 0 && !loading ? <div className="empty">{t("alerts.empty")}</div> : null}
+          {alerts.length === 0 && !loading && !error ? <div className="empty">{t("alerts.empty")}</div> : null}
           {alerts.length > 0 && rows.length === 0 ? <div className="empty">{t("d.k82296f97")}</div> : null}
         </div>
       </div>

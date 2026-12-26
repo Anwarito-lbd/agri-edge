@@ -1,0 +1,27 @@
+{
+  "name": "weeds7_tiles_yolox_s",
+  "version": "0.1.0",
+  "trained_on": [
+    "Project-AgML/USU-Corn-WeedDB_detection (CC BY 4.0) -- credit Bhandari, U., Burlakoti, S., Miller, R., Young, S., Westra, E., Etienne, A. 'USU-Corn-WeedDB: A UAV RGB Image Dataset for Multi-Species Weed Detection in Forage Corn.' arXiv:2606.06709 (2026)",
+    "Project-AgML/ImageWeeds_aerial_weed_detection (CC BY 4.0) -- credit Rai, N., Villamil Mahecha, M., Christensen, A., Quanbeck, J., Zhang, Y., Howatt, K., Ostlie, M., Sun, X. 'Multi-format open-source weed image dataset for real-time weed identification in precision agriculture.' Data in Brief 51 (2023), 109691",
+    "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- starting weights only"
+  ],
+  "class_names": [
+    "ragweed",
+    "waterhemp",
+    "horseweed",
+    "redrootpigweed",
+    "kochia",
+    "lambsquarters",
+    "greenfoxtail"
+  ],
+  "input_size": [
+    640,
+    640
+  ],
+  "architecture": "YOLOX-s (Apache-2.0, Megvii)",
+  "checkpoint": "runs/wild_pots_tiles/best_ckpt.pth",
+  "decode": "raw head; decode + NMS on host via agri_edge.inference.yolox",
+  "validated_locally": false,
+  "validation_notes": "Wild weeds from ONE Utah cornfield on ONE day. Test ground was kept out of training, but it is the same field, so no score here says how it does on another farm. NOT validated on Canadian field imagery. Decision support only."
+}

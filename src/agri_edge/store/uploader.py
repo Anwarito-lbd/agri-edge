@@ -23,7 +23,8 @@ reported, nothing raises into the capture loop, and anything not confirmed
 uploaded stays in the spool for the next attempt.
 
 **Confirm before forgetting.** An entry is marked uploaded only after the server
-returns 2xx. A crash mid-upload re-sends rather than loses.
+returns 2xx. A crash mid-upload re-sends rather than loses. A metadata upload
+does not count as sending the photo: that stays, and goes with a later `full` one.
 """
 
 from __future__ import annotations
@@ -173,7 +174,7 @@ class Uploader:
         log; better to give up quickly and try again at the next opportunity.
         """
         result = UploadResult()
-        pending = self.spool.pending()
+        pending = self.spool.pending(images=self.mode == "full")
         if limit is not None:
             pending = pending[:limit]
 
@@ -214,7 +215,7 @@ class Uploader:
 
         # Mark in one batch: a single index rewrite rather than one per frame.
         if result.uploaded_ids:
-            self.spool.mark_uploaded(result.uploaded_ids)
+            self.spool.mark_uploaded(result.uploaded_ids, images=self.mode == "full")
             if self.purge_after_upload:
                 self.spool.purge_uploaded()
 

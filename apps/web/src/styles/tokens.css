@@ -18,6 +18,11 @@
   --ae-crop: #3F7A3E;          /* healthy crop: nothing to do */
   --ae-kochia: #8A3D3A;        /* weeds in the 3D scenes; same value as RED in lib/three/farm-scene.ts */
   --ae-soil: #6D5339;          /* ground in the 3D scenes */
+  --ae-field: #1F4A33;         /* dark sections: white on it 10.1:1, canola 6.1:1. Never kochia on it (1.3:1) */
+  --ae-field-deep: #163524;    /* the footer */
+  --ae-field-text: #D3E0CE;    /* quieter words on the two above */
+  --ae-ground: #EAF0E3;        /* pale sections: navy on it 9.5:1 */
+  --ae-ground-line: #C9D7BA;   /* rules and drawn passes on pale sections, never text */
   /* the single permitted secondary surface: warm paper neutral (grower sections, human warmth). Never a text or line colour on its own. */
   --ae-paper: #F5F2EC;
   --ae-paper-line: #DDD6C8;
@@ -43,9 +48,9 @@
   --ae-font: var(--font-archivo), "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --ae-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --ae-wide: 116%;                               /* font-stretch for headlines */
-  --ae-display: 700 60px/62px var(--ae-font);   /* tracking -0.02em */
-  --ae-h1: 700 48px/54px var(--ae-font);        /* tracking -0.015em */
-  --ae-h2: 700 36px/42px var(--ae-font);        /* tracking -0.01em */
+  --ae-display: 700 clamp(40px, 5.2vw, 76px)/1.02 var(--ae-font);   /* tracking -0.02em */
+  --ae-h1: 700 clamp(34px, 4vw, 58px)/1.08 var(--ae-font);        /* tracking -0.015em */
+  --ae-h2: 700 clamp(28px, 3.1vw, 44px)/1.12 var(--ae-font);        /* tracking -0.01em */
   --ae-h3: 600 22px/28px var(--ae-font);
   --ae-h4: 600 18px/26px var(--ae-font);
   --ae-body: 400 18px/28px var(--ae-font);
@@ -56,7 +61,7 @@
   /* spacing (8pt grid, 4pt half-steps) */
   --ae-space-1: 8px; --ae-space-2: 16px; --ae-space-3: 24px; --ae-space-4: 32px;
   --ae-space-5: 40px; --ae-space-6: 48px; --ae-space-8: 64px; --ae-space-12: 96px;
-  --ae-section-pad: 80px;
+  --ae-section-pad: clamp(60px, 7vw, 104px);
   --ae-container: 1200px;
   /* shape */
   --ae-radius-card: 8px;

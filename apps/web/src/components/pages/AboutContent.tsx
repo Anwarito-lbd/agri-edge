@@ -22,7 +22,7 @@ export function AboutContent() {
           <p>{t("about.name")}</p>
         </div>
       </section>
-      <section className="section navy" aria-labelledby="how-h">
+      <section className="section field" aria-labelledby="how-h">
         <div className="wrap rules">
           <h2 id="how-h">{t("pg.about.how")}</h2>
           <ul>

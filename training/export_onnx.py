@@ -85,6 +85,22 @@ DATASET_PROVENANCE: dict[str, dict] = {
             "Canadian field imagery. Decision support only."
         ),
     },
+    "imageweeds-fair": {
+        "trained_on": [
+            "Project-AgML/ImageWeeds_aerial_weed_detection (CC BY 4.0) -- credit Rai, N., "
+            "Villamil Mahecha, M., Christensen, A., Quanbeck, J., Zhang, Y., Howatt, K., "
+            "Ostlie, M., Sun, X. 'Multi-format open-source weed image dataset for real-time "
+            "weed identification in precision agriculture.' Data in Brief 51 (2023), 109691",
+            "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- "
+            "starting weights only",
+        ],
+        "validation_notes": (
+            "Split so that no ground is shared between training and test. Flown at 3.7 m and "
+            "shown at 0.43 cm per pixel. Only potted weeds are marked; natural weeds in the "
+            "same photos are not. Three research sites in North Dakota. NOT validated on "
+            "Canadian field imagery. Decision support only."
+        ),
+    },
     "aerial-sheep": {
         "trained_on": [
             "Aerial Sheep Dataset by Riis, via Roboflow Universe (Public Domain) -- "
@@ -98,6 +114,40 @@ DATASET_PROVENANCE: dict[str, dict] = {
         ),
     },
 }
+
+# The Utah cornfield split (split_usu_corn.py). Both start from `imageweeds-fair`
+# weights, so both owe that credit whether or not they trained on its photos.
+_UTAH = (
+    "Project-AgML/USU-Corn-WeedDB_detection (CC BY 4.0) -- credit Bhandari, U., Burlakoti, S., "
+    "Miller, R., Young, S., Westra, E., Etienne, A. 'USU-Corn-WeedDB: A UAV RGB Image Dataset "
+    "for Multi-Species Weed Detection in Forage Corn.' arXiv:2606.06709 (2026)"
+)
+_IMAGEWEEDS, _SHEEP_START = DATASET_PROVENANCE["imageweeds-fair"]["trained_on"]
+for _name, _pots in (("wild", " -- starting weights only"), ("wild-pots", "")):
+    DATASET_PROVENANCE[_name] = {
+        "trained_on": [_UTAH, _IMAGEWEEDS + _pots, _SHEEP_START],
+        "validation_notes": (
+            "Wild weeds from ONE Utah cornfield on ONE day. Test ground was kept out of "
+            "training, but it is the same field, so no score here says how it does on another "
+            "farm. NOT validated on Canadian field imagery. Decision support only."
+        ),
+    }
+
+# The farm-by-farm split (split_sheep_by_place.py): one model trained on all three
+# places, and three that each miss one and exist only to be scored on it.
+for _hidden in ("all", "sunny", "green", "barn"):
+    DATASET_PROVENANCE[f"sheep-{_hidden}"] = {
+        "trained_on": [
+            *DATASET_PROVENANCE["aerial-sheep"]["trained_on"],
+            "Stock YOLOX-s COCO weights by Megvii (Apache-2.0) -- starting weights only",
+        ],
+        "validation_notes": (
+            "Public Domain: no attribution obligation follows this model. Aerial photos of "
+            "sheep at three places"
+            + ("" if _hidden == "all" else f", trained WITHOUT the one called '{_hidden}', for scoring only")
+            + ". NOT validated on Canadian field imagery. Decision support only."
+        ),
+    }
 
 
 def build_meta(
@@ -196,6 +246,8 @@ def main() -> int:
 
     # The exp knows which data the checkpoint saw; nothing else does.
     dataset = Path(str(exp.data_dir)).name
+    if dataset.startswith("imageweeds-fair"):
+        dataset = "imageweeds-fair"  # same photos, whole or cut into tiles
 
     meta_path = args.output.with_suffix(args.output.suffix + ".meta.json")
     meta_path.write_text(

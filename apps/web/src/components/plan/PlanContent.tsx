@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { EndBand } from "@/components/EndBand";
 import { useI18n } from "@/components/I18nProvider";
+import { NextStep } from "@/components/NextStep";
 import { findPlaces, readLand, type Place } from "@/lib/land";
 import {
   fromHash, HA_TO_ACRES, HEIGHT, planField, quarterAround, toHash, toKml, type LatLng, type Plan,
@@ -84,9 +84,7 @@ export function PlanContent() {
     look([to]);
   };
 
-  async function find(e: React.FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
+  async function find(q: string) {
     if (!q) return;
     setPlaces([]);
     const land = readLand(q);
@@ -104,6 +102,19 @@ export function PlanContent() {
       setSaid(t("plan.find.failed"));
     }
   }
+
+  // The search box on the homepage hands its place over in the address.
+  useEffect(() => {
+    const asked = /^#find=(.+)$/.exec(window.location.hash)?.[1];
+    if (!asked) return;
+    const q = decodeURIComponent(asked);
+    window.history.replaceState(null, "", window.location.pathname);
+    window.scrollTo(0, 0); // nothing on the page has that id, so the router left the scroll where it was
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address exists only in the browser
+    setQuery(q);
+    find(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
 
   function here() {
     setSaid("");
@@ -150,7 +161,7 @@ export function PlanContent() {
           </div>
 
           <div className="plan-find">
-            <form onSubmit={find} role="search">
+            <form onSubmit={(e) => { e.preventDefault(); find(query.trim()); }} role="search">
               <label htmlFor="plan-q">{t("plan.find")}</label>
               <div>
                 <input id="plan-q" type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-describedby="plan-hint" autoComplete="off" />
@@ -201,10 +212,10 @@ export function PlanContent() {
                 )}
               </div>
               {tab === "3d" && plan ? (
-                <FieldFlight plan={plan} />
+                <div className="fade-in"><FieldFlight plan={plan} /></div>
               ) : (
                 <>
-                  <div className="plan-map" role="region" aria-label={t("plan.map.label")}>
+                  <div className="plan-map fade-in" role="region" aria-label={t("plan.map.label")}>
                     <FieldMap ring={ring} drawing={drawing} plan={plan} view={view} onRing={change} onDone={() => setDrawing(false)} onCentre={onCentre} />
                     {drawing && <i className="plan-cross" aria-hidden="true" />}
                   </div>
@@ -267,7 +278,7 @@ export function PlanContent() {
         </div>
       </section>
 
-      <section className="section sky" aria-labelledby="know-h">
+      <section className="section ground" aria-labelledby="know-h">
         <div className="wrap">
           <h2 id="know-h">{t("plan.know")}</h2>
           <ul className="plan-know">
@@ -285,7 +296,7 @@ export function PlanContent() {
           </ul>
         </div>
       </section>
-      <EndBand />
+      <NextStep after="plan" />
     </div>
   );
 }

@@ -160,6 +160,13 @@ jobs:
         env:
           OPS_API_URL: http://127.0.0.1:1
 
+      # Every page in English and French, on a laptop and on a 320 px phone:
+      # loads cleanly, no sideways scroll, no WCAG A/AA failures axe can find.
+      - name: Browser tests
+        run: |
+          npx playwright install --with-deps chromium webkit
+          npm run e2e
+
   # Second job, deliberately separate. The lean job above proves the Pi runtime
   # installs with numpy + PyYAML alone; this one proves the code that NEEDS the
   # optional extras actually works.

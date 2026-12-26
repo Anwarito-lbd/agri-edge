@@ -150,6 +150,9 @@ class Pipeline:
 
         metadata = self._metadata(frame, qa, detections, indices, priority)
         metadata["inference_error"] = inference_error
+        metadata["searched"] = (self.engine is not None and qa.severity is not Severity.FAIL
+                                and inference_error is None)
+        metadata["footprint"] = self._footprint(frame)
         self.spool.add(
             image=frame.image,
             metadata=metadata,
@@ -187,11 +190,50 @@ class Pipeline:
         missing altitude or an unknown heading is fiction, and fiction with seven
         decimal places is worse than an empty field.
         """
-        geom = self.cfg.camera_geometry
-        if not geom.enabled or not detections:
+        if not self.cfg.camera_geometry.enabled or not detections:
             return
-        from ..geo.georeference import CameraIntrinsics, CameraMount, georeference_detections
+        from ..geo.georef import georeference_detection
 
+        intrinsics, pose, mount = self._view(frame)
+        for d in detections:
+            # A box cut by the photo's edge can end a rounding error past 1.0.
+            x1, y1, x2, y2 = (min(1.0, max(0.0, float(v))) for v in d.bbox)
+            d.bbox = (x1, y1, x2, y2)
+            georeference_detection(
+                d, intrinsics, pose,
+                # The exposure, not the clock: inference may take many seconds.
+                now=frame.captured_at, frame_ts=frame.captured_at,
+                mount=mount,
+                terrain_sigma_m=self.cfg.camera_geometry.terrain_uncertainty_m,
+                max_age_s=self.cfg.capture.max_telemetry_age_s,
+            )
+        self._check_treatment_zone(detections)
+
+    def _footprint(self, frame: Frame) -> list[tuple[float, float]] | None:
+        """The four ground corners of the photo, on the same terms as a detection:
+        None whenever a weed in this photo would have been refused a position."""
+        if not self.cfg.camera_geometry.enabled:
+            return None
+        from ..geo.georef import validate_pose
+        from ..geo.georeference import frame_footprint
+
+        try:
+            intrinsics, pose, mount = self._view(frame)
+            if pose is None or not validate_pose(pose, now=frame.captured_at,
+                                                 max_age_s=self.cfg.capture.max_telemetry_age_s).valid:
+                return None
+            return frame_footprint(intrinsics, pose.lat, pose.lon, pose.alt_agl_m, pose.heading_deg,
+                                   pose.roll_deg, pose.pitch_deg, mount)
+        except Exception as exc:  # noqa: BLE001 - e.g. a corner above the horizon; the photo is kept
+            log.debug("no footprint for frame %s: %s", frame.sequence, exc)
+            return None
+
+    def _view(self, frame: Frame):
+        """The camera, where it was, and how it is mounted, for one photo."""
+        from ..geo.georef import gnss_h_acc_m, pose_from_snapshot
+        from ..geo.georeference import CameraIntrinsics, CameraMount
+
+        geom = self.cfg.camera_geometry
         h, w = frame.image.shape[:2]
         intrinsics = CameraIntrinsics(
             sensor_width_mm=geom.sensor_width_mm,
@@ -202,14 +244,9 @@ class Pipeline:
             image_width_px=w,
             image_height_px=h,
         )
-        georeference_detections(
-            detections,
-            intrinsics,
-            frame.telemetry,
-            mount=CameraMount(yaw_offset_deg=geom.yaw_offset_deg),
-            terrain_uncertainty_m=geom.terrain_uncertainty_m,
-        )
-        self._check_treatment_zone(detections)
+        telem = frame.telemetry
+        pose = pose_from_snapshot(telem, h_acc_m=gnss_h_acc_m(telem.fix_type, telem.hdop))
+        return intrinsics, pose, CameraMount(yaw_offset_deg=geom.yaw_offset_deg)
 
     def _check_treatment_zone(self, detections: list) -> None:
         """Mark which detections sit inside the treatment boundary.

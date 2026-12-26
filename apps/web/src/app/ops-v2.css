@@ -28,6 +28,9 @@
 .opsx .sim .in{min-height:40px;display:flex;align-items:center;gap:12px;padding:6px 24px;font:600 14px/20px var(--ae-font);color:var(--ae-sim-text);letter-spacing:.02em}
 .opsx .sim svg{width:18px;height:18px;stroke:#8A3A00;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .opsx .sim .r{margin-left:auto;font-weight:500;color:#6B3200}
+.opsx .sim[data-ops-mode=live]{background:#fff;border-bottom-color:var(--ae-navy)}
+.opsx .sim[data-ops-mode=live] .in,.opsx .sim[data-ops-mode=live] .r{color:var(--ae-navy)}
+.opsx .sim[data-ops-mode=live] svg{stroke:var(--ae-navy)}
 .opsx .opsbar{background:#fff;border-bottom:1px solid var(--ae-border)}
 .opsx .opsbar .in{height:64px;display:flex;align-items:center;padding:0 24px;gap:24px}
 .opsx .opsbar img{height:32px;width:auto}
@@ -105,6 +108,7 @@
 .opsx .lp input:checked::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .opsx .lp input:focus-visible{box-shadow:var(--ae-focus)}
 .opsx .legend{display:flex;gap:20px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--ae-border);background:#fff;font:12px/16px var(--ae-font);color:var(--ae-night)}
+.opsx .mapsay{padding:10px 16px;border-top:1px solid var(--ae-border);background:#fff;font:14px/20px var(--ae-font);color:var(--ae-night)}
 .opsx .legend span{display:inline-flex;gap:8px;align-items:center}
 .opsx .legend i{display:inline-block;width:22px;height:0;border-top:2px solid}
 .opsx .attrib{padding:6px 16px;background:#fff;border-top:1px solid var(--ae-border);font:11px/16px var(--ae-font);color:var(--ae-muted)}
@@ -166,7 +170,10 @@
 .opsx .ph h1{font-size:24px;line-height:32px}
 .opsx .bar-row{grid-template-columns:96px 1fr 48px}}
 @media (max-width:480px){.opsx .kpi .v{font-size:24px}
-.opsx .opsbar img{width:34px;object-fit:cover;object-position:left}}
+.opsx .opsbar img{width:34px;object-fit:cover;object-position:left}
+/* French is longer: two short lines beat a page that slides sideways. */
+.opsx .opsbar .sp{white-space:normal}
+.opsx .opsbar .sp .exit,.opsx .opsbar .sp .btn-sm{line-height:18px;text-align:center}}
 .opsx .kpis.k6{grid-template-columns:repeat(6,1fr)}
 @media (max-width:1100px){.opsx .kpis.k6{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:820px){.opsx .kpis.k6{grid-template-columns:1fr 1fr}}
@@ -218,3 +225,27 @@
 
 /* The demo has no refresh button, which can leave the row of actions empty. */
 .opsx .ph .acts:empty{display:none}
+
+/* Did the spray work? (/ops/map) */
+.opsx .spray{display:grid;gap:12px}
+.opsx .spray p,.opsx .spray-note{font:13px/20px var(--ae-font);color:var(--ae-text)}
+.opsx .spray label{display:grid;gap:4px;font:500 13px/20px var(--ae-font);color:var(--ae-night)}
+.opsx .spray input{min-height:44px;width:100%;min-width:0;padding:0 10px;border:1px solid var(--ae-muted);border-radius:4px;background:#fff;font:14px/20px var(--ae-font);color:var(--ae-night)}
+.opsx .spray input:focus-visible{outline:none;box-shadow:var(--ae-focus)}
+.opsx .spray .btn-sm{min-height:44px}
+.opsx .spray-counts{list-style:none;margin:16px 0 0;padding:0}
+.opsx .spray-counts li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ae-border);font:14px/20px var(--ae-font);color:var(--ae-night)}
+.opsx .spray-counts b{margin-left:auto;font-variant-numeric:tabular-nums}
+.opsx .spray-note{margin-top:12px}
+.leaflet-tooltip.stop-no{padding:0;border:0;background:none;box-shadow:none;color:#0B101C;font:700 12px/1 var(--ae-font);pointer-events:none}
+.leaflet-tooltip.stop-no.on-red{color:#fff}
+
+/* Fingers, and gloves: 44 px to hit. An iPhone also zooms the page into any box with text under 16 px. */
+@media (pointer:coarse){
+:is(.opsx,form) :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){min-height:44px;font-size:16px!important}
+:is(.opsx,form) button{min-height:44px!important;min-width:44px}
+.leaflet-touch .leaflet-bar a.leaflet-control-zoom-in,.leaflet-touch .leaflet-bar a.leaflet-control-zoom-out{width:44px;height:44px;line-height:44px}
+}
+
+/* Following a link here scrolls to the screen below the logo row, which hid that row. This leaves room for it. */
+html:has(.opsx){scroll-padding-top:260px}

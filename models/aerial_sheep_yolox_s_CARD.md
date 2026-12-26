@@ -1,5 +1,10 @@
 # Model card — `aerial_sheep_yolox_s`
 
+> **Do not quote the scores below.** Found 2026-12-23: 170 of the 174 test photos
+> show ground that was also in training, and the scoring code swapped red and blue.
+> Use [`aerial_sheep_farms_yolox_s`](aerial_sheep_farms_yolox_s_CARD.md) instead. On farms it had
+> never seen, the same kind of model scored 0.968, 0.448 and 0.295, not 0.905.
+
 **Livestock counting from nadir aerial imagery.** The one model in this project
 that runs usefully on a bare Raspberry Pi with no AI accelerator.
 

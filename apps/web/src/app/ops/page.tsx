@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
-import { mergeLayers } from "@/lib/map-layers";
+import { isGrouped, mergeLayers } from "@/lib/map-layers";
 import { opsGet } from "@/lib/ops-api";
 import { SEVERITY_LABEL, severityClass } from "@/lib/ops-severity";
 import type {
@@ -24,7 +24,7 @@ const SHOWN = 3;
 const REC_LABEL = { 1: "rec.p1", 2: "rec.p2", 3: "rec.p3" } as const;
 
 export default function OpsOverviewPage() {
-  const { t, say } = useI18n();
+  const { t, say, when } = useI18n();
   const { offline, demo, refreshStatus } = useOpsStatus();
   const [data, setData] = useState<OverviewResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +96,7 @@ export default function OpsOverviewPage() {
       ) : offline || error ? (
         <OpsEmptyState
           title={t("ov.unreachable")}
-          detail={error ? t("ov.blank", { error }) : undefined}
+          detail={error ? t("ov.blank", { error: say(error) }) : undefined}
         />
       ) : null}
 
@@ -115,6 +115,11 @@ export default function OpsOverviewPage() {
           ) : (
             <p className="pb muted">{t("ov.partFailed")}</p>
           )}
+          {isGrouped(finds?.features) ? (
+            <p className="pb muted">
+              {t("map.detections")} ({finds?.total}). {t("map.grouped")}
+            </p>
+          ) : null}
         </section>
 
         <div className="ovside">
@@ -182,7 +187,7 @@ export default function OpsOverviewPage() {
 
       {data?.ts && !demo ? (
         <p className="text-xs text-muted">
-          {t("ov.last")} · <time dateTime={data.ts}>{data.ts}</time>
+          {t("ov.last")} · <time dateTime={data.ts}>{when(data.ts)}</time>
         </p>
       ) : null}
 

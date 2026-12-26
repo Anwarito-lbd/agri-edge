@@ -262,7 +262,8 @@ BASELINE_MASS: list[MassItem] = [
     MassItem("GNSS / RTK rover", 60, "avionics", note="Stage 4 in the hardware plan"),
     MassItem("Telemetry radio", 30, "avionics"),
     MassItem("RC receiver", 15, "avionics"),
-    MassItem("Battery, 6S 10 Ah", 1250, "energy"),
+    MassItem("Battery, 6S 10 Ah", 1360, "energy",
+             note="maker's figure for Tattu TAA100006S30AX: grepow.com/uav-battery/tattu-6s-lipo-drone-battery.html"),
     MassItem("Raspberry Pi 5, 8 GB", 46, "payload"),
     MassItem("Hailo AI HAT+ 26 TOPS", 30, "payload"),
     MassItem("Active cooler", 22, "payload"),
@@ -311,15 +312,66 @@ class MassBudget:
 
 
 @dataclass(frozen=True)
-class Propulsion:
-    """Measured or manufacturer thrust, per motor, at full throttle."""
+class BenchPoint:
+    """One row of a maker's thrust table: one motor, one propeller."""
 
-    max_thrust_per_motor_g: float = 2200.0
+    throttle: float
+    thrust_g: float
+    rpm: float
+    electrical_w: float
+
+
+# T-Motor MN3508 KV380 with T-Motor 15x5 CF propeller at 22.2 V, read from
+# https://store.tmotor.com/goods-354-MN3508+KV380.html on 23 December 2026.
+# The maker's bench, not ours: still air, one rotor, air density not stated.
+#
+# Until then this module carried four separate guesses (2200 g, 4600 rpm,
+# 6800 rpm, 9 g/W). No single propeller can produce that set: thrust goes with
+# speed squared, and they needed a blade 17% better at full throttle than at
+# hover. Speed, thrust and power now come from the same rows.
+MOTOR = "T-Motor MN3508 KV380"
+PROPELLER = "T-Motor P15x5 carbon"
+MN3508_KV380_15X5_22V: tuple[BenchPoint, ...] = (
+    BenchPoint(0.50, 820.0, 3900.0, 79.92),
+    BenchPoint(0.65, 1200.0, 4800.0, 135.42),
+    BenchPoint(0.75, 1500.0, 5300.0, 210.90),
+    BenchPoint(0.85, 1700.0, 5700.0, 250.86),
+    BenchPoint(1.00, 1880.0, 5900.0, 295.26),
+)
+BENCH_VOLTAGE_V = 22.2
+MOTOR_MAX_POWER_W = 310.0      # same page: the maker's limit, for 180 seconds
+SEA_LEVEL_AIR_KG_M3 = 1.225
+
+
+def air_density_kg_m3(elevation_m: float, temperature_c: float) -> float:
+    """Standard-atmosphere pressure at this height, at the real temperature."""
+    pressure = 101_325.0 * (1.0 - 2.25577e-5 * elevation_m) ** 5.25588
+    return pressure / (287.05 * (temperature_c + 273.15))
+
+
+def thrust_coefficient(
+    thrust_g: float, rpm: float, diameter_m: float, density: float = SEA_LEVEL_AIR_KG_M3
+) -> float:
+    """C_T = T / (rho n^2 D^4). One propeller has nearly one value at all speeds,
+    so two operating points that disagree cannot both be true."""
+    return thrust_g / 1000.0 * 9.80665 / (density * (rpm / 60.0) ** 2 * diameter_m**4)
+
+
+@dataclass(frozen=True)
+class Propulsion:
+    """Four identical rotors, read from one maker's table. MEASURE IT: bench
+    figures leave out the frame under the propeller and the other three rotors."""
+
+    bench: tuple[BenchPoint, ...] = MN3508_KV380_15X5_22V
     motors: int = 4
-    # Grams of thrust per watt near hover. Falls with disc loading; 8-10 is
-    # typical for a 15in prop at this scale. MEASURE IT -- endurance is linear
-    # in this number and manufacturer figures are optimistic.
-    hover_efficiency_g_per_w: float = 9.0
+
+    @property
+    def max_thrust_per_motor_g(self) -> float:
+        return self.bench[-1].thrust_g
+
+    @property
+    def full_throttle_rpm(self) -> float:
+        return self.bench[-1].rpm
 
     def total_thrust_g(self) -> float:
         return self.max_thrust_per_motor_g * self.motors
@@ -336,6 +388,39 @@ class Propulsion:
         """
         return mass_g / self.total_thrust_g()
 
+    def _between_rows(self, thrust_g: float, ratio) -> float:
+        """Interpolate a slowly changing ratio, holding it below the first row.
+
+        Asking for more thrust than the last row raises: the motor cannot do it.
+        """
+        if not 0 < thrust_g <= self.max_thrust_per_motor_g:
+            raise ValueError(
+                f"{thrust_g:.0f} g per motor is outside the thrust table "
+                f"(maximum {self.max_thrust_per_motor_g:.0f} g)")
+        rows = self.bench
+        if thrust_g <= rows[0].thrust_g:
+            return ratio(rows[0])
+        hi = next(i for i, r in enumerate(rows) if r.thrust_g >= thrust_g)
+        lo = rows[hi - 1]
+        t = (thrust_g - lo.thrust_g) / (rows[hi].thrust_g - lo.thrust_g)
+        return ratio(lo) + t * (ratio(rows[hi]) - ratio(lo))
+
+    def rpm_at(self, thrust_g: float) -> float:
+        """Speed for this much thrust from one motor. Thrust goes with rpm squared."""
+        return math.sqrt(thrust_g / self._between_rows(thrust_g, lambda r: r.thrust_g / r.rpm**2))
+
+    def motor_power_w(self, thrust_g: float) -> float:
+        """Electrical power of one motor. Power goes with thrust to the 1.5."""
+        return thrust_g**1.5 * self._between_rows(
+            thrust_g, lambda r: r.electrical_w / r.thrust_g**1.5)
+
+    def hover_rpm(self, mass_g: float) -> float:
+        return self.rpm_at(mass_g / self.motors)
+
+    def hover_efficiency_g_per_w(self, mass_g: float) -> float:
+        each = mass_g / self.motors
+        return each / self.motor_power_w(each)
+
     def hover_power_w(self, mass_g: float, avionics_w: float = 30.0) -> float:
         """Electrical power to hover, including the compute payload.
 
@@ -343,7 +428,7 @@ class Propulsion:
         for the whole flight. `avionics_w` covers it plus the flight controller,
         radios and the camera.
         """
-        return mass_g / self.hover_efficiency_g_per_w + avionics_w
+        return self.motors * self.motor_power_w(mass_g / self.motors) + avionics_w
 
 
 @dataclass(frozen=True)
@@ -447,12 +532,19 @@ class Airframe:
 
     isolated_mass_kg: float = 0.320
     isolator_target_hz: float = 35.0
-    hover_rpm: float = 4600.0
-    full_throttle_rpm: float = 6800.0
 
     survey_agl_m: float = 30.0
     survey_speed_ms: float = 5.0
     survey_overlap: float = 0.20
+
+    @property
+    def hover_rpm(self) -> float:
+        """At the design mass. `vibration(mass)` answers for any other."""
+        return self.propulsion.hover_rpm(MassBudget().total_g)
+
+    @property
+    def full_throttle_rpm(self) -> float:
+        return self.propulsion.full_throttle_rpm
 
     @property
     def arm_axis_z_m(self) -> float:
@@ -559,9 +651,10 @@ class Airframe:
             "in_frame": radius_m < required,
         }
 
-    def vibration(self) -> dict:
+    def vibration(self, mass: MassBudget | None = None) -> dict:
         """Brief item 04, as three frequencies that must not collide."""
-        bpf_hover = blade_pass_hz(self.hover_rpm, self.rotors.blades)
+        hover_rpm = self.propulsion.hover_rpm((mass or MassBudget()).total_g)
+        bpf_hover = blade_pass_hz(hover_rpm, self.rotors.blades)
         bpf_full = blade_pass_hz(self.full_throttle_rpm, self.rotors.blades)
         k = isolator_stiffness_n_per_mm(self.isolated_mass_kg, self.isolator_target_hz)
         return {
@@ -574,6 +667,33 @@ class Airframe:
             # Below 1.4 the mount amplifies instead of attenuating. Aim for 3+.
             "adequate": bpf_hover / self.isolator_target_hz >= 3.0,
             "frame_mode_should_exceed_hz": bpf_full,
+        }
+
+    def thin_air(
+        self,
+        elevation_m: float,
+        temperature_c: float,
+        pack_v: float = BENCH_VOLTAGE_V,
+        mass: MassBudget | None = None,
+    ) -> dict:
+        """The same aircraft in hot, high air or on a tired battery.
+
+        At one propeller speed thrust falls with air density, and speed falls
+        with voltage. Both ignore the small speed a motor regains when it is
+        less loaded, so this is slightly pessimistic. Holding a given weight in
+        thinner air takes 1/sqrt(density) more power.
+        """
+        g = (mass or MassBudget()).total_g
+        air = air_density_kg_m3(elevation_m, temperature_c) / SEA_LEVEL_AIR_KG_M3
+        full = self.propulsion.total_thrust_g() * air * (pack_v / BENCH_VOLTAGE_V) ** 2
+        motors_w = self.propulsion.hover_power_w(g, avionics_w=0.0) / math.sqrt(air)
+        avionics_w = self.propulsion.hover_power_w(g) - self.propulsion.hover_power_w(g, 0.0)
+        return {
+            "air_density_kg_m3": air * SEA_LEVEL_AIR_KG_M3,
+            "thrust_to_weight": full / g,
+            "hover_power_w": motors_w + avionics_w,
+            "endurance_min": endurance_min(self.battery.usable_wh, motors_w + avionics_w),
+            "mass_for_two_to_one_g": full / 2.0,
         }
 
     def performance(self, mass: MassBudget | None = None) -> dict:
@@ -610,7 +730,7 @@ class Airframe:
         """
         perf = self.performance(mass)
         legs = self.leg_clearance()
-        vib = self.vibration()
+        vib = self.vibration(mass)
         hole = self.camera_opening()
         out = [
             (
@@ -708,7 +828,7 @@ def summary(af: Airframe | None = None, mass: MassBudget | None = None) -> dict:
         "mass_by_group": mass.by_group(),
         "performance": af.performance(mass),
         "legs": af.leg_clearance(),
-        "vibration": af.vibration(),
+        "vibration": af.vibration(mass),
         "checks": [
             {"label": label, "pass": ok, "detail": detail}
             for label, ok, detail in af.checks(mass)
@@ -745,8 +865,12 @@ def _print_sheet() -> None:
     print(f"  {'ALL-UP':<24} {s['mass_g']:6.0f} g")
     print(f"  never weighed              {p['estimated_fraction']*100:6.0f}%  <- brief item 02")
 
-    print("\nFLIGHT")
+    print(f"\nFLIGHT ({MOTOR}, {PROPELLER}, maker's bench table)")
+    hot = af.thin_air(577.0, 30.0)
     print(f"  thrust-to-weight           {p['thrust_to_weight']:6.2f} :1")
+    print(f"  ...at Regina on a 30 C day {hot['thrust_to_weight']:6.2f} :1   "
+          f"(2.00 needs {mass.total_g - hot['mass_for_two_to_one_g']:.0f} g less)")
+    print(f"  propeller speed at hover   {af.hover_rpm:6.0f} rpm")
     print(f"  throttle at hover          {p['hover_throttle_fraction']*100:6.0f} %")
     print(f"  hover power                {p['hover_power_w']:6.0f} W")
     print(f"  endurance                  {p['endurance_min']:6.1f} min")

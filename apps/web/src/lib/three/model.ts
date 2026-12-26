@@ -69,10 +69,10 @@ export function propellers(root: Group, nodes: Map<string, Object3D>) {
 }
 
 /** Something for the metal and carbon to reflect. */
-export function addEnvironment(renderer: WebGLRenderer, scene: Scene, intensity: number) {
+export function addEnvironment(renderer: WebGLRenderer, scene: Scene, intensity: number, room: () => Scene = () => new RoomEnvironment()) {
   const build = () => {
     const pmrem = new PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = pmrem.fromScene(room(), 0.04).texture;
     pmrem.dispose();
   };
   scene.environmentIntensity = intensity;

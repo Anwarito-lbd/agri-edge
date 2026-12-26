@@ -44,7 +44,9 @@ class SpoolEntry:
     image_path: str
     meta_path: str
     size_bytes: int
+    # The server holds the sidecar. It holds the photo only if image_uploaded.
     uploaded: bool = False
+    image_uploaded: bool = False
     # Payload and sidecar deleted by the quota. Kept in the index as a record
     # that the frame existed, but never offered for upload again.
     evicted: bool = False
@@ -52,6 +54,8 @@ class SpoolEntry:
     image_evicted: bool = False
     # An observation log for this frame exists in farmOS.
     farmos_pushed: bool = False
+    # The ops station holds this frame's detections (not its image).
+    station_sent: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -136,9 +140,15 @@ class Spool:
             out.append(entry)
         return out
 
-    def pending(self) -> list[SpoolEntry]:
-        """Entries awaiting upload, in the order they should go."""
-        return sorted(self.entries(), key=lambda e: (e.priority, e.created_at))
+    def pending(self, images: bool = False) -> list[SpoolEntry]:
+        """Entries awaiting upload, in the order they should go.
+
+        With `images`, also those whose sidecar went earlier but whose photo is
+        still only here.
+        """
+        waiting = [e for e in self.entries(include_uploaded=images)
+                   if not e.uploaded or not (e.image_uploaded or e.image_evicted)]
+        return sorted(waiting, key=lambda e: (e.priority, e.created_at))
 
     def total_bytes(self) -> int:
         return sum(
@@ -160,8 +170,14 @@ class Spool:
 
     # -- completion ------------------------------------------------------------
 
-    def mark_uploaded(self, entry_ids: list[str]) -> int:
-        """Rewrite the index marking the given entries uploaded."""
+    def mark_uploaded(self, entry_ids: list[str], images: bool = True) -> int:
+        """Rewrite the index marking the given entries uploaded.
+
+        Pass `images=False` when only the sidecars were sent: the photo here is
+        then the only copy, and nothing may treat it as delivered.
+        """
+        if images:
+            self._mark(entry_ids, "image_uploaded")
         return self._mark(entry_ids, "uploaded")
 
     def mark_evicted(self, entry_ids: list[str]) -> int:
@@ -171,6 +187,10 @@ class Spool:
     def mark_farmos_pushed(self, entry_ids: list[str]) -> int:
         """Record that farmOS holds a log for these entries."""
         return self._mark(entry_ids, "farmos_pushed")
+
+    def mark_station_sent(self, entry_ids: list[str]) -> int:
+        """Record that the ops station has these entries' detections."""
+        return self._mark(entry_ids, "station_sent")
 
     def _mark(self, entry_ids: list[str], flag: str) -> int:
         """Set a boolean flag on index rows.
@@ -199,14 +219,16 @@ class Spool:
         return count
 
     def purge_uploaded(self) -> int:
-        """Delete the payload files of uploaded entries, keeping the index record.
+        """Delete the files of fully uploaded entries, keeping the index record.
+
+        An entry whose photo was not sent is left alone.
 
         The index row stays so there is a permanent record that the frame existed
         and where it went, even after the bytes are gone from the aircraft.
         """
         removed = 0
         for entry in self.entries(include_uploaded=True):
-            if not entry.uploaded:
+            if not (entry.uploaded and entry.image_uploaded):
                 continue
             for name in (entry.image_path, entry.meta_path):
                 p = self.dir / name
@@ -220,7 +242,7 @@ class Spool:
 
         Order of sacrifice:
 
-        1. payloads of frames already uploaded;
+        1. payloads of frames already uploaded, photo included;
         2. QA-failed frames, oldest first -- image and sidecar;
         3. the IMAGES of ordinary frames, oldest first. Their sidecars stay:
            a few kB each, and they carry the flight record and the decision.
@@ -240,7 +262,7 @@ class Spool:
         if self.total_bytes() <= self.max_bytes:
             return
 
-        by_age = sorted(self.pending(), key=lambda e: e.created_at)
+        by_age = sorted(self.pending(images=True), key=lambda e: e.created_at)
 
         evicted: list[str] = []
         try:
@@ -278,7 +300,7 @@ class Spool:
         dest = Path(dest)
         dest.mkdir(parents=True, exist_ok=True)
         copied = 0
-        for entry in self.pending():
+        for entry in self.pending(images=True):
             for name in (entry.image_path, entry.meta_path):
                 src = self.dir / name
                 if src.exists():

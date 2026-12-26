@@ -265,6 +265,8 @@ def test_redirects_are_not_followed(server):
             pass
 
         def do_POST(self):  # noqa: N802
+            # Unread, the body makes Windows drop the connection before the reply lands.
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
             self.send_response(302)
             self.send_header("Location", "http://127.0.0.1:9/steal")
             self.end_headers()

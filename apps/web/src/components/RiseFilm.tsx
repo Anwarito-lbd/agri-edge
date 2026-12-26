@@ -12,8 +12,7 @@ const pace = (at: number) => (at < 0.25 ? at / 2 : 0.125 + ((at - 0.25) * 0.875)
 
 /** When each caption is on screen, as fractions of the section: starts, fully in, starts to go, gone. */
 const CAPTIONS = [
-  { id: "ground", when: [0.09, 0.13, 0.23, 0.28] },
-  { id: "up", when: [0.4, 0.47, 0.6, 0.66] },
+  { id: "ground", when: [0.15, 0.21, 0.42, 0.5] },
   { id: "found", when: [0.81, 0.87, 1.1, 1.2] },
 ] as const;
 /** The first frame with all five patches well inside the picture. */
@@ -36,7 +35,7 @@ export function RiseFilm() {
     pace,
     onMove(at, f) {
       setFrame(f);
-      const hello = 1 - Math.min(1, Math.max(0, (at - 0.02) / 0.07));
+      const hello = 1 - Math.min(1, Math.max(0, (at - 0.02) / 0.13));
       intro.current!.style.opacity = String(hello);
       intro.current!.style.transform = `translateY(${(hello - 1) * 40}px)`;
       intro.current!.style.pointerEvents = hello < 0.4 ? "none" : "";
@@ -78,9 +77,10 @@ export function RiseFilm() {
           <div ref={intro} className="rise-intro" onFocus={() => frame > 4 && window.scrollTo({ top: 0 })}>
             <h1 className="display" id="h1">{t("home.title")}</h1>
             <p className="lede">{t("home.lede")}</p>
+            <p className="rise-status">{t("home.status")}</p>
             <div className="btn-row">
-              <Link href="/ops/map" className="btn btn-canola">{t("home.cta.map")}</Link>
-              <Link href="/hardware" className="btn btn-secondary">{t("home.cta.aircraft")}</Link>
+              <Link href="/plan" className="btn btn-canola">{t("home.plan.cta")}</Link>
+              <a href="#drone" className="btn btn-secondary">{t("home.cta.aircraft")}</a>
             </div>
           </div>
           <ol className="rise-words">

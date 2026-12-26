@@ -1,7 +1,7 @@
 /* The field planner (/plan). Tokens: ../styles/tokens.css; shared parts: v2.css and show.css. */
-.v2 .plan-top{background:linear-gradient(var(--ae-sky),var(--ae-haze) 420px,#fff);padding:32px 0 56px}
+.v2 .plan-top{background:linear-gradient(var(--ae-ground) 420px,#fff);padding:32px 0 56px}
 .v2 .plan-head .lede{max-width:none;margin-top:6px}
-.v2 .plan-head h1{font-size:clamp(30px,3.4vw,44px);line-height:1.1}
+.v2 .plan-head h1{font-size:clamp(30px,3.4vw,48px)}
 .v2 .plan-head .lede{color:var(--ae-night)}
 .v2 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
@@ -20,13 +20,15 @@
 .v2 .plan-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px}
 .v2 .plan-tabs,.v2 .plan-acts,.v2 .flight3d-bar div{display:flex;flex-wrap:wrap;gap:8px}
 .v2 .plan-bar button,.v2 .flight3d-bar div button{min-height:44px;padding:0 16px;border-radius:6px;background:#fff;color:var(--ae-navy);font:600 15px/20px var(--ae-font);transition:background var(--ae-dur-fast) var(--ae-ease)}
-.v2 .plan-bar button:hover:enabled,.v2 .flight3d-bar div button:hover:enabled{background:var(--ae-sky)}
+.v2 .plan-bar button:hover:enabled,.v2 .flight3d-bar div button:hover:enabled{background:var(--ae-ground-line)}
 .v2 .plan-bar button:is([aria-pressed=true],.main):enabled,.v2 .flight3d-bar div button[aria-pressed=true]{background:var(--ae-navy);color:#fff}
 .v2.plan button:disabled{opacity:.5;cursor:default}
 .v2 .plan-map,.v2 .plan-wait,.v2 .flight3d-stage{position:relative;height:clamp(420px,66svh,720px);border-radius:8px;overflow:hidden;isolation:isolate}
-.v2 .plan-wait{background:var(--ae-haze)}
+.v2 .plan-wait{background:#D9E3CF}
 .v2 .plan-map .demo-map{min-height:0}
 .v2 .plan-map .leaflet-container :focus-visible{border-radius:50%}
+.v2 .fade-in{animation:fade-in 240ms linear}
+@keyframes fade-in{from{opacity:0}}
 .v2 .plan-map .drawing{cursor:crosshair}
 .v2 .plan-map .leaflet-control-attribution a{color:var(--ae-primary-dark)}
 .v2.plan .note{margin-top:10px;font:var(--ae-caption);color:var(--ae-night)}
@@ -73,16 +75,10 @@
 .v2 .flight3d-bar p b{display:block;color:var(--ae-navy)}
 
 .v2 .plan-know{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:32px}
-.v2 .plan-know li{border-top:4px solid var(--ae-navy);padding-top:20px}
+.v2 .plan-know li{border-top:4px solid var(--ae-field);padding-top:20px}
 .v2 .plan-know p{margin:8px 0 12px;font:var(--ae-body-sm);color:var(--ae-night)}
 
-.v2 .home-plan{background:linear-gradient(var(--ae-sky),var(--ae-haze))}
-.v2 .home-plan .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:56px;align-items:center}
-.v2 .home-plan p{margin:20px 0 28px;color:var(--ae-night)}
-.v2 .home-plan img{width:100%;height:auto;border-radius:8px}
-
-@media (max-width:980px){.v2 .home-plan .wrap{grid-template-columns:minmax(0,1fr);gap:32px}
-.v2 .plan-tool,.v2 .plan-know{grid-template-columns:minmax(0,1fr)}
+@media (max-width:980px){.v2 .plan-tool,.v2 .plan-know{grid-template-columns:minmax(0,1fr)}
 .v2 .plan-map,.v2 .plan-wait,.v2 .flight3d-stage{height:min(58svh,520px)}}
 @media (max-width:560px){.v2 .plan-top{padding-top:20px}
 .v2 .plan-find input{flex-basis:100%;max-width:none}

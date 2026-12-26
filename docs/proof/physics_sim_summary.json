@@ -16,23 +16,23 @@
         "tip_gap_pct": 20.635015163059283,
         "max_prop_in": 16.450229340417174
       },
-      "mass_g": 3432,
+      "mass_g": 3542,
       "mass_by_group": {
         "airframe": 1100.0,
         "propulsion": 600.0,
         "avionics": 145.0,
-        "energy": 1250.0,
+        "energy": 1360.0,
         "payload": 337.0
       },
       "performance": {
-        "auw_kg": 3.432,
-        "thrust_to_weight": 2.5641025641025643,
-        "hover_throttle_fraction": 0.39,
-        "hover_power_w": 411.3333333333333,
-        "endurance_min": 23.550906144099013,
-        "survey_min": 20.550906144099013,
+        "auw_kg": 3.542,
+        "thrust_to_weight": 2.1230942970073405,
+        "hover_throttle_fraction": 0.4710106382978723,
+        "hover_power_w": 386.08797946156653,
+        "endurance_min": 25.090842612563275,
+        "survey_min": 22.090842612563275,
         "coverage_ha_h": 58.784810126582286,
-        "ha_per_battery": 20.134685260167895,
+        "ha_per_battery": 21.643433141929087,
         "max_exposure_ms": 1.7718222573839666,
         "gsd_cm_px": 0.8859111286919833,
         "swath_m": 40.82278481012659,
@@ -54,30 +54,30 @@
         "in_frame": false
       },
       "vibration": {
-        "blade_pass_hover_hz": 153.33333333333334,
-        "blade_pass_full_hz": 226.66666666666666,
+        "blade_pass_hover_hz": 135.48897287749284,
+        "blade_pass_full_hz": 196.66666666666666,
         "isolator_target_hz": 35.0,
-        "isolation_ratio": 4.380952380952381,
+        "isolation_ratio": 3.8711135107855097,
         "isolator_k_n_per_mm_each": 3.868884925227028,
         "static_sag_mm": 0.20284914521047628,
         "adequate": true,
-        "frame_mode_should_exceed_hz": 226.66666666666666
+        "frame_mode_should_exceed_hz": 196.66666666666666
       },
       "checks": [
         {
           "label": "Under 25 kg (Transport Canada small RPAS)",
           "pass": true,
-          "detail": "3.43 kg all-up"
+          "detail": "3.54 kg all-up"
         },
         {
           "label": "Thrust-to-weight at least 2.0",
           "pass": true,
-          "detail": "2.56:1"
+          "detail": "2.12:1"
         },
         {
           "label": "Hover under 60% of available thrust",
           "pass": true,
-          "detail": "39% at hover"
+          "detail": "47% at hover"
         },
         {
           "label": "Propeller tip gap at least 10% of diameter",
@@ -97,7 +97,7 @@
         {
           "label": "Isolator at least 3x below blade-pass",
           "pass": true,
-          "detail": "153 Hz at hover vs 35 Hz mount (4.4x)"
+          "detail": "135 Hz at hover vs 35 Hz mount (3.9x)"
         },
         {
           "label": "Exposure achievable at survey speed",
@@ -107,12 +107,12 @@
       ]
     },
     "auws_kg_range": [
-      3.432,
-      4.832
+      3.542,
+      4.942
     ],
-    "max_payload_for_twr_2_0_g": 950,
-    "endurance_10ah_min_at_baseline": 23.55,
-    "endurance_16ah_min_at_baseline": 37.68
+    "max_payload_for_twr_2_0_g": 200,
+    "endurance_10ah_min_at_baseline": 25.09,
+    "endurance_16ah_min_at_baseline": 40.15
   },
   "georeference_3d": {
     "origin_lat_lon": [
@@ -145,26 +145,15 @@
   },
   "ml_and_optics": {
     "model_cards": {
-      "aerial_sheep_yolox_s": {
-        "ap50": 0.9049,
-        "ap50_95": 0.4664,
-        "test_gt_boxes": 5603
+      "imageweeds_tiles_yolox_s_species": {
+        "ap50": 0.6336,
+        "ap50_95": 0.3442,
+        "test_gt_boxes": 445
       },
-      "imageweeds_yolox_s_species": {
-        "ap50": 0.457,
-        "ap50_95": 0.259,
-        "test_gt_boxes": 306
-      },
-      "imageweeds_yolox_s_binary": {
-        "ap50": 0.673,
-        "ap50_95": 0.375,
-        "test_gt_boxes": 306
-      },
-      "weed_crop_yolox_s": {
-        "ap50": 0.6893,
-        "ap50_95": 0.3924,
-        "test_gt_boxes": 781,
-        "caveat": "98.3% crop in indoor trays"
+      "imageweeds_tiles_yolox_s_binary": {
+        "ap50": 0.7485,
+        "ap50_95": 0.4059,
+        "test_gt_boxes": 445
       }
     },
     "imx708_downscale_factor": 7.2,

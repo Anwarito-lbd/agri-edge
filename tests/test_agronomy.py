@@ -26,6 +26,7 @@ from agri_edge.agronomy.weather import (
     Hour,
     WeatherSeries,
     merge_station,
+    open_meteo_history_url,
     open_meteo_url,
     parse_open_meteo,
     station_days,
@@ -82,7 +83,7 @@ def test_stage_progresses_with_thermal_time():
     canola = get_crop("canola")
     start = date(2026, 5, 10)
     days = [(start + timedelta(days=i), 25.0, 13.0) for i in range(45)]   # 14 GDD/day
-    s = accumulate(canola, start, days)
+    s = accumulate(canola, start, days, start + timedelta(days=45))
     assert s.gdd == pytest.approx(45 * 14)
     assert s.stage_bbch == 62 and s.stage_name == "20% bloom"
     assert s.next_stage == "full bloom"
@@ -139,6 +140,34 @@ def test_open_meteo_parse_labels_past_and_forecast():
 def test_open_meteo_url_asks_for_the_canadian_model():
     url = open_meteo_url(50.45, -104.6)
     assert "models=gem_seamless" in url and "wind_speed_unit=ms" in url
+
+
+def test_history_url_asks_the_same_model_for_a_date_range(monkeypatch):
+    monkeypatch.delenv("OPEN_METEO_API_KEY", raising=False)
+    url = open_meteo_history_url(50.45, -104.6, date(2026, 5, 10), date(2026, 8, 1))
+    assert url.startswith("https://historical-forecast-api.open-meteo.com/")
+    assert "start_date=2026-05-10" in url and "end_date=2026-08-01" in url
+    assert "models=gem_seamless" in url and "hourly" not in url
+
+
+DAY = date(2026, 5, 10)
+
+
+def test_without_a_key_the_free_open_meteo_hosts_are_used(monkeypatch):
+    for unset in (None, "", "  "):
+        monkeypatch.delenv("OPEN_METEO_API_KEY", raising=False)
+        if unset is not None:
+            monkeypatch.setenv("OPEN_METEO_API_KEY", unset)
+        for url in (open_meteo_url(50.45, -104.6), open_meteo_history_url(50.45, -104.6, DAY, DAY)):
+            assert "customer-" not in url and "apikey" not in url
+
+
+def test_a_paid_key_uses_the_customer_hosts(monkeypatch):
+    monkeypatch.setenv("OPEN_METEO_API_KEY", " test&key\n")
+    recent, history = open_meteo_url(50.45, -104.6), open_meteo_history_url(50.45, -104.6, DAY, DAY)
+    assert recent.startswith("https://customer-api.open-meteo.com/v1/forecast?")
+    assert history.startswith("https://customer-historical-forecast-api.open-meteo.com/v1/forecast?")
+    assert recent.endswith("&apikey=test%26key") and history.endswith("&apikey=test%26key")
 
 
 class _Obs:
@@ -296,6 +325,68 @@ def test_field_assessment_explains_itself():
     priorities = [r["priority"] for r in out["recommendations"]]
     assert priorities == sorted(priorities)
     assert out["calibrated"] is False
+
+
+def _assess(crop, seeded, today, days, irrigated=True):
+    profile = FieldProfile("north", "North", crop, seeded.isoformat(), "loam", 50.45, -104.6, 577.0,
+                           irrigated=irrigated).validate()
+    out = assess_field(profile, WeatherSeries(50.45, -104.6, 577.0, days=days), today)
+    return out, {r["kind"]: r for r in out["recommendations"]}
+
+
+def _freezing(today, t_min):
+    return [Day(today + timedelta(days=i), 5.0, t_min, source="forecast", et0_mm=1.0) for i in range(7)]
+
+
+def test_missing_weather_leaves_the_stage_unknown_instead_of_too_early():
+    """80 days after seeding with the last 30 days of weather: the crop is not a seedling."""
+    today = date(2026, 8, 1)
+    seeded = today - timedelta(days=80)
+    out, recs = _assess("canola", seeded, today,
+                        _days(today - timedelta(days=30), 30, tmax=15.0, tmin=3.0) + _freezing(today, -3.5))
+    assert out["season"]["status"] == "unknown"
+    assert out["season"]["stage_bbch"] is None and out["season"]["next_stage"] is None
+    assert set(recs) == {"data", "frost"}, "no stage, irrigation or disease advice"
+    assert recs["data"]["title"] == "50 days of weather missing since seeding"
+    assert "growth stage is not known" in recs["data"]["action"]
+    assert recs["frost"]["confidence"] == "low" and recs["frost"]["missing"]
+    assert "seedling" not in str(out) and "below the damage level" not in str(out)
+    assert out["water"]["action"] == "no-data"
+    assert out["diseases"][0]["level"] == "unknown"
+
+
+def test_a_frost_that_damages_every_stage_is_urgent_even_when_the_stage_is_unknown():
+    today = date(2026, 8, 1)
+    _, recs = _assess("canola", today - timedelta(days=80), today, _freezing(today, -6.0))
+    assert recs["frost"]["priority"] == 1 and recs["frost"]["confidence"] == "low"
+    assert "at any stage" in " ".join(recs["frost"]["why"])
+
+
+def test_a_few_missing_days_do_not_hide_the_stage():
+    today = date(2026, 7, 15)
+    seeded = today - timedelta(days=38)
+    out, recs = _assess("canola", seeded, today, _days(seeded + timedelta(days=3), 42))
+    assert out["season"]["status"] == "growing" and "stage" in recs
+
+
+@pytest.mark.parametrize("crop", sorted(CROPS))
+def test_a_mature_crop_gets_no_in_season_advice(crop):
+    today = date(2026, 10, 10)
+    seeded = today - timedelta(days=150)
+    out, recs = _assess(crop, seeded, today, _days(seeded, 150) + _freezing(today, -8.0))
+    assert out["season"]["status"] == "over"
+    assert set(recs) == {"stage"} and recs["stage"]["title"].endswith("season over")
+    assert out["water"]["action"] == "none" and out["frost"]["level"] == "none"
+    assert not any(r["in_window"] for r in out["diseases"])
+
+
+def test_an_annual_crop_seeded_in_may_is_over_by_december_whatever_the_weather_says():
+    """The case seen in practice: 30 cold days of weather, and seedling frost advice in December."""
+    today = date(2026, 12, 20)
+    out, recs = _assess("canola", date(2026, 5, 15), today,
+                        _days(today - timedelta(days=30), 30, tmax=-5.0, tmin=-15.0) + _freezing(today, -20.0))
+    assert out["season"]["status"] == "over" and set(recs) == {"stage"}
+    assert "219 days ago" in recs["stage"]["why"][0]
 
 
 def test_field_profile_validation():

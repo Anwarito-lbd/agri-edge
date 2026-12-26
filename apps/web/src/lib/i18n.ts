@@ -42,7 +42,12 @@ const coreEn = {
   "shell.subtitle": "weather · soil · alerts · recommendations · map",
   "shell.simulation": "SIMULATION — synthetic demo data. Not live farm telemetry.",
   "shell.demo": "DEMO MODE — simulated sample data, no live farm connected.",
-  "shell.live": "A connected ops station is answering. This prototype is not field-validated.",
+  "shell.live": "This prototype has not been checked on a real farm.",
+  "shell.head.live": "CONNECTED: showing what your station received",
+  "shell.head.cached": "SAVED DATA: not up to date",
+  "shell.head.offline": "NO CONNECTION to your station",
+  "shell.exit": "Leave the station",
+  "shell.noControl": "This station cannot control an aircraft.",
   "shell.unreachable": "Ops station unreachable — nothing shown here is invented.",
   "shell.offlineCached": "Offline — showing data saved at {time}. Changes cannot be sent until the connection is back.",
   "shell.loggedInAs": "{name} · {role}",
@@ -172,7 +177,12 @@ const coreFr: Record<keyof typeof coreEn, string> = {
   "shell.subtitle": "météo · sol · alertes · recommandations · carte",
   "shell.simulation": "SIMULATION — données de démonstration synthétiques. Pas la télémétrie réelle de la ferme.",
   "shell.demo": "MODE DÉMO — données d’exemple simulées, aucune ferme réelle n’est connectée.",
-  "shell.live": "Un poste d’exploitation connecté répond. Ce prototype n’est pas validé sur le terrain.",
+  "shell.live": "Ce prototype n’a pas été vérifié dans une vraie ferme.",
+  "shell.head.live": "CONNECTÉ : voici ce que votre poste a reçu",
+  "shell.head.cached": "DONNÉES ENREGISTRÉES : pas à jour",
+  "shell.head.offline": "AUCUNE CONNEXION avec votre poste",
+  "shell.exit": "Quitter le poste",
+  "shell.noControl": "Ce poste ne peut pas commander un aéronef.",
   "shell.unreachable": "Poste d’exploitation injoignable — rien de ce qui est affiché n’est inventé.",
   "shell.offlineCached": "Hors ligne — données enregistrées à {time}. Les modifications ne peuvent pas être envoyées avant le retour de la connexion.",
   "shell.loggedInAs": "{name} · {role}",
@@ -290,4 +300,11 @@ export function translate(lang: Lang, key: Key, vars?: Record<string, string | n
 
 export function parseLang(value: string | undefined | null): Lang | undefined {
   return value === "fr" || value === "en" ? value : undefined;
+}
+
+/** A station's timestamp as a date to read, in the reader's own time zone. Anything else is shown as it came. */
+export function readableTime(lang: Lang, ts: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts;
+  return d.toLocaleString(lang === "fr" ? "fr-CA" : "en-CA", { dateStyle: "medium", timeStyle: "short" });
 }

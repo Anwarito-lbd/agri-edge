@@ -3,17 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { EndBand } from "@/components/EndBand";
 import { FlightTest } from "@/components/FlightTest";
 import { useI18n } from "@/components/I18nProvider";
+import { NextStep } from "@/components/NextStep";
 import { PageTop } from "@/components/PageTop";
 
 const ITEMS = [1, 2, 3, 4, 5] as const;
 const PHOTOS = [
-  { id: "sheep_gt", src: "/proof/sheep_gt.jpg" },
-  { id: "sheep", src: "/proof/pred_sheep_1.jpg" },
-  { id: "weed", src: "/proof/pred_weeds_species_1.jpg" },
-  { id: "gob", src: "/proof/gob_vs_yolox.jpg" },
+  { id: "weed", src: "/proof/pred_weeds_unseen.jpg" },
+  { id: "unsure", src: "/proof/pred_weeds_unseen_2.jpg" },
 ] as const;
 const CHARTS = [
   { id: "endurance", src: "/proof/airframe_endurance_physics.png", width: 1836, height: 1318 },
@@ -47,7 +45,7 @@ export function ProofContent() {
         </div>
       </section>
 
-      <section className="section sky" aria-labelledby="flight-h">
+      <section className="section ground" aria-labelledby="flight-h">
         <div className="wrap">
           <FlightTest />
           <Link href="/hardware" className="link-cta">{t("home.cta.aircraft")}</Link>
@@ -61,11 +59,11 @@ export function ProofContent() {
             <p>{t("pg.proof.photos.p")}</p>
           </div>
           <Gallery items={PHOTOS} className="photos" />
-          <p className="note">{t("home.found.weeds.credit")} {t("home.found.sheep.credit")}</p>
+          <p className="note">{t("home.found.weeds.credit")}</p>
         </div>
       </section>
 
-      <section className="section season-section" aria-labelledby="charts-h">
+      <section className="section ground" aria-labelledby="charts-h">
         <div className="wrap">
           <div className="section-head">
             <h2 id="charts-h">{t("pg.proof.charts")}</h2>
@@ -74,7 +72,7 @@ export function ProofContent() {
           <Gallery items={CHARTS} className="charts" />
         </div>
       </section>
-      <EndBand />
+      <NextStep after="proof" />
     </div>
   );
 }

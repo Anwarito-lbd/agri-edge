@@ -34,13 +34,17 @@ hardware that does not exist.**
 
 | Model | Result |
 |---|---|
-| `aerial_sheep_yolox_s` — livestock | sheep AP@.50 **0.905** on 5,603 boxes. **Runs on a bare Pi, no accelerator.** |
-| `imageweeds_yolox_s` — 5 prairie species | species AP@.50 **0.457**; binary `weed` 0.673 |
+| `aerial_sheep_farms_yolox_s` — livestock | on three farms it had never seen: marks 97 to 100% of sheep standing apart, **28% in packed flocks** (AP@.50 0.968, 0.448, 0.295). **Runs on a bare Pi, no accelerator.** |
+| `aerial_sheep_yolox_s` — the September version | superseded; its 0.905 and 0.946 were not fair scores |
+| `imageweeds_tiles_yolox_s` — 5 prairie species, read in tiles | which weed AP@.50 **0.634**; weed or not **0.749**, on ground kept out of training |
+| `weeds7_tiles_yolox_s` — 7 species, pots and one Utah cornfield, **not the default yet** | finds 84% of wild weeds on hidden ground in that same field, 81% in pots; **never scored on a new farm** |
+| `imageweeds_yolox_s` — the September version | superseded; its 0.457 and 0.673 were not fair scores |
 | `weed_crop_yolox_s` — binary, seedlings | weed AP@.50 0.749 — **pipeline proof only**, see below |
 
-Per-species: horseweed **0.793**, ragweed **0.642**, kochia **0.624** are usable;
-redrootpigweed 0.153 and waterhemp 0.073 are **not** — treat those two labels as
-"a weed", not an identification.
+Per species: horseweed **0.863**, ragweed **0.735**, kochia **0.723**; waterhemp
+0.428 and redrootpigweed 0.420 are weak, so treat those two as "a pigweed". All of
+this is on potted weeds. **On wild weeds in a Utah cornfield it found 4%** (weed or
+not AP@.50 0.131, 800 photos, 2026-12-24). See the model card.
 
 ### Subsystems
 

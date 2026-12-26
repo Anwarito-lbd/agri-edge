@@ -75,6 +75,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=Path("runs/predictions"))
     ap.add_argument("--conf", type=float, default=0.30)
     ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--tiled", action="store_true",
+                    help="Cut each photo into 640 px tiles, as the aircraft does.")
     args = ap.parse_args()
 
     from PIL import Image
@@ -84,9 +86,15 @@ def main() -> int:
     engine = OnnxEngine(args.model, confidence_threshold=args.conf)
     names = engine.class_names or ["class_0", "class_1"]
 
+    input_size = engine.input_size
+    if args.tiled:
+        from agri_edge.inference.tiling import TiledEngine
+
+        engine = TiledEngine(engine, tile_size=640)
+
     print(f"model  : {engine.metadata.name} v{engine.metadata.version}")
     print(f"classes: {names}")
-    print(f"input  : {engine.input_size}   conf>={args.conf}")
+    print(f"input  : {input_size}   conf>={args.conf}")
     if not engine.metadata.validated_locally:
         print("         model is NOT locally validated -- decision support only\n")
 

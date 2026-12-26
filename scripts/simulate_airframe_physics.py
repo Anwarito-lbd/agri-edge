@@ -143,14 +143,14 @@ def simulate_airframe_and_vibration(af: Airframe, proof_dir: Path, mirror_web: b
     ax2.axhline(60.0, color=AMBER, ls=":", lw=1.2, label="Max hover gate (<= 60%)")
     ax.scatter([0], [af.propulsion.thrust_to_weight(base_g)], color=NAVY, s=45, zorder=5)
     ax.annotate(
-        f"Baseline 3.43 kg\nTWR {af.propulsion.thrust_to_weight(base_g):.2f}:1",
+        f"Baseline {base_g / 1000:.2f} kg\nTWR {af.propulsion.thrust_to_weight(base_g):.2f}:1",
         xy=(0, af.propulsion.thrust_to_weight(base_g)),
-        xytext=(210, 2.34),
+        xytext=(20, 1.80),
         fontsize=8.5,
         arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 0.9},
     )
     ax.set_title("A. Added Payload vs Control Authority", fontweight="bold", color=NAVY)
-    ax.set_xlabel("Added payload above baseline 3,432 g (g)")
+    ax.set_xlabel(f"Added payload above baseline {base_g:,.0f} g (g)")
     ax.set_ylabel("Thrust-to-Weight Ratio", color=NAVY)
     ax2.set_ylabel("Hover Throttle (%)", color=TEAL)
     ax.grid(True, alpha=0.25)
@@ -468,15 +468,14 @@ def simulate_spray_drift_and_flow(proof_dir: Path, mirror_web: bool) -> dict:
 
 def simulate_ml_and_optics_envelope(proof_dir: Path, mirror_web: bool) -> dict:
     """Plot exact verified Model Card test APs & pinhole/motion optical envelopes."""
-    # Grounded strictly in models/*_CARD.md (zero fabricated metrics)
+    # From models/imageweeds_tiles_yolox_s_CARD.md, the only model scored on
+    # ground kept out of its training.
     model_labels = [
-        "Sheep\n(YOLOX-s)\n5,603 GT",
-        "ImageWeeds\n(binary)\n306 GT",
-        "ImageWeeds\n(5 species)\n306 GT",
-        "Weed/Crop*\n(tray crop)\n781 GT",
+        "Weed or not\n445 potted weeds",
+        "Which weed\n445 potted weeds",
     ]
-    ap50 = [0.9049, 0.6730, 0.4570, 0.6893]
-    ap50_95 = [0.4664, 0.3750, 0.2590, 0.3924]
+    ap50 = [0.7485, 0.6336]
+    ap50_95 = [0.4059, 0.3442]
 
     alts = np.linspace(2.0, 50.0, 97)
     cam = CAMERAS["imx708"]
@@ -492,7 +491,7 @@ def simulate_ml_and_optics_envelope(proof_dir: Path, mirror_web: bool) -> dict:
 
     fig, axes = plt.subplots(1, 3, figsize=(15.2, 5.1), dpi=180)
     fig.suptitle(
-        "Observed YOLOX-s Model Card APs & IMX708 Optical/Motion-Budget Envelopes",
+        "Weed Detector Scores & IMX708 Optical/Motion-Budget Envelopes",
         fontsize=12.8,
         fontweight="bold",
         color=NAVY,
@@ -512,7 +511,7 @@ def simulate_ml_and_optics_envelope(proof_dir: Path, mirror_web: bool) -> dict:
     ax.set_xticklabels(model_labels, fontsize=8.0)
     ax.set_ylim(0, 1.05)
     ax.set_ylabel("COCO Average Precision (ONNX test eval)")
-    ax.set_title("A. Real Model Card Evaluation Metrics", fontweight="bold", color=NAVY, fontsize=10.3)
+    ax.set_title("A. Scores on Ground Kept Out of Training", fontweight="bold", color=NAVY, fontsize=10.3)
     ax.grid(True, axis="y", alpha=0.25)
     ax.legend(loc="upper right", fontsize=8)
 
@@ -547,10 +546,8 @@ def simulate_ml_and_optics_envelope(proof_dir: Path, mirror_web: bool) -> dict:
 
     return {
         "model_cards": {
-            "aerial_sheep_yolox_s": {"ap50": 0.9049, "ap50_95": 0.4664, "test_gt_boxes": 5603},
-            "imageweeds_yolox_s_species": {"ap50": 0.4570, "ap50_95": 0.2590, "test_gt_boxes": 306},
-            "imageweeds_yolox_s_binary": {"ap50": 0.6730, "ap50_95": 0.3750, "test_gt_boxes": 306},
-            "weed_crop_yolox_s": {"ap50": 0.6893, "ap50_95": 0.3924, "test_gt_boxes": 781, "caveat": "98.3% crop in indoor trays"},
+            "imageweeds_tiles_yolox_s_species": {"ap50": 0.6336, "ap50_95": 0.3442, "test_gt_boxes": 445},
+            "imageweeds_tiles_yolox_s_binary": {"ap50": 0.7485, "ap50_95": 0.4059, "test_gt_boxes": 445},
         },
         "imx708_downscale_factor": round(downscale, 2),
         "imx708_native_gsd_30m_cm": round(float(native_gsd_cm(cam, 30.0)), 3),

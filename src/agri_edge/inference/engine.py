@@ -221,12 +221,11 @@ def _letterbox(image: np.ndarray, size: tuple[int, int]) -> np.ndarray:
 
 
 def _to_model_input(image: np.ndarray) -> np.ndarray:
-    """Coerce a captured frame to the 3-channel uint8 layout the model expects.
+    """Coerce an RGB frame to three bands, still RGB.
 
-    Multispectral frames carry more than three bands; the detector was trained on
-    RGB, so take the first three. Doing this explicitly here beats letting a
-    5-band array reach the session and fail with a shape error 40 frames into a
-    flight.
+    Multispectral frames carry more than three bands, RGB first, so take those
+    three. Doing this explicitly here beats letting a 5-band array reach the
+    session and fail with a shape error 40 frames into a flight.
     """
     if image.ndim == 2:
         return np.repeat(image[:, :, None], 3, axis=2)
@@ -374,11 +373,14 @@ class OnnxEngine(InferenceEngine):
                 self.input_size = exported
 
     def infer(self, image: np.ndarray) -> list[Detection]:
-        rgb = _to_model_input(image)
-        original_shape = rgb.shape[:2]
+        # YOLOX trains on what `cv2.imread` returns, which is BGR. Frames here are
+        # RGB. Passing them through unchanged raises no error: it swaps red and
+        # blue, and on ImageWeeds it cut the species score from 0.63 to 0.40.
+        bgr = _to_model_input(image)[:, :, ::-1]
+        original_shape = bgr.shape[:2]
 
         # YOLOX feeds raw 0-255 values -- there is no /255 here, deliberately.
-        chw, ratio = yolox.letterbox(rgb, self.input_size)
+        chw, ratio = yolox.letterbox(bgr, self.input_size)
         outputs = self._session.run(None, {self._input_name: chw[None, ...]})
 
         return self._to_detections(outputs[0], original_shape, ratio)
@@ -562,6 +564,10 @@ class HailoEngine(InferenceEngine):
     def infer(self, image: np.ndarray) -> list[Detection]:  # pragma: no cover - hardware
         from hailo_platform import InferVStreams
 
+        # RGB on purpose, unlike OnnxEngine. The model zoo's yolox_s_leaky.alls
+        # reverses the channels on the chip (`input_conversion(bgr_to_rgb)`), so
+        # reversing here as well would undo it. UNVERIFIED until a compiled model
+        # has scored the same photos as the ONNX one on the real chip.
         rgb = _to_model_input(image)
         original_shape = rgb.shape[:2]
 

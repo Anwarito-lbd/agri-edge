@@ -28,11 +28,19 @@ from export_onnx import DATASET_PROVENANCE, build_meta  # noqa: E402
 
 class TestBuildMeta:
     def test_each_dataset_gets_its_own_attribution(self):
-        """The bug was that they all got the same one."""
+        """The bug was that they all got the same one.
+
+        `imageweeds-fair` is ImageWeeds split differently, and `sheep-*` is Aerial Sheep
+        split by farm, so they owe the same credit. `wild-pots` is `wild` plus ImageWeeds.
+        """
         credits = {
             name: build_meta("m", ["a"], Path("c"), (640, 640), name)["trained_on"][0]
             for name in DATASET_PROVENANCE
         }
+        assert credits.pop("imageweeds-fair") == credits["imageweeds"]
+        assert credits.pop("wild-pots") == credits["wild"]
+        for name in [n for n in credits if n.startswith("sheep-")]:
+            assert credits.pop(name) == credits["aerial-sheep"]
         assert len(set(credits.values())) == len(credits), credits
 
     def test_imageweeds_credits_the_paper_not_roboflow(self):
@@ -40,6 +48,11 @@ class TestBuildMeta:
         credit = meta["trained_on"][0]
         assert "Rai" in credit and "Data in Brief" in credit
         assert "Roboflow 100" not in credit
+
+    def test_the_utah_models_credit_every_photo_set_behind_them(self):
+        for name in ("wild", "wild-pots"):
+            credit = " ".join(build_meta("m", ["a"], Path("c"), (640, 640), name)["trained_on"])
+            assert "Bhandari" in credit and "Rai" in credit and "Aerial Sheep" in credit
 
     def test_unknown_dataset_raises_rather_than_defaulting(self):
         """A confidently wrong attribution is worse than a missing one."""

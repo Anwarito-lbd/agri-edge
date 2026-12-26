@@ -7,6 +7,7 @@ import {
   areaHa, centreOf, crossesItself, distanceOf, flightOf, fromHash, planField, planLines, quarterAround,
   secondsFor, toHash, toKml, toLatLng, toLocal, HEIGHT, PIXELS_NEEDED, pixelAt, wattHours, type LatLng, type Plan, type XY,
 } from "@/lib/planner";
+import { brighten } from "@/lib/three/field-flight";
 import python from "./fixtures/planner.json";
 
 const quarter = quarterAround([50.4, -104.1]);
@@ -202,6 +203,13 @@ describe("ground heights", () => {
     const ask = service(99);
     await expect(fetchHeights([51.6, -113.3], 400, undefined, 3)).rejects.toThrow("503");
     expect(ask.mock.calls.length).toBeLessThanOrEqual(6);
+  });
+
+  it("lie under a picture brightened the same way in every browser", () => {
+    const px = new Uint8ClampedArray([100, 100, 100, 255, 40, 80, 20, 255, 250, 250, 250, 0]);
+    brighten(px);
+    // The same as the CSS filter brightness(1.45) saturate(0.85); see-through stays see-through.
+    expect([...px]).toEqual([145, 145, 145, 255, 64, 113, 39, 255, 255, 255, 255, 0]);
   });
 
   it("are read between the grid points", () => {

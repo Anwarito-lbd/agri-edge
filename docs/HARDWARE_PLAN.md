@@ -92,7 +92,7 @@ inferences. On the Pi's CPU that is seconds per frame, which caps ground speed
 around 1.5 m/s — not a survey flight. On the Hailo it is ~288 ms.
 
 **Livestock is the exception.** A cow is detectable at 41 m whole-frame, so
-`aerial_sheep_yolox_s` (AP@.50 **0.905**) runs usefully on a bare Pi with no
+`aerial_sheep_farms_yolox_s` (good on animals standing apart, poor on packed flocks, see its card) runs usefully on a bare Pi with no
 accelerator at all. If money is tight, *that* is the demo to build first.
 
 Then: `bash scripts/hailo_compile.sh --arch hailo8` **in WSL2**, test the `.hef`

@@ -11,6 +11,7 @@ vendor/
 
 # Data and training artifacts (regenerate with training/download_data.py)
 data/
+!mechanical/data/
 runs/
 weights/
 YOLOX_outputs/

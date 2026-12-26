@@ -22,6 +22,8 @@ import type {
   PrescriptionSummary,
   Recommendation,
   SoilRow,
+  SprayReport,
+  SprayStatus,
   WeatherObs,
 } from "@/lib/ops-types";
 import { detectionShowAt, surveyAt } from "@/lib/ops-scenario";
@@ -90,10 +92,11 @@ const PROBE_POINT: Record<string, [number, number]> = {
 function health() {
   return DEMO_DEVICES.map((d) => ({
     device_id: d.device_id,
-    status: (d.battery_pct ?? 100) < 25 ? "LOW_BATTERY" : "OK",
+    ts: DEMO_TS,
+    online: true,
+    error_code: null,
     battery_pct: d.battery_pct,
     signal_rssi: d.signal_rssi,
-    last_seen: d.last_seen,
     synthetic: true,
   }));
 }
@@ -156,12 +159,12 @@ function soilRows(): SoilRow[] {
   for (const dev of DEMO_DEVICES.filter((d) => d.device_type === "soil_probe")) {
     for (const [i, depth] of [10, 20, 40].entries()) {
       rows.push({
-        reading_id: `soil-${dev.device_id}-${depth}`,
-        device_id: dev.device_id,
+        obs_id: `soil-${dev.device_id}-${depth}`,
+        probe_id: dev.device_id,
         zone_id: dev.zone_id ?? undefined,
         depth_cm: depth,
         moisture_pct: base[dev.device_id] + i * 3,
-        temp: { value_c: round(13.5 - i * 0.9, 1), kind: "MEASURED" },
+        soil_temp: { value_c: round(13.5 - i * 0.9, 1), kind: "MEASURED" },
         quality: "SAMPLE",
         ts: DEMO_TS,
         synthetic: true,
@@ -215,6 +218,41 @@ function detectionsGeo(): FeatureCollection {
       geometry: { type: "Point" as const, coordinates: [round(at[1], 6), round(at[0], 6)] as [number, number] },
       properties: { label, ts: DEMO_TS, synthetic: true },
     })),
+  };
+}
+
+/** Made-up places in a field: how far across and up it (0 to 1), and what the second flight found there. */
+const SPRAY_PLACES: [number, number, SprayStatus][] = [
+  [0.22, 0.12, "not_seen_again"], [0.55, 0.16, "not_seen_again"], [0.8, 0.22, "not_seen_again"],
+  [0.35, 0.3, "still_there"], [0.44, 0.33, "still_there"], [0.4, 0.38, "still_there"],
+  [0.72, 0.42, "not_seen_again"], [0.18, 0.5, "not_seen_again"], [0.6, 0.55, "not_seen_again"],
+  [0.85, 0.6, "new"], [0.3, 0.68, "not_seen_again"], [0.66, 0.74, "not_seen_again"],
+  [0.93, 0.9, "not_photographed"], [0.95, 0.95, "not_photographed"],
+];
+
+function sprayReport(fieldId: string): SprayReport {
+  const { id, box: [s, w, n, e] } = FIELD_SPECS.find((f) => f.id === fieldId) ?? FIELD_SPECS[0];
+  const counts = { still_there: 0, new: 0, unknown_before: 0, not_seen_again: 0, not_photographed: 0 };
+  let stop = 0;
+  const features = SPRAY_PLACES.map(([x, y, status], i) => {
+    counts[status] += 1;
+    return {
+      type: "Feature" as const,
+      id: `${id}-place-${i + 1}`,
+      geometry: { type: "Point" as const, coordinates: [round(w + x * (e - w), 6), round(s + y * (n - s), 6)] as [number, number] },
+      properties: {
+        status,
+        stop: status === "still_there" || status === "new" ? ++stop : null,
+        label: "weed cluster (sample)",
+        search_radius_m: 3,
+        synthetic: true,
+      },
+    };
+  });
+  const flight = (day: string) => ({ from: `${day}T15:00:00Z`, to: `${day}T15:40:00Z`, photos: 640, height_m: 17 });
+  return {
+    type: "FeatureCollection", features, counts, warnings: [],
+    sprayed: "2026-06-20T14:00:00Z", before: flight("2026-06-19"), after: flight("2026-07-04"),
   };
 }
 
@@ -381,8 +419,8 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       return ok({
         observations: weatherObs(),
         aggregates: [
-          { agg_id: "agg-demo-1", period: "2026-09-14", station_id: "WX-DEMO-01", temp_min_c: 8.2, temp_max_c: 17.9, precip_mm: 0, synthetic: true },
-          { agg_id: "agg-demo-2", period: "2026-09-13", station_id: "WX-DEMO-01", temp_min_c: 9.1, temp_max_c: 16.4, precip_mm: 1.2, synthetic: true },
+          { agg_id: "agg-demo-1", period: "day", start_ts: "2026-09-14T06:00:00Z", station_id: "WX-DEMO-01", air_temp_min_c: 8.2, air_temp_max_c: 17.9, precip_sum_mm: 0, wind_max_ms: 6.1, synthetic: true },
+          { agg_id: "agg-demo-2", period: "day", start_ts: "2026-09-13T06:00:00Z", station_id: "WX-DEMO-01", air_temp_min_c: 9.1, air_temp_max_c: 16.4, precip_sum_mm: 1.2, wind_max_ms: 7.4, synthetic: true },
         ],
         note: "Synthetic sample observations. Not a real station.",
       });
@@ -392,7 +430,7 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       const soil = soilRows();
       return ok({
         soil,
-        readings: soil.map((s) => ({ device_id: s.device_id, depth_cm: s.depth_cm, moisture_pct: s.moisture_pct, ts: s.ts, synthetic: true })),
+        readings: soil.map((s) => ({ device_id: s.probe_id, depth_cm: s.depth_cm, moisture_pct: s.moisture_pct, ts: s.ts, synthetic: true })),
         devices: DEMO_DEVICES,
       });
     }
@@ -402,6 +440,8 @@ export function demoGet(segments: string[], search: URLSearchParams): DemoReply 
       return { status: 200, body: { ...FLAGS, ...farmGeo() } };
     case "map/detections":
       return { status: 200, body: { ...FLAGS, ...detectionsGeo() } };
+    case "patches/compare":
+      return ok(sprayReport(search.get("field") ?? ""));
     case "map/layers":
       return ok({
         layers: [

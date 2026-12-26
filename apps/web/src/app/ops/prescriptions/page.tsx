@@ -14,14 +14,19 @@ export default function PrescriptionsPage() {
   const [fields, setFields] = useState<FieldProfile[]>([]);
   const [source, setSource] = useState<"detections" | "satellite">("detections");
   const [msg, setMsg] = useState<string | null>(null);
+  // A list that failed to load must not read as "no prescriptions".
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     const [r, f] = await Promise.all([
       opsGet<{ prescriptions?: PrescriptionSummary[]; simulation?: boolean }>("prescriptions"),
       opsGet<{ fields?: FieldProfile[]; simulation?: boolean }>("fields"),
     ]);
-    if (r.ok) setRxs(r.data.prescriptions ?? []);
-    if (f.ok) setFields((f.data.fields ?? []).filter((x) => x.boundary));
+    setRxs(r.ok ? (r.data.prescriptions ?? []) : []);
+    setFields(f.ok ? (f.data.fields ?? []).filter((x) => x.boundary) : []);
+    setError(!r.ok ? r.error : !f.ok ? f.error : null);
+    setLoading(false);
     refreshStatus();
   }, [refreshStatus]);
 
@@ -31,7 +36,7 @@ export default function PrescriptionsPage() {
   }, [load]);
 
   function explain(res: { error: string; forbidden?: boolean }) {
-    return res.forbidden ? t("common.forbidden", { error: res.error }) : t("common.error", { error: res.error });
+    return res.forbidden ? t("common.forbidden", { error: res.error }) : t("common.error", { error: say(res.error) });
   }
 
   async function build(e: FormEvent<HTMLFormElement>) {
@@ -96,7 +101,8 @@ export default function PrescriptionsPage() {
       </form>
 
       <section className="space-y-3">
-        {rxs.length === 0 ? <p className="text-sm text-muted">{t("rx.empty")}</p> : null}
+        {error ? <p role="alert" className="text-sm font-medium">{t("common.error", { error: say(error) })}</p> : null}
+        {rxs.length === 0 && !error ? <p className="text-sm text-muted">{t(loading ? "common.loading" : "rx.empty")}</p> : null}
         {rxs.map((r) => (
           <RxRow key={r.prescription_id} r={r} onApprove={approve} />
         ))}
