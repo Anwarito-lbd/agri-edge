@@ -19,7 +19,6 @@ import type { FeatureCollection } from "@/lib/ops-types";
 import { demoGet } from "@/lib/ops-demo";
 import { safeNext } from "@/lib/safe-next";
 import { stationWord } from "@/lib/station-words";
-import { WEEDS } from "@/lib/weeds";
 
 import { securityHeaders } from "../next.config";
 
@@ -199,7 +198,7 @@ describe("the aircraft on the site matches the design", () => {
 
 describe("French covers the public site (1 Oct 2026)", () => {
   const siteKeys = Object.keys(en).filter((k) =>
-    /^(d|pg|home|hw|fig|contact|about|nav\.site|footer|ov|live|wx|sn|ops|map)\./.test(k),
+    /^(d|pg|home|hw|fig|contact|about|nav\.site|footer|film|ov|live|wx|sn|ops|map)\./.test(k),
   );
 
   it("has site, ops and map keys to translate", () => {
@@ -234,25 +233,6 @@ describe("French covers the public site (1 Oct 2026)", () => {
     for (const k of siteKeys) {
       expect(en[k as keyof typeof en], k).not.toMatch(banned);
       expect(fr[k as keyof typeof en], k).not.toMatch(banned);
-    }
-  });
-});
-
-describe("the weed line-up", () => {
-  it("shows the detector's own scores, from its model card", () => {
-    const card = readFileSync(root("../../models/imageweeds_yolox_s_CARD.md"), "utf8");
-    const label = (id: string) => (id === "pigweed" ? "redrootpigweed" : id);
-    for (const w of WEEDS) {
-      const row = card.match(new RegExp(`^\\| ${label(w.id)} \\|(?:[^|\\n]*\\|){3} \\*{0,2}([\\d.]+)\\*{0,2} \\|$`, "m"));
-      expect(w.ap50, w.id).toBe(row ? Number(row[1]) : null);
-    }
-    expect(WEEDS.filter((w) => w.ap50 !== null)).toHaveLength(5);
-  });
-
-  it("gives a harsher verdict to a lower score, never a kinder one", () => {
-    for (const { id, ap50, verdict } of WEEDS) {
-      const expected = ap50 === null ? "innocent" : ap50 >= 0.75 ? "busted" : ap50 >= 0.5 ? "radar" : "large";
-      expect(verdict, id).toBe(expected);
     }
   });
 });

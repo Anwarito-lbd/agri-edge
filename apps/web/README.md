@@ -38,7 +38,7 @@ All screenshots below were captured from a live local production server (`next s
 
 ### 1. Home (`/`)
 
-The top picture is a Blender render of the aircraft design (`mechanical/blender_field.py`), not a photo. Below it, a small 3D farm (`src/lib/three/farm-scene.ts`) acts out plan, fly, map and decide as the page scrolls. English and French throughout.
+The homepage has two films that move with the scroll bar. Both are Blender renders of the aircraft design (`mechanical/blender_film.py`, `mechanical/blender_open.py`), not footage, and the page says so. `mechanical/pack_film.py` turns the rendered frames into `public/film/` and `src/lib/film.json`; `src/lib/frames.ts` plays them. Readers who ask for less motion or less data get a few stills instead. English and French throughout.
 
 ![agri-edge home hero](docs/images/home-hero.png)
 

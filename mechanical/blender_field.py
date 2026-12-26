@@ -1,19 +1,16 @@
 """Render the website's field pictures: a canola field in bloom, and our aircraft over it.
 
-    blender -b -P mechanical/blender_field.py -- --shot hero --out runs/field [--scale 40] [--samples 160]
+    blender -b -P mechanical/blender_field.py -- --shot above --out runs/field [--scale 40] [--samples 160]
 
 The aircraft is the one `blender_airframe.py` builds from `airframe_spec.py`, at its real size.
 The field, the weeds and the sky are made here; nothing is downloaded, so there is nothing to license.
 These are illustrations: no photograph of a flight exists yet, and the site says so beside them.
 
-Each shot writes `<shot>.png` (field and sky) and, where the page moves the aircraft on its own,
-`<shot>-drone.png` (aircraft on transparency), plus `<shot>.json` with where the weeds' eyes landed
-in the picture, so the page can put the pupils in and have them follow the reader.
+`blender_film.py` makes the homepage film in the same field.
 """
 
 from __future__ import annotations
 
-import json
 import math
 import os
 import random
@@ -21,7 +18,6 @@ import sys
 
 import bmesh
 import bpy
-from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,24 +25,18 @@ import airframe_spec as spec  # noqa: E402
 import blender_airframe as airframe  # noqa: E402
 
 # camera: position, lens (mm), vertical shift, pixels. sun: elevation, heading (0 = behind the field, 180 = behind us).
-# drone: position, heading. weeds: x, y, height of the plant's top, eye radius. Metres and degrees.
+# drone: position, heading. weeds: x, y, radius of the patch. Metres and degrees.
 SHOTS = {
-    "hero": dict(size=(2560, 1440), cam=(0, 0, 1.62), lens=33, shift=0.135, sun=(19, 238),
-                 drone=((1.12, 3.45, 2.30), 208), split=True, focus=3.4, fstop=5.6,
-                 weeds=((0.78, 3.05, 1.50, 0.050), (-1.75, 6.6, 1.38, 0.052), (3.9, 9.5, 1.42, 0.055), (-0.1, 13.0, 1.45, 0.06))),
-    "hero-tall": dict(size=(1200, 1800), cam=(0.55, 0, 1.66), lens=30, shift=0.20, sun=(19, 238),
-                      drone=((0.74, 2.70, 2.06), 208), split=True, focus=2.8, fstop=5.6,
-                      weeds=((0.62, 2.95, 1.50, 0.050), (-0.35, 5.6, 1.38, 0.052), (1.95, 7.6, 1.42, 0.055))),
-    # Straight down on the job: the aircraft from above, and the weeds looking back.
+    # Straight down on the job: the aircraft from above, and the patches it is there to find.
     "above": dict(size=(2400, 1100), cam=(0, 9, 9.0), lens=35, shift=0, tilt=-90, sun=(46, 300), patch=(6.5, 5.5, 12.5), exposure=0.75,
-                  drone=((0.80, 9.12, 6.2), 118), split=False, focus=2.9, fstop=11,
-                  weeds=((-0.35, 8.1, 1.34, 0.085), (-2.6, 10.1, 1.34, 0.085), (3.55, 7.9, 1.34, 0.085))),
+                  drone=((0.80, 9.12, 6.2), 118), focus=2.9, fstop=11,
+                  weeds=((-0.55, 7.9, 0.62), (-2.75, 10.1, 0.74), (3.3, 7.7, 0.55))),
     # From inside the crop, looking up.
     "under": dict(size=(2400, 1100), cam=(0, 0, 1.06), lens=26, shift=0.0, tilt=11, sun=(22, 300),
-                  drone=((0.80, 1.80, 1.70), 150), split=False, focus=1.9, fstop=4, weeds=()),
+                  drone=((0.80, 1.80, 1.70), 150), focus=1.9, fstop=4, weeds=()),
     # Packed up for the day at the field's edge.
     "dusk": dict(size=(2400, 1100), cam=(0, 0, 0.98), lens=32, shift=0.0, tilt=-9, sun=(7, 244), edge=4.6, exposure=0.7,
-                 drone=((0.66, 2.62, 0.315), 212), split=False, spin=False, focus=2.6, fstop=4, weeds=()),
+                 drone=((0.66, 2.62, 0.315), 212), spin=False, focus=2.6, fstop=4, weeds=()),
 }
 
 TOP = 1.16          # height of the canola canopy
@@ -215,10 +205,7 @@ def canola_plant(name, seed):
 
 
 def kochia_plant(name, seed, height):
-    """A round bush of fine twigs, green going red, with nowhere left to hide.
-
-    Its eyes come from `eyes`; the pupils are left to the page.
-    """
+    """A round bush of fine twigs, green going red."""
     rng = random.Random(seed)
     bm = bmesh.new()
     stalk(bm, [Vector((0, 0, 0)), Vector((0, 0, height * 0.55))], 0.012, 0.007, 1, 5)
@@ -311,13 +298,12 @@ def swell(x, y):
 def field(shot, rng):
     cam = Vector(shot["cam"])
     half = 18 / shot["lens"] * 1.25      # half the view's width per metre of distance, and a margin
-    weeds = [Vector((w[0], w[1], 0)) for w in shot["weeds"]]
     points = []
     if "patch" in shot:
         wide, y0, y1 = shot["patch"]
-        for _ in range(int(2 * wide * (y1 - y0) * 26)):
+        for _ in range(int(2 * wide * (y1 - y0) * 40)):
             x, y = rng.uniform(-wide, wide), rng.uniform(y0, y1)
-            if all((Vector((x, y, 0)) - w).length > 0.30 for w in weeds):
+            if all(math.hypot(x - wx, y - wy) > size + 0.05 or rng.random() < 0.2 for wx, wy, size in shot["weeds"]):
                 points.append(((x, y, 0), rng.gauss(1.0, 0.06)))
     bands = () if "patch" in shot else ((0.55, 7, 24), (7, 18, 17), (18, 45, 9), (45, 110, 3.2))
     for near, far, density in bands:
@@ -325,12 +311,9 @@ def field(shot, rng):
         for _ in range(int(area * density)):
             y = math.sqrt(rng.uniform(near * near, far * far))
             x = cam.x + rng.uniform(-1, 1) * (half * y + 0.6)
-            gap = min((Vector((x, y, 0)) - w).length for w in weeds) if weeds else 9
-            if gap < 0.13 or y < shot.get("edge", 0) or (y < 1.15 and abs(x - cam.x) < 0.3):
+            if y < shot.get("edge", 0) or (y < 1.15 and abs(x - cam.x) < 0.3):
                 continue
-            # The crop gives way in front of a weed, so that it can be seen.
-            low = any(abs(x - w.x) < 0.30 and 0 < w.y - y < 1.0 for w in weeds)
-            points.append(((x, y, swell(x, y)), rng.gauss(1.0, 0.055) * (0.90 if low else 1)))
+            points.append(((x, y, swell(x, y)), rng.gauss(1.0, 0.055)))
     print("canola plants:", len(points))
     scatter("Canola", points, [canola_plant(f"Canola.{i}", 40 + i) for i in range(6)], rng)
 
@@ -542,54 +525,17 @@ def sky(sun):
     scene.collection.objects.link(o)
 
 
-def eyes(shot, cam_obj):
-    """Two eyeballs per weed, facing us. Returns where they land in the picture, as fractions from the top left."""
-    white = plain("Eyeball", (0.86, 0.86, 0.84), 0.16)
-    scene = bpy.context.scene
-    found = []
-    for i, (x, y, h, r) in enumerate(shot["weeds"]):
-        plant = kochia_plant(f"Kochia.{i}", 7 + i, h)
-        plant.location = (x, y, swell(x, y))
-        plant.rotation_euler = (0, 0, i * 1.3)
-        scene.collection.objects.link(plant)
-        down = shot.get("tilt") == -90
-        toward = (Vector(shot["cam"]) - Vector((x, y, h))).to_2d().normalized()
-        across = Vector((-toward.y, toward.x))
-        pair = []
-        for s in (-1, 1):
-            if down:                      # seen from overhead, they lie on top of the bush and look up
-                at = Vector((x + s * r * 0.98, y, h - r * 0.4))
-            else:
-                c = Vector((x, y, 0)).to_2d() + toward * 0.15 + across * s * r * 0.98
-                at = Vector((c.x, c.y, swell(x, y) + h - r * 1.75))
-            bm = bmesh.new()
-            bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=24, radius=r)
-            for f in bm.faces:
-                f.smooth = True
-            ball = finish(f"Eye.{i}.{s}", bm, [white])
-            ball.location = at
-            scene.collection.objects.link(ball)
-            pair.append((at, r))
-            if not shot["split"]:
-                gaze = (Vector(shot["drone"][0]) - at).normalized()
-                gaze = (gaze + (Vector(shot["cam"]) - at).normalized() * 0.9).normalized()
-                bm = bmesh.new()
-                bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=r * 0.56)
-                pupil = finish(f"Pupil.{i}.{s}", bm, [plain("Pupil", (0.006, 0.006, 0.008), 0.12)])
-                pupil.location = at + gaze * r * 0.50
-                scene.collection.objects.link(pupil)
-        found.append(pair)
-    bpy.context.view_layer.update()
-    aspect = scene.render.resolution_x / scene.render.resolution_y
-    out = []
-    for pair in found:
-        spots = []
-        for at, r in pair:
-            v = world_to_camera_view(scene, cam_obj, at)
-            size = r * cam_obj.data.lens / 36 / v.z * (1 if aspect >= 1 else aspect ** -1)
-            spots.append({"x": round(v.x, 5), "y": round(1 - v.y, 5), "r": round(size, 5)})
-        out.append(sorted(spots, key=lambda s: s["x"]))
-    return out
+def weeds(shot, rng):
+    """Patches of kochia, as many plants as fit."""
+    spots = []
+    for cx, cy, size in shot["weeds"]:
+        for _ in range(400):
+            a, d = rng.uniform(0, 2 * math.pi), size * math.sqrt(rng.random())
+            x, y = cx + d * math.cos(a), cy + d * math.sin(a)
+            if all(math.hypot(x - q[0][0], y - q[0][1]) > 0.36 for q in spots):
+                spots.append(((x, y, swell(x, y)), rng.gauss(1.0, 0.08)))
+    if spots:
+        scatter("Kochia", spots, [kochia_plant(f"Kochia.{i}", 7 + i, 1.20) for i in range(3)], rng)
 
 
 def aircraft(shot):
@@ -650,43 +596,17 @@ def main(argv):
     rng = random.Random(11)
 
     sky(shot["sun"])
-    cam = camera(shot)
+    camera(shot)
     field(shot, rng)
     horizon(rng)
-    spots = eyes(shot, cam)
-    parts, lens = aircraft(shot)
-    bpy.context.view_layer.update()
-    v = world_to_camera_view(scene, cam, lens)
-    json.dump({"eyes": spots, "lens": [round(v.x, 5), round(1 - v.y, 5)]}, open(os.path.join(out, name + ".json"), "w"), indent=1)
+    weeds(shot, rng)
+    aircraft(shot)
 
     scene.frame_set(1)
-    if not shot["split"]:
-        scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 1.0
-    if shot["split"]:
-        for o in parts:
-            o.visible_camera = False
+    scene.render.use_motion_blur = True
+    scene.render.motion_blur_shutter = 1.0
     scene.render.filepath = os.path.join(out, name + ".png")
     bpy.ops.render.render(write_still=True)
-
-    if shot["split"]:
-        for o in scene.collection.objects:
-            if o.name not in ("Sun", "Cam", "Pivot"):
-                o.hide_render = True
-        for o in parts:
-            o.visible_camera = True
-        bm = bmesh.new()
-        bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=30)
-        bounce = finish("Bounce", bm, [plain("Bounce", (0.55, 0.42, 0.03))])
-        bounce.location, bounce.visible_camera = (0, 0, TOP), False
-        scene.collection.objects.link(bounce)
-        scene.render.film_transparent = True
-        scene.render.image_settings.color_mode = "RGBA"
-        scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 1.0
-        cam.data.dof.use_dof = False
-        scene.render.filepath = os.path.join(out, name + "-drone.png")
-        bpy.ops.render.render(write_still=True)
 
 
 if __name__ == "__main__":
