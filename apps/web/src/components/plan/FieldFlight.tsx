@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/components/I18nProvider";
-import { fetchHeights, heightAt, type Heights } from "@/lib/land";
+import { heightAt, heightsAround, type Heights } from "@/lib/land";
 import { flightOf, type Plan } from "@/lib/planner";
 import { createFieldFlight, droneScale, halfFor, type FieldFlight as Flight, type FlightView } from "@/lib/three/field-flight";
 
@@ -12,19 +12,6 @@ function relief(plan: Plan, h: Heights): number {
   const along = plan.lines.flatMap(({ a, b }) =>
     Array.from({ length: 21 }, (_, i) => heightAt(h, [a[0] + ((b[0] - a[0]) * i) / 20, a[1] + ((b[1] - a[1]) * i) / 20])));
   return Math.round(Math.max(...along) - Math.min(...along));
-}
-
-/** The last ground asked for. Changing the flying height keeps the ground, so it need not be asked for again. */
-let ground: { key: string; heights: Heights } | null = null;
-async function groundUnder(plan: Plan, signal: AbortSignal): Promise<Heights | null> {
-  const half = halfFor(plan);
-  const key = [...plan.origin, half].join();
-  if (ground?.key !== key) {
-    const heights = await fetchHeights(plan.origin, half, signal).catch(() => null);
-    if (!heights) return null;
-    ground = { key, heights };
-  }
-  return ground.heights;
 }
 
 export default function FieldFlight({ plan }: { plan: Plan }) {
@@ -43,7 +30,7 @@ export default function FieldFlight({ plan }: { plan: Plan }) {
     const slow = setTimeout(() => stop.abort(), 12_000);
     let gone = false;
     const build = async () => {
-      const heights = await groundUnder(plan, stop.signal);
+      const heights = await heightsAround(plan.origin, halfFor(plan), stop.signal).catch(() => null);
       if (gone) return;
       const made = await createFieldFlight(el, plan, heights, (s) => {
         setSeconds(s);

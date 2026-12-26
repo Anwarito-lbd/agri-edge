@@ -15,7 +15,7 @@ for (const path of PAGES) {
     test(`${path} in ${lang} works and can be used by everyone`, async ({ page, faults }) => {
       await open(page, path, lang);
       await expect(page.locator("h1")).toHaveCount(1);
-      if (WITH_MAP.includes(path)) await expect(page.locator(".leaflet-control-attribution").first()).toBeVisible();
+      if (WITH_MAP.includes(path)) await expect(page.locator(".leaflet-control-attribution, .maplibregl-ctrl-attrib").first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "sideways scroll").toBeLessThanOrEqual(0);
 
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
